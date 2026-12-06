@@ -1,6 +1,5 @@
 import React from 'react';
-import { Card, CardContent, Chip, Button } from '@heroui/react';
-import { Calendar, Coffee, ArrowRight, Plus } from 'lucide-react';
+import { Calendar, Coffee, ArrowRight, Plus, CheckCircle2 } from 'lucide-react';
 import { useWeekRoutinesList } from '../lib/useWorkoutData';
 import { getWeekDates, formatDateISO } from '../lib/utils';
 
@@ -20,52 +19,55 @@ export default function WeeklyOverviewView({
   onOpenPlanBuilder
 }: WeeklyOverviewViewProps) {
   const currentWeekDays = getWeekDates(selectedDateStr);
-  const weekDateStrings = currentWeekDays.map(d => d.dateStr);
+  const weekDateStrings = currentWeekDays.map((d) => d.dateStr);
   const { weekData } = useWeekRoutinesList(clientId, weekDateStrings);
   const todayStr = formatDateISO(new Date());
 
-  const totalRoutinesInWeek = Object.values(weekData).filter(Boolean).length;
-  const monthName = new Date(selectedDateStr + 'T00:00:00').toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+  const totalRoutinesInWeek = Object.values(weekData).filter((d) => d && d.routine).length;
+  const monthName = new Date(selectedDateStr + 'T00:00:00').toLocaleDateString('es-ES', {
+    month: 'long',
+    year: 'numeric'
+  });
 
   return (
-    <div className="space-y-4">
-      {/* Header Info */}
-      <Card className="border border-border shadow-xs">
-        <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
-              <Calendar className="w-5 h-5" aria-hidden="true" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-base font-extrabold font-heading text-foreground">
-                  Resumen Semanal de Entrenamientos
-                </h3>
-                <Chip size="sm" variant="primary" className="text-[10px] font-bold">
-                  {totalRoutinesInWeek}&nbsp;días activos
-                </Chip>
-              </div>
-              <p className="text-xs text-muted mt-0.5 font-medium">
-                Semana del {currentWeekDays[0]?.dayNum} al {currentWeekDays[6]?.dayNum} de {monthName}
-              </p>
-            </div>
+    <div className="space-y-3">
+      {/* Compact Weekly Header Strip */}
+      <section
+        aria-label="Resumen semanal"
+        className="rounded-xl border border-border bg-surface px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-500 shrink-0">
+            <Calendar className="w-4 h-4" aria-hidden="true" />
           </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-sm sm:text-base font-black font-heading text-foreground">
+                Resumen Semanal
+              </h2>
+              <span className="h-5 px-2 rounded-md bg-emerald-500 text-slate-950 text-[10px] font-black uppercase tracking-wider inline-flex items-center tabular-nums">
+                {totalRoutinesInWeek} {totalRoutinesInWeek === 1 ? 'día activo' : 'días activos'}
+              </span>
+            </div>
+            <p className="text-xs text-muted mt-0.5 truncate">
+              Semana del {currentWeekDays[0]?.dayNum} al {currentWeekDays[6]?.dayNum} de {monthName}
+            </p>
+          </div>
+        </div>
 
-          <Button
-            size="sm"
-            variant="outline"
-            className="font-bold text-xs border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10 h-8"
-            onPress={onOpenPlanBuilder}
-            aria-label="Crear o modificar plan de entrenamiento"
-          >
-            <Plus className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
-            <span>Crear / Modificar Plan</span>
-          </Button>
-        </CardContent>
-      </Card>
+        <button
+          type="button"
+          onClick={onOpenPlanBuilder}
+          aria-label="Crear o modificar plan de entrenamiento"
+          className="h-8 px-3 rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/18 text-emerald-500 font-bold text-xs inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+        >
+          <Plus className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
+          <span>Nuevo Plan</span>
+        </button>
+      </section>
 
-      {/* 7-Day Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+      {/* 7-Day Grid (Flat crisp cards, zero glow, no nested interactive controls) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
         {currentWeekDays.map((day) => {
           const isSelected = day.dateStr === selectedDateStr;
           const isToday = day.dateStr === todayStr;
@@ -73,142 +75,140 @@ export default function WeeklyOverviewView({
           const hasRoutine = Boolean(dayWorkout && dayWorkout.routine);
           const exercises = dayWorkout?.exercises || [];
 
+          let totalSets = 0;
+          let doneSets = 0;
+          exercises.forEach((ex) => {
+            const count = ex.target_sets || 3;
+            totalSets += count;
+            if (ex.setResults) {
+              Object.values(ex.setResults).forEach((sr) => {
+                if (sr?.completed) doneSets++;
+              });
+            }
+          });
+          const dayDone = totalSets > 0 && doneSets >= totalSets;
+
           return (
-            <div
+            <article
               key={day.dateStr}
-              role="button"
-              tabIndex={0}
-              aria-label={`${day.dayName} ${day.dayNum}. ${hasRoutine ? dayWorkout.routine.routine_name : 'Día de descanso'}${isSelected ? ', seleccionado' : ''}`}
-              onClick={() => {
-                onSelectDate(day.dateStr);
-                if (hasRoutine) {
-                  onSwitchToDailyView();
-                }
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  onSelectDate(day.dateStr);
-                  if (hasRoutine) {
-                    onSwitchToDailyView();
-                  }
-                }
-              }}
-              className="cursor-pointer group focus-visible:outline-2 focus-visible:outline-emerald-400 focus-visible:outline-offset-2 rounded-2xl"
+              className={`rounded-xl border bg-surface p-3.5 flex flex-col justify-between gap-3 transition-colors ${
+                isSelected
+                  ? 'border-emerald-500'
+                  : isToday
+                  ? 'border-emerald-500/45'
+                  : 'border-border hover:border-foreground/25'
+              }`}
             >
-              <Card
-                className={`h-full transition-all duration-200 border ${
-                  isSelected
-                    ? 'border-emerald-400 shadow-md shadow-emerald-500/10 ring-1 ring-emerald-400 bg-surface'
-                    : isToday
-                    ? 'border-emerald-500/50 bg-surface'
-                    : 'border-border hover:border-foreground/30 bg-surface'
-                }`}
-              >
-                <CardContent className="p-4 flex flex-col justify-between h-full space-y-3">
-                  {/* Day Header */}
-                  <div className="flex items-center justify-between border-b border-border pb-2.5">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-black uppercase tracking-wider text-foreground">
-                        {day.dayName}
-                      </span>
-                      <span className="text-base font-black text-emerald-400 tabular-nums">
-                        {day.dayNum}
-                      </span>
-                    </div>
+              {/* Day Header */}
+              <div className="flex items-center justify-between border-b border-border/70 pb-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-black uppercase tracking-wider text-muted">
+                    {day.dayName}
+                  </span>
+                  <span className="text-base font-black text-foreground tabular-nums">
+                    {day.dayNum}
+                  </span>
+                </div>
 
-                    <div className="flex items-center gap-1">
-                      {isToday && (
-                        <Chip size="sm" variant="primary" className="text-[9px] font-black uppercase">
-                          Hoy
-                        </Chip>
-                      )}
-                      {isSelected && !isToday && (
-                        <Chip size="sm" variant="soft" className="text-[9px] font-bold text-emerald-400 border border-emerald-500/30">
-                          Seleccionado
-                        </Chip>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Day Body */}
-                  {hasRoutine ? (
-                    <div className="space-y-2.5 flex-1">
-                      <div>
-                        <h4 className="text-sm font-bold text-foreground group-hover:text-emerald-400 transition-colors line-clamp-1">
-                          {dayWorkout.routine.routine_name}
-                        </h4>
-
-                        {dayWorkout.routine.muscle_groups && dayWorkout.routine.muscle_groups.length > 0 && (
-                          <div className="flex flex-wrap gap-1 mt-1.5">
-                            {dayWorkout.routine.muscle_groups.map((mg, i) => (
-                              <Chip key={i} size="sm" variant="soft" className="text-[9px] font-semibold">
-                                {mg}
-                              </Chip>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Mini exercise preview */}
-                      <div className="space-y-1 pt-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-muted block">
-                          Ejercicios ({exercises.length}):
-                        </span>
-                        <div className="space-y-1">
-                          {exercises.slice(0, 3).map((ex, i) => {
-                            const exName = ex.expandedExercise?.name || (typeof ex.exercise === 'object' ? (ex.exercise as any).name : 'Ejercicio');
-                            return (
-                              <div key={ex.id || i} className="text-[11px] text-foreground/80 flex items-center justify-between gap-1">
-                                <span className="truncate">• {exName}</span>
-                                <span className="text-[10px] font-bold text-muted shrink-0 tabular-nums">
-                                  {ex.target_sets}&nbsp;×&nbsp;{ex.target_reps}
-                                </span>
-                              </div>
-                            );
-                          })}
-                          {exercises.length > 3 && (
-                            <span className="text-[10px] text-emerald-400 font-bold block pt-0.5">
-                              +{exercises.length - 3}&nbsp;ejercicios más…
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex-1 flex flex-col items-center justify-center text-center py-6 space-y-1 text-muted">
-                      <Coffee className="w-6 h-6 mb-1 text-muted opacity-60" aria-hidden="true" />
-                      <span className="text-xs font-bold text-foreground/80">Día de Descanso</span>
-                      <p className="text-[10px] text-muted">Sin entrenamiento programado</p>
-                    </div>
+                <div className="flex items-center gap-1.5">
+                  {hasRoutine && totalSets > 0 && (
+                    <span
+                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded tabular-nums inline-flex items-center gap-1 ${
+                        dayDone
+                          ? 'bg-emerald-500 text-slate-950 font-black'
+                          : 'bg-surface-secondary text-muted'
+                      }`}
+                    >
+                      {dayDone && <CheckCircle2 className="w-3 h-3 stroke-[2.75]" aria-hidden="true" />}
+                      {doneSets}/{totalSets}
+                    </span>
                   )}
+                  {isToday && (
+                    <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
+                      Hoy
+                    </span>
+                  )}
+                </div>
+              </div>
 
-                  {/* Card Footer Button */}
-                  <div className="pt-2 border-t border-border">
-                    {hasRoutine ? (
-                      <div className="w-full text-xs font-bold text-emerald-400 flex items-center justify-between group-hover:translate-x-0.5 transition-transform">
-                        <span>Ver / Registrar Serie</span>
-                        <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onSelectDate(day.dateStr);
-                          onOpenPlanBuilder();
-                        }}
-                        aria-label={`Asignar rutina para ${day.dayName} ${day.dayNum}`}
-                        className="w-full text-[11px] font-bold text-muted hover:text-emerald-400 flex items-center justify-center gap-1 py-1 transition-colors cursor-pointer"
-                      >
-                        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Asignar Rutina</span>
-                      </button>
+              {/* Day Body */}
+              {hasRoutine && dayWorkout ? (
+                <div className="space-y-2 flex-1">
+                  <div>
+                    <h3 className="text-sm font-extrabold text-foreground line-clamp-1">
+                      {dayWorkout.routine.routine_name}
+                    </h3>
+                    {dayWorkout.routine.muscle_groups && dayWorkout.routine.muscle_groups.length > 0 && (
+                      <p className="text-[11px] text-muted truncate mt-0.5">
+                        {dayWorkout.routine.muscle_groups.join(', ')}
+                      </p>
                     )}
                   </div>
-                </CardContent>
-              </Card>
-            </div>
+
+                  {/* Exercise Preview List */}
+                  <div className="space-y-1 pt-1">
+                    {exercises.slice(0, 4).map((ex, i) => {
+                      const exName =
+                        ex.custom_name ||
+                        ex.expandedExercise?.name ||
+                        (typeof ex.exercise === 'object' ? (ex.exercise as any).name : 'Ejercicio');
+                      return (
+                        <div
+                          key={ex.id || i}
+                          className="text-xs text-foreground/85 flex items-center justify-between gap-2"
+                        >
+                          <span className="truncate">{exName}</span>
+                          <span className="text-[11px] font-bold text-muted shrink-0 tabular-nums">
+                            {ex.target_sets}×{ex.target_reps}
+                          </span>
+                        </div>
+                      );
+                    })}
+                    {exercises.length > 4 && (
+                      <span className="text-[11px] text-emerald-500 font-bold block pt-0.5">
+                        +{exercises.length - 4} más
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="flex-1 flex flex-col items-center justify-center text-center py-5 text-muted">
+                  <Coffee className="w-5 h-5 mb-1.5 opacity-60" aria-hidden="true" />
+                  <span className="text-xs font-bold text-foreground/80">Día de descanso</span>
+                </div>
+              )}
+
+              {/* Explicit Footer Action Button */}
+              <div className="pt-2 border-t border-border/70">
+                {hasRoutine ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectDate(day.dateStr);
+                      onSwitchToDailyView();
+                    }}
+                    aria-label={`Abrir rutina de ${day.dayName} ${day.dayNum}`}
+                    className="w-full h-9 px-3 rounded-lg bg-surface-secondary hover:bg-emerald-500 hover:text-slate-950 border border-border hover:border-emerald-500 text-xs font-bold text-foreground flex items-center justify-between transition-colors cursor-pointer"
+                  >
+                    <span>Abrir Sesión</span>
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectDate(day.dateStr);
+                      onSwitchToDailyView();
+                    }}
+                    aria-label={`Ir a ${day.dayName} ${day.dayNum} para asignar o iniciar sesión`}
+                    className="w-full h-9 px-3 rounded-lg border border-dashed border-border hover:border-emerald-500/50 text-xs font-bold text-muted hover:text-emerald-500 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Programar o iniciar</span>
+                  </button>
+                )}
+              </div>
+            </article>
           );
         })}
       </div>
