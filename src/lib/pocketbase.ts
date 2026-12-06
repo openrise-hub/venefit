@@ -93,7 +93,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   if (!response.ok) {
     const message =
       (payload && typeof payload.message === 'string' && payload.message) ||
-      `Error de servidor (${response.status})`;
+      'No pudimos completar esta acción. Intenta de nuevo.';
 
     if (response.status === 401 && !isDevSession() && !path.startsWith('/api/auth/login')) {
       writeStoredSession(null);

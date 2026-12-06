@@ -16,8 +16,8 @@ export type DemoSeedMode = 'populated' | 'empty';
 
 export const DEMO_TRAINER: TrainerUser = {
   id: 'trainer_demo_001',
-  email: 'entrenador@demo.venefit.app',
-  name: 'Carlos Gómez (Demo Trainer)'
+  email: 'carlos@venefit.app',
+  name: 'Carlos Gómez'
 };
 
 function getExerciseById(id: string) {
@@ -33,7 +33,7 @@ export function generateDemoSeedData() {
     {
       id: 'client_demo_1',
       name: 'Alejandro Silva',
-      email: 'alejandro.silva@demo.local',
+      email: 'alejandro.silva@ejemplo.com',
       phone: '+34 612 345 678',
       goal: 'Hipertrofia Muscular y Fuerza (Torso)',
       current_weight: 78.5,
@@ -44,7 +44,7 @@ export function generateDemoSeedData() {
     {
       id: 'client_demo_2',
       name: 'Mariana Rodríguez',
-      email: 'mariana.rodriguez@demo.local',
+      email: 'mariana.rodriguez@ejemplo.com',
       phone: '+34 698 765 432',
       goal: 'Tonificación, Glúteo e Isquios',
       current_weight: 61.2,
@@ -55,7 +55,7 @@ export function generateDemoSeedData() {
     {
       id: 'client_demo_3',
       name: 'David Méndez',
-      email: 'david.mendez@demo.local',
+      email: 'david.mendez@ejemplo.com',
       phone: '+34 655 112 233',
       goal: 'Acondicionamiento Funcional y Resistencia',
       current_weight: 84.0,

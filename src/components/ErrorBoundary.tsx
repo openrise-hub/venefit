@@ -40,7 +40,7 @@ export default class ErrorBoundary extends React.Component<Props, State> {
             <div>
               <h2 className="text-lg font-black text-foreground">Algo salió mal</h2>
               <p className="text-xs text-muted mt-1 leading-relaxed">
-                Ocurrió un error inesperado al renderizar la aplicación.
+                Ocurrió un problema al cargar esta pantalla. Intenta recargar la página.
               </p>
             </div>
             <button

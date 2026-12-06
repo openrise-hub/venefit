@@ -119,7 +119,7 @@ export async function createClient(clientData: Partial<Client>): Promise<Client>
   if (isDevSession()) {
     const existing = getLocalMock<Client[]>(DEMO_STORAGE_KEYS.CLIENTS, []);
     setLocalMock(DEMO_STORAGE_KEYS.CLIENTS, [newClient, ...existing]);
-    showToast(`Cliente "${newClient.name}" guardado localmente`, 'success');
+    showToast(`Cliente "${newClient.name}" agregado`, 'success');
     return newClient;
   }
 
@@ -140,7 +140,7 @@ export async function createClient(clientData: Partial<Client>): Promise<Client>
     return res.client;
   } catch (e) {
     console.error('[API:createClient] Failed to create client:', e);
-    showToast('Error al crear el cliente en la nube', 'error');
+    showToast('No se pudo guardar el cliente. Intenta de nuevo.', 'error');
     throw e;
   }
 }
@@ -202,7 +202,7 @@ export async function deleteClient(clientId: string): Promise<boolean> {
     await apiRequest(`/api/clients/${encodeURIComponent(clientId)}`, {
       method: 'DELETE'
     });
-    showToast('Cliente eliminado de la base de datos', 'info');
+    showToast('Cliente eliminado', 'info');
     return true;
   } catch (e) {
     console.error('[API:deleteClient] Failed to delete client:', e);
@@ -365,7 +365,7 @@ export async function syncPendingSets(): Promise<number> {
   }
 
   if (syncedCount > 0) {
-    showToast(`${syncedCount} serie${syncedCount > 1 ? 's sincronizadas' : ' sincronizada'} con la nube`, 'success');
+    showToast(`${syncedCount} serie${syncedCount > 1 ? 's sincronizadas' : ' sincronizada'}`, 'success');
   }
 
   return syncedCount;
@@ -422,7 +422,7 @@ export async function saveSetResult(setData: {
 
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
     queuePendingSetSync(setData);
-    showToast('Guardado localmente (sin conexión)', 'info');
+    showToast('Guardado sin conexión. Se sincronizará al volver a conectarte.', 'info');
     return result;
   }
 
@@ -446,7 +446,7 @@ export async function saveSetResult(setData: {
   } catch (e) {
     console.error('[API:saveSetResult] Failed to persist set result:', e);
     queuePendingSetSync(setData);
-    showToast('Guardado localmente (sin conexión)', 'info');
+    showToast('Guardado sin conexión. Se sincronizará al volver a conectarte.', 'info');
     return result;
   }
 }
