@@ -103,7 +103,7 @@ export default function PlanManagementModal({
   return (
     <ModalBackdrop isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
       <ModalContainer size="lg" placement="center" className="p-2 sm:p-4">
-        <ModalDialog className="w-full max-w-2xl mx-auto overflow-hidden border border-border shadow-2xl bg-surface rounded-2xl">
+        <ModalDialog className="w-full max-w-2xl mx-auto overflow-hidden border border-border bg-surface rounded-xl">
           <ModalHeader className="flex items-start sm:items-center justify-between border-b border-border pb-3.5 gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-9 h-9 rounded-xl border border-emerald-500/30 bg-emerald-500/10 flex items-center justify-center shrink-0 text-emerald-400">
@@ -111,7 +111,7 @@ export default function PlanManagementModal({
               </div>
               <div className="min-w-0">
                 <ModalHeading className="text-sm sm:text-base font-extrabold text-foreground tracking-tight">
-                  Mesociclos y Planes — {clientName}
+                  Mesociclos y Planes: {clientName}
                 </ModalHeading>
                 <p className="text-[11px] sm:text-xs font-medium text-muted truncate">
                   Historial de periodización, estado de mesociclos y archivado
@@ -171,7 +171,7 @@ export default function PlanManagementModal({
                             </Chip>
                           </div>
                           <p className="text-[11px] sm:text-xs text-muted font-medium mt-0.5 tabular-nums">
-                            {p.start_date || '—'} → {p.end_date || '—'}
+                            {p.start_date || '--'} -> {p.end_date || '--'}
                           </p>
                         </div>
 

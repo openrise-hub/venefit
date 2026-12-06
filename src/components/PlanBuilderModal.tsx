@@ -10,16 +10,6 @@ import { createAndReplicatePlan } from '../lib/api';
 import { showToast } from '../lib/toastStore';
 import { Client, ClientPlan } from '../types';
 
-const DAYS_OF_WEEK = [
-  { id: 1, name: 'Lunes', short: 'Lun' },
-  { id: 2, name: 'Martes', short: 'Mar' },
-  { id: 3, name: 'Miércoles', short: 'Mié' },
-  { id: 4, name: 'Jueves', short: 'Jue' },
-  { id: 5, name: 'Viernes', short: 'Vie' },
-  { id: 6, name: 'Sábado', short: 'Sáb' },
-  { id: 0, name: 'Domingo', short: 'Dom' }
-];
-
 interface PlanBuilderModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -70,7 +60,7 @@ export default function PlanBuilderModal({
   const [startDateStr, setStartDateStr] = useState(today);
   const [endDateStr, setEndDateStr] = useState(() => {
     const end = new Date();
-    end.setDate(end.getDate() + 30);
+    end.setDate(end.getDate() + 20);
     return formatDateISO(end);
   });
 
@@ -78,9 +68,9 @@ export default function PlanBuilderModal({
   const [activeDayTab, setActiveDayTab] = useState(1);
 
   const [dayRoutinesConfig, setDayRoutinesConfig] = useState<Record<number, any>>({
-    1: { routineName: 'Rutina Lunes - Empuje / Pecho', muscleGroups: ['Pecho', 'Tríceps'], exercises: [] },
-    3: { routineName: 'Rutina Miércoles - Tracción / Espalda', muscleGroups: ['Espalda', 'Bíceps'], exercises: [] },
-    5: { routineName: 'Rutina Viernes - Pierna / Hombros', muscleGroups: ['Cuádriceps', 'Glúteos', 'Hombros'], exercises: [] }
+    1: { routineName: 'Empuje (Pecho, Hombro, Tríceps)', muscleGroups: ['Pecho', 'Tríceps'], exercises: [] },
+    3: { routineName: 'Tracción (Espalda, Bíceps)', muscleGroups: ['Espalda', 'Bíceps'], exercises: [] },
+    5: { routineName: 'Pierna (Cuádriceps, Isquios, Glúteos)', muscleGroups: ['Cuádriceps', 'Glúteos', 'Hombros'], exercises: [] }
   });
 
   const [isExerciseSelectorOpen, setIsExerciseSelectorOpen] = useState(false);
@@ -90,20 +80,29 @@ export default function PlanBuilderModal({
     setSelectedDaysOfWeek(prev => {
       let updated: number[];
       if (prev.includes(dayId)) {
+        if (prev.length === 1) {
+          showToast('Selecciona al menos un día de entrenamiento', 'info');
+          return prev;
+        }
         updated = prev.filter(d => d !== dayId);
       } else {
         updated = [...prev, dayId];
       }
-      return updated.sort((a, b) => (a === 0 ? 7 : a) - (b === 0 ? 7 : b));
+      const sorted = updated.sort((a, b) => (a === 0 ? 7 : a) - (b === 0 ? 7 : b));
+      if (!sorted.includes(activeDayTab)) {
+        setActiveDayTab(sorted[0]);
+      } else if (!prev.includes(dayId)) {
+        setActiveDayTab(dayId);
+      }
+      return sorted;
     });
 
     setDayRoutinesConfig(prev => {
       if (!prev[dayId]) {
-        const dayInfo = DAYS_OF_WEEK.find(d => d.id === dayId);
         return {
           ...prev,
           [dayId]: {
-            routineName: `Rutina ${dayInfo ? dayInfo.name : 'Día'}`,
+            routineName: 'Empuje (Pecho, Hombro, Tríceps)',
             muscleGroups: [],
             exercises: []
           }
@@ -111,9 +110,7 @@ export default function PlanBuilderModal({
       }
       return prev;
     });
-
-    setActiveDayTab(dayId);
-  }, []);
+  }, [activeDayTab]);
 
   const handleRoutineNameChange = useCallback((dayId: number, val: string) => {
     setDayRoutinesConfig(prev => ({
@@ -240,7 +237,7 @@ export default function PlanBuilderModal({
   return (
     <ModalBackdrop isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
       <ModalContainer size="lg" placement="center" className="p-2 sm:p-4">
-        <ModalDialog className="w-full max-w-2xl mx-auto overflow-hidden border border-border shadow-2xl bg-surface">
+        <ModalDialog className="w-full max-w-2xl mx-auto overflow-hidden border border-border bg-surface rounded-xl">
           <ModalHeader className="flex items-start sm:items-center justify-between border-b border-border pb-3.5 gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">

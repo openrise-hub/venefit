@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ModalBackdrop, ModalContainer, ModalDialog, ModalHeader, ModalHeading, ModalBody, ModalFooter, ModalCloseTrigger, Button, Chip, Card, CardContent } from '@heroui/react';
+import { ModalBackdrop, ModalContainer, ModalDialog, ModalHeader, ModalHeading, ModalBody, ModalFooter, ModalCloseTrigger, Button } from '@heroui/react';
 import { Check, Dumbbell, X, Search } from 'lucide-react';
 import { getExercises } from '../lib/api';
 
@@ -90,7 +90,7 @@ export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises 
   return (
     <ModalBackdrop isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
       <ModalContainer size="lg" placement="center" className="p-2 sm:p-4">
-        <ModalDialog className="w-full max-w-2xl mx-auto overflow-hidden border border-border shadow-2xl bg-surface">
+        <ModalDialog className="w-full max-w-2xl mx-auto overflow-hidden border border-border bg-surface rounded-xl">
           <ModalHeader className="flex items-start sm:items-center justify-between border-b border-border pb-3.5 gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
@@ -153,10 +153,10 @@ export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises 
                       type="button"
                       aria-pressed={active}
                       onClick={() => setSelectedModality(modality)}
-                      className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-bold transition-all cursor-pointer select-none active:scale-95 ${
+                      className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold border transition-colors cursor-pointer select-none active:scale-95 ${
                         active
-                          ? 'bg-emerald-500 text-slate-950 border border-emerald-400 font-black shadow-xs ring-2 ring-emerald-500/30'
-                          : 'bg-surface-secondary/70 border border-border text-muted hover:text-foreground hover:border-emerald-500/40'
+                          ? 'bg-emerald-500 text-slate-950 border-emerald-500 font-black'
+                          : 'bg-background border-border text-muted hover:text-foreground hover:border-foreground/30'
                       }`}
                     >
                       {active && <Check className="w-3.5 h-3.5 stroke-[3]" aria-hidden="true" />}
@@ -189,10 +189,10 @@ export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises 
                       type="button"
                       aria-pressed={active}
                       onClick={() => toggleMuscleGroup(group)}
-                      className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-bold transition-all cursor-pointer select-none active:scale-95 ${
+                      className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold border transition-colors cursor-pointer select-none active:scale-95 ${
                         active
-                          ? 'bg-emerald-500 text-slate-950 border border-emerald-400 font-black shadow-xs ring-2 ring-emerald-500/30'
-                          : 'bg-surface-secondary/70 border border-border text-muted hover:text-foreground hover:border-emerald-500/40'
+                          ? 'bg-emerald-500 text-slate-950 border-emerald-500 font-black'
+                          : 'bg-background border-border text-muted hover:text-foreground hover:border-foreground/30'
                       }`}
                     >
                       {active && <Check className="w-3.5 h-3.5 stroke-[3]" aria-hidden="true" />}
@@ -203,10 +203,10 @@ export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises 
               </div>
             </div>
 
-            <div className="space-y-2.5 max-h-[40vh] overflow-y-auto pr-1">
+            <div className="space-y-1.5 max-h-[42vh] overflow-y-auto scroll-contain pr-1">
               {loading ? (
                 <p className="text-center py-6 text-xs font-medium text-muted" role="status" aria-live="polite">
-                  Cargando catálogo de ejercicios…
+                  Cargando catálogo de ejercicios...
                 </p>
               ) : exercisesList.length === 0 ? (
                 <p className="text-center py-6 text-xs font-medium text-muted">
@@ -216,52 +216,54 @@ export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises 
                 exercisesList.map((exercise) => {
                   const isSelected = selectedExerciseIds.some(item => item.id === exercise.id);
                   return (
-                    <div
+                    <button
                       key={exercise.id}
+                      type="button"
                       role="checkbox"
-                      tabIndex={0}
                       aria-checked={isSelected}
                       aria-label={`Seleccionar ejercicio ${exercise.name}, ${exercise.primary_muscle || ''}`}
                       onClick={() => toggleSelectExercise(exercise)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          toggleSelectExercise(exercise);
-                        }
-                      }}
-                      className="cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-400 focus-visible:outline-offset-2 rounded-2xl"
+                      className={`w-full text-left px-3 py-2.5 rounded-lg border flex items-center justify-between gap-2.5 transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'border-emerald-500 bg-emerald-500/10'
+                          : 'border-border bg-background hover:border-foreground/30'
+                      }`}
                     >
-                      <Card className={`transition-all border ${isSelected ? 'border-emerald-400 ring-1 ring-emerald-400 bg-surface' : 'border-border bg-surface hover:border-foreground/30'}`}>
-                        <CardContent className="p-3 sm:p-3.5 flex flex-row items-center justify-between gap-2">
-                          <div className="min-w-0 flex-1">
-                            <h4 className="text-xs sm:text-sm font-bold text-foreground truncate">{exercise.name}</h4>
-                            <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                              {exercise.primary_muscle && (
-                                <Chip size="sm" variant="primary" className="text-[10px] font-semibold">
-                                  {exercise.primary_muscle}
-                                </Chip>
-                              )}
-                              {exercise.modality && (
-                                <Chip size="sm" variant="soft" className="text-[10px] font-semibold">
-                                  {exercise.modality}
-                                </Chip>
-                              )}
-                              {exercise.equipment && (
-                                <Chip size="sm" variant="soft" className="text-[10px] opacity-80">
-                                  {exercise.equipment}
-                                </Chip>
-                              )}
-                            </div>
-                            {exercise.description && (
-                              <p className="text-[11px] text-muted mt-1 line-clamp-1 leading-relaxed">
-                                {exercise.description}
-                              </p>
-                            )}
-                          </div>
-                          {isSelected && <Check className="w-5 h-5 text-emerald-400 stroke-[3] shrink-0" aria-hidden="true" />}
-                        </CardContent>
-                      </Card>
-                    </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs sm:text-sm font-bold text-foreground truncate">
+                          {exercise.name}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-muted">
+                          {exercise.primary_muscle && (
+                            <span className="font-semibold text-emerald-500">
+                              {exercise.primary_muscle}
+                            </span>
+                          )}
+                          {exercise.modality && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span>{exercise.modality}</span>
+                            </>
+                          )}
+                          {exercise.equipment && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="truncate">{exercise.equipment}</span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                      <span
+                        className={`w-6 h-6 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+                          isSelected
+                            ? 'bg-emerald-500 border-emerald-500 text-slate-950'
+                            : 'border-border bg-surface text-transparent'
+                        }`}
+                        aria-hidden="true"
+                      >
+                        <Check className="w-3.5 h-3.5 stroke-[3]" />
+                      </span>
+                    </button>
                   );
                 })
               )}

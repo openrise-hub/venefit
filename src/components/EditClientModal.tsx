@@ -84,7 +84,7 @@ export default function EditClientModal({
   return (
     <ModalBackdrop isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
       <ModalContainer size="lg" placement="center" className="p-2 sm:p-4">
-        <ModalDialog className="w-full max-w-xl mx-auto overflow-hidden border border-border shadow-2xl bg-surface rounded-2xl">
+        <ModalDialog className="w-full max-w-xl mx-auto overflow-hidden border border-border bg-surface rounded-xl">
           <ModalHeader className="flex items-start sm:items-center justify-between border-b border-border pb-3.5 gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-9 h-9 rounded-xl border border-emerald-500/30 bg-emerald-500/10 flex items-center justify-center shrink-0 text-emerald-400">
