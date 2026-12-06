@@ -13,12 +13,14 @@ interface DailyWorkoutViewProps {
   clientId: string;
   dateStr: string;
   onOpenPlanBuilder: () => void;
+  onRoutineMutated?: () => void;
 }
 
 export default function DailyWorkoutView({ 
   clientId, 
   dateStr, 
-  onOpenPlanBuilder 
+  onOpenPlanBuilder,
+  onRoutineMutated
 }: DailyWorkoutViewProps) {
   const { routineData, exercisesList: fetchedExercises, isLoading, mutate } = useRoutineForDay(clientId, dateStr);
   const [exercisesList, setExercisesList] = useState<any[]>([]);
@@ -249,11 +251,12 @@ export default function DailyWorkoutView({
         }
         lastSyncSignatureRef.current = '';
         mutate();
+        onRoutineMutated?.();
       } catch (err) {
         console.error('[DailyWorkoutView:handleAddExercises]', err);
       }
     },
-    [routineData, mutate]
+    [routineData, mutate, onRoutineMutated]
   );
 
   const handleRemoveExercise = useCallback(
@@ -262,11 +265,12 @@ export default function DailyWorkoutView({
         await deleteRoutineExercise(routineExId);
         lastSyncSignatureRef.current = '';
         mutate();
+        onRoutineMutated?.();
       } catch (err) {
         console.error('[DailyWorkoutView:handleRemoveExercise]', err);
       }
     },
-    [mutate]
+    [mutate, onRoutineMutated]
   );
 
   const handleDragStart = useCallback((e: React.DragEvent, index: number) => {
