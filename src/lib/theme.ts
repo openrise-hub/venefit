@@ -26,10 +26,19 @@ export function applyTheme(pref: ThemePreference = getThemePreference()) {
     root.setAttribute('data-theme', 'light');
   }
 
-  // Update browser chrome theme-color dynamically
-  const metaThemeColor = document.querySelector('meta[name="theme-color"]:not([media])');
-  if (metaThemeColor) {
-    metaThemeColor.setAttribute('content', isDark ? '#090d16' : '#f8fafc');
+  // Update browser chrome theme-color dynamically for both media and standalone tags
+  const themeColorHex = isDark ? '#09090b' : '#f8fafc';
+  const metaTags = document.querySelectorAll('meta[name="theme-color"]');
+  if (pref === 'system') {
+    metaTags.forEach((tag) => {
+      const media = tag.getAttribute('media');
+      if (media?.includes('dark')) tag.setAttribute('content', '#09090b');
+      else if (media?.includes('light')) tag.setAttribute('content', '#f8fafc');
+    });
+  } else {
+    metaTags.forEach((tag) => {
+      tag.setAttribute('content', themeColorHex);
+    });
   }
 }
 
