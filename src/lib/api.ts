@@ -1,14 +1,17 @@
-import { getPocketBaseClient, getCurrentTrainer, isDevSession } from './pocketbase';
+import { apiRequest, getAuthToken, isDevSession } from './pocketbase';
 import { generateReplicatedDates } from './utils';
 import { showToast } from './toastStore';
-import { Client, Exercise, RoutineExercise, ExerciseSetResult, ClientPlan, DayRoutine, DayRoutineConfig } from '../types';
+import {
+  Client,
+  Exercise,
+  RoutineExercise,
+  ExerciseSetResult,
+  ClientPlan,
+  DayRoutine,
+  DayRoutineConfig
+} from '../types';
 import { DEFAULT_EXERCISES } from './exerciseCatalog';
 import { DEMO_STORAGE_KEYS, initDemoStorage } from './demoData';
-
-function sanitizeFilter(value: any): string {
-  if (value == null) return '';
-  return String(value).replace(/"/g, '\\"');
-}
 
 function parseRirValue(value: unknown, fallback: number = 2): number {
   if (value === '' || value === null || value === undefined) return fallback;
@@ -39,7 +42,9 @@ function getLocalMock<T>(key: string, defaultVal: T): T {
 function setLocalMock<T>(key: string, val: T): void {
   try {
     localStorage.setItem(key, JSON.stringify(val));
-  } catch {}
+  } catch {
+    // Ignore storage quota errors
+  }
 }
 
 export function filterExercisesCatalog(
@@ -53,7 +58,7 @@ export function filterExercisesCatalog(
 
   if (searchQuery && searchQuery.trim().length > 0) {
     const q = searchQuery.trim().toLowerCase();
-    list = list.filter(e => {
+    list = list.filter((e) => {
       const nameMatch = e.name.toLowerCase().includes(q);
       const muscleMatch = e.primary_muscle ? e.primary_muscle.toLowerCase().includes(q) : false;
       const descMatch = e.description ? e.description.toLowerCase().includes(q) : false;
@@ -64,18 +69,18 @@ export function filterExercisesCatalog(
 
   if (modalityFilter && modalityFilter.trim().length > 0 && modalityFilter !== 'Todos') {
     const m = modalityFilter.trim().toLowerCase();
-    list = list.filter(e => e.modality && e.modality.toLowerCase() === m);
+    list = list.filter((e) => e.modality && e.modality.toLowerCase() === m);
   }
 
   if (muscleGroupsFilter && muscleGroupsFilter.length > 0) {
-    list = list.filter(e => {
+    list = list.filter((e) => {
       const primary = e.primary_muscle ? e.primary_muscle.trim().toLowerCase() : '';
-      const groups = (e.muscle_groups || []).map(g => g.toLowerCase());
-      return muscleGroupsFilter.some(targetGroup => {
+      const groups = (e.muscle_groups || []).map((g) => g.toLowerCase());
+      return muscleGroupsFilter.some((targetGroup) => {
         const tg = targetGroup.trim().toLowerCase();
         if (primary === tg) return true;
         if (!includeSecondary) return false;
-        return primary.includes(tg) || groups.some(g => g.includes(tg));
+        return primary.includes(tg) || groups.some((g) => g.includes(tg));
       });
     });
   }
@@ -89,17 +94,12 @@ export async function getClients(): Promise<Client[]> {
     return getLocalMock<Client[]>(DEMO_STORAGE_KEYS.CLIENTS, []);
   }
 
-  const pb = getPocketBaseClient();
   try {
-    const list = await pb.collection('clients').getFullList({
-      batch: 200,
-      sort: '-created'
-    });
-    return list as unknown as Client[];
+    const res = await apiRequest<{ clients: Client[] }>('/api/clients');
+    return res.clients || [];
   } catch (e) {
-    console.error('[API:getClients] Failed to fetch clients list from PocketBase:', e);
-    initDemoStorage(false);
-    return getLocalMock<Client[]>(DEMO_STORAGE_KEYS.CLIENTS, []);
+    console.error('[API:getClients] Failed to fetch clients:', e);
+    return [];
   }
 }
 
@@ -123,32 +123,25 @@ export async function createClient(clientData: Partial<Client>): Promise<Client>
     return newClient;
   }
 
-  const pb = getPocketBaseClient();
   try {
-    const currentTrainer = getCurrentTrainer();
-    const payload: Record<string, any> = {
-      name: clientData.name,
-      phone: clientData.phone || '',
-      goal: clientData.goal || '',
-      current_weight: clientData.current_weight || 0,
-      height: clientData.height || 0,
-      notes: clientData.notes || '',
-      trainer: currentTrainer ? currentTrainer.id : null
-    };
-
-    if (clientData.email && clientData.email.trim().length > 0) {
-      payload.email = clientData.email.trim();
-    }
-
-    const record = await pb.collection('clients').create(payload);
-    showToast(`Cliente "${clientData.name}" creado correctamente`, 'success');
-    return record as unknown as Client;
+    const res = await apiRequest<{ client: Client }>('/api/clients', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: clientData.name,
+        email: clientData.email?.trim() || '',
+        phone: clientData.phone || '',
+        goal: clientData.goal || '',
+        current_weight: clientData.current_weight || 0,
+        height: clientData.height || 0,
+        notes: clientData.notes || ''
+      })
+    });
+    showToast(`Cliente "${res.client.name}" creado correctamente`, 'success');
+    return res.client;
   } catch (e) {
-    console.error('[API:createClient] Failed to create client in PocketBase:', e);
-    const existing = getLocalMock<Client[]>(DEMO_STORAGE_KEYS.CLIENTS, []);
-    setLocalMock(DEMO_STORAGE_KEYS.CLIENTS, [newClient, ...existing]);
-    showToast(`Cliente "${newClient.name}" guardado localmente (modo offline)`, 'success');
-    return newClient;
+    console.error('[API:createClient] Failed to create client:', e);
+    showToast('Error al crear el cliente en la nube', 'error');
+    throw e;
   }
 }
 
@@ -156,7 +149,7 @@ export async function updateClient(clientId: string, updates: Partial<Client>): 
   if (isDevSession()) {
     const existing = getLocalMock<Client[]>(DEMO_STORAGE_KEYS.CLIENTS, []);
     let updatedClient: Client | null = null;
-    const nextClients = existing.map(c => {
+    const nextClients = existing.map((c) => {
       if (c.id === clientId) {
         updatedClient = {
           ...c,
@@ -174,9 +167,7 @@ export async function updateClient(clientId: string, updates: Partial<Client>): 
     return updatedClient;
   }
 
-  const pb = getPocketBaseClient();
   try {
-    const sanitizedId = sanitizeFilter(clientId);
     const payload: Record<string, any> = {};
     if (updates.name !== undefined) payload.name = updates.name.trim();
     if (updates.email !== undefined) payload.email = updates.email.trim();
@@ -186,52 +177,37 @@ export async function updateClient(clientId: string, updates: Partial<Client>): 
     if (updates.height !== undefined) payload.height = Number(updates.height);
     if (updates.notes !== undefined) payload.notes = updates.notes;
 
-    const record = await pb.collection('clients').update(sanitizedId, payload);
-    showToast('Datos del cliente actualizados', 'success');
-    return record as unknown as Client;
-  } catch (e) {
-    console.error('[API:updateClient] Failed to update client in PocketBase:', e);
-    const existing = getLocalMock<Client[]>(DEMO_STORAGE_KEYS.CLIENTS, []);
-    let updatedClient: Client | null = null;
-    const nextClients = existing.map(c => {
-      if (c.id === clientId) {
-        updatedClient = {
-          ...c,
-          ...updates,
-          current_weight: updates.current_weight != null ? Number(updates.current_weight) : c.current_weight,
-          height: updates.height != null ? Number(updates.height) : c.height,
-          updated: new Date().toISOString()
-        };
-        return updatedClient;
-      }
-      return c;
+    const res = await apiRequest<{ client: Client }>(`/api/clients/${encodeURIComponent(clientId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload)
     });
-    setLocalMock(DEMO_STORAGE_KEYS.CLIENTS, nextClients);
-    showToast('Datos del cliente guardados localmente (modo offline)', 'info');
-    return updatedClient;
+    showToast('Datos del cliente actualizados', 'success');
+    return res.client;
+  } catch (e) {
+    console.error('[API:updateClient] Failed to update client:', e);
+    showToast('Error al actualizar el cliente', 'error');
+    return null;
   }
 }
 
 export async function deleteClient(clientId: string): Promise<boolean> {
   if (isDevSession()) {
     const existing = getLocalMock<Client[]>(DEMO_STORAGE_KEYS.CLIENTS, []);
-    setLocalMock(DEMO_STORAGE_KEYS.CLIENTS, existing.filter(c => c.id !== clientId));
+    setLocalMock(DEMO_STORAGE_KEYS.CLIENTS, existing.filter((c) => c.id !== clientId));
     showToast('Cliente eliminado', 'info');
     return true;
   }
 
-  const pb = getPocketBaseClient();
   try {
-    const sanitizedId = sanitizeFilter(clientId);
-    await pb.collection('clients').delete(sanitizedId);
+    await apiRequest(`/api/clients/${encodeURIComponent(clientId)}`, {
+      method: 'DELETE'
+    });
     showToast('Cliente eliminado de la base de datos', 'info');
     return true;
   } catch (e) {
-    console.error('[API:deleteClient] Failed to delete client from PocketBase:', e);
-    const existing = getLocalMock<Client[]>(DEMO_STORAGE_KEYS.CLIENTS, []);
-    setLocalMock(DEMO_STORAGE_KEYS.CLIENTS, existing.filter(c => c.id !== clientId));
-    showToast('Cliente eliminado localmente', 'info');
-    return true;
+    console.error('[API:deleteClient] Failed to delete client:', e);
+    showToast('Error al eliminar el cliente', 'error');
+    return false;
   }
 }
 
@@ -245,63 +221,44 @@ export async function getExercises(
     return filterExercisesCatalog(DEFAULT_EXERCISES, muscleGroupsFilter, modalityFilter, searchQuery, includeSecondary);
   }
 
-  const pb = getPocketBaseClient();
   try {
-    const filterClauses: string[] = [];
+    const params = new URLSearchParams();
+    if (muscleGroupsFilter.length > 0) params.set('muscles', muscleGroupsFilter.join(','));
+    if (modalityFilter && modalityFilter !== 'Todos') params.set('modality', modalityFilter);
+    if (searchQuery.trim()) params.set('q', searchQuery.trim());
+    if (includeSecondary) params.set('includeSecondary', 'true');
 
-    if (searchQuery && searchQuery.trim().length > 0) {
-      const cleanQuery = sanitizeFilter(searchQuery.trim());
-      filterClauses.push(`name ~ "${cleanQuery}"`);
-    }
-
-    if (modalityFilter && modalityFilter.trim().length > 0 && modalityFilter !== 'Todos') {
-      const cleanModality = sanitizeFilter(modalityFilter.trim());
-      filterClauses.push(`modality = "${cleanModality}"`);
-    }
-
-    if (muscleGroupsFilter && muscleGroupsFilter.length > 0) {
-      const groupConditions = muscleGroupsFilter.map(group => {
-        const cleanGroup = sanitizeFilter(group);
-        if (includeSecondary) {
-          return `(primary_muscle ~ "${cleanGroup}" || muscle_groups ~ "${cleanGroup}")`;
-        }
-        return `primary_muscle = "${cleanGroup}"`;
-      });
-      filterClauses.push(`(${groupConditions.join(' || ')})`);
-    }
-
-    const filterString = filterClauses.join(' && ');
-
-    const list = await pb.collection('exercises').getFullList({
-      batch: 300,
-      sort: 'primary_muscle,name',
-      filter: filterString || undefined
-    });
-
-    return list as unknown as Exercise[];
+    const qs = params.toString();
+    const res = await apiRequest<{ exercises: Exercise[] }>(`/api/exercises${qs ? `?${qs}` : ''}`);
+    return res.exercises || [];
   } catch (e) {
-    console.warn('[API:getExercises] PocketBase unreachable, serving fallback catalog:', e);
+    console.warn('[API:getExercises] Falling back to local exercise catalog:', e);
     return filterExercisesCatalog(DEFAULT_EXERCISES, muscleGroupsFilter, modalityFilter, searchQuery, includeSecondary);
   }
 }
 
-export async function getRoutineForDay(clientId: string, dateStr: string): Promise<{ routine: DayRoutine; exercises: RoutineExercise[] } | null> {
+export async function getRoutineForDay(
+  clientId: string,
+  dateStr: string
+): Promise<{ routine: DayRoutine; exercises: RoutineExercise[] } | null> {
   if (isDevSession()) {
     initDemoStorage(false);
     const routines = getLocalMock<DayRoutine[]>(DEMO_STORAGE_KEYS.ROUTINES, []);
-    const routine = routines.find(r => (r.client === clientId || r.client_id === clientId) && (r.date === dateStr || r.date_iso === dateStr));
+    const routine = routines.find(
+      (r) => (r.client === clientId || r.client_id === clientId) && (r.date === dateStr || r.date_iso === dateStr)
+    );
     if (!routine) return null;
 
     const allRoutineExercises = getLocalMock<RoutineExercise[]>(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, []);
     const routineExercises = allRoutineExercises
-      .filter(re => re.routine === routine.id || re.routine_id === routine.id)
+      .filter((re) => re.routine === routine.id || re.routine_id === routine.id)
       .sort((a, b) => a.sort_order - b.sort_order);
 
     const allSetResults = getLocalMock<ExerciseSetResult[]>(DEMO_STORAGE_KEYS.SET_RESULTS, []);
-    const daySetResults = allSetResults.filter(s => s.date === dateStr);
+    const daySetResults = allSetResults.filter((s) => s.date === dateStr);
 
     const setResultsByExercise: Record<string, Record<number, ExerciseSetResult>> = {};
-    daySetResults.forEach(sr => {
+    daySetResults.forEach((sr) => {
       const exId = sr.routine_exercise || sr.routine_exercise_id || '';
       if (!setResultsByExercise[exId]) {
         setResultsByExercise[exId] = {};
@@ -311,8 +268,9 @@ export async function getRoutineForDay(clientId: string, dateStr: string): Promi
 
     return {
       routine,
-      exercises: routineExercises.map(re => {
-        const exerciseMeta = re.expandedExercise || DEFAULT_EXERCISES.find(e => e.id === re.exercise || e.id === re.exercise_id);
+      exercises: routineExercises.map((re) => {
+        const exerciseMeta =
+          re.expandedExercise || DEFAULT_EXERCISES.find((e) => e.id === re.exercise || e.id === re.exercise_id);
         const { customName, cleanNotes } = extractCustomName(re.custom_name, re.notes);
         return {
           ...re,
@@ -325,109 +283,13 @@ export async function getRoutineForDay(clientId: string, dateStr: string): Promi
     };
   }
 
-  const pb = getPocketBaseClient();
   try {
-    const sanitizedClientId = sanitizeFilter(clientId);
-    const sanitizedDate = sanitizeFilter(dateStr);
-
-    const routineRecord = await pb.collection('plan_routines').getFirstListItem(
-      `client = "${sanitizedClientId}" && date = "${sanitizedDate}"`
-    ).catch(() => null);
-
-    if (!routineRecord) {
-      return null;
-    }
-
-    const sanitizedRoutineId = sanitizeFilter(routineRecord.id);
-
-    const exercisesList = await pb.collection('routine_exercises').getFullList({
-      batch: 200,
-      filter: `routine = "${sanitizedRoutineId}"`,
-      expand: 'exercise',
-      sort: 'sort_order'
-    });
-
-    const setResultsList = await pb.collection('daily_set_results').getFullList({
-      batch: 200,
-      filter: `date = "${sanitizedDate}"`
-    });
-
-    const setResultsByExercise: Record<string, Record<number, ExerciseSetResult>> = {};
-    setResultsList.forEach(sr => {
-      const exId = sr.routine_exercise || sr.routine_exercise_id;
-      if (!setResultsByExercise[exId]) {
-        setResultsByExercise[exId] = {};
-      }
-      setResultsByExercise[exId][sr.set_number] = {
-        id: sr.id,
-        routine_exercise: sr.routine_exercise || sr.routine_exercise_id,
-        routine_exercise_id: sr.routine_exercise || sr.routine_exercise_id,
-        date: sr.date,
-        set_number: sr.set_number,
-        set_type: sr.set_type || 'normal',
-        completed_reps: sr.completed_reps,
-        reps: sr.completed_reps,
-        weight_used: sr.weight_used,
-        weight: sr.weight_used,
-        unit: sr.weight_unit || 'kg',
-        weight_unit: sr.weight_unit || 'kg',
-        actual_rir: sr.actual_rir,
-        rir: sr.actual_rir,
-        drop_details: sr.drop_details || [],
-        completed: sr.completed === true
-      };
-    });
-
-    const formattedExercises: RoutineExercise[] = exercisesList.map(re => {
-      const expandedExercise = re.expand && (re.expand.exercise || re.expand.exercise_id) ? (re.expand.exercise || re.expand.exercise_id) : null;
-      const { customName, cleanNotes } = extractCustomName(re.custom_name, re.notes);
-      return {
-        id: re.id,
-        routine: re.routine || re.routine_id,
-        routine_id: re.routine || re.routine_id,
-        exercise: re.exercise || re.exercise_id,
-        exercise_id: re.exercise || re.exercise_id,
-        custom_name: customName,
-        sort_order: re.sort_order,
-        group_tag: re.group_tag || '',
-        technique: re.technique || 'straight',
-        notes: cleanNotes,
-        target_sets: re.target_sets,
-        target_reps: re.target_reps,
-        target_rir: re.target_rir,
-        target_rest_sec: re.target_rest_sec,
-        target_weight: re.target_weight,
-        weight_unit: re.weight_unit || 'kg',
-        expandedExercise: expandedExercise ? {
-          id: expandedExercise.id,
-          name: expandedExercise.name,
-          primary_muscle: expandedExercise.primary_muscle,
-          muscle_groups: expandedExercise.muscle_groups,
-          modality: expandedExercise.modality,
-          equipment: expandedExercise.equipment,
-          description: expandedExercise.description
-        } : undefined,
-        setResults: setResultsByExercise[re.id] || {}
-      };
-    });
-
-    return {
-      routine: {
-        id: routineRecord.id,
-        plan: routineRecord.plan,
-        plan_id: routineRecord.plan,
-        client: routineRecord.client,
-        client_id: routineRecord.client,
-        date: routineRecord.date,
-        date_iso: routineRecord.date,
-        day_of_week: routineRecord.day_of_week,
-        routine_name: routineRecord.routine_name,
-        muscle_groups: routineRecord.muscle_groups || []
-      },
-      exercises: formattedExercises
-    };
+    const res = await apiRequest<{ data: { routine: DayRoutine; exercises: RoutineExercise[] } | null }>(
+      `/api/clients/${encodeURIComponent(clientId)}/routines?date=${encodeURIComponent(dateStr)}`
+    );
+    return res.data ?? null;
   } catch (e) {
-    console.error('[API:getRoutineForDay] Failed to load day workout from PocketBase:', e);
+    console.error('[API:getRoutineForDay] Failed to load day workout:', e);
     return null;
   }
 }
@@ -447,7 +309,12 @@ export function queuePendingSetSync(setData: any): void {
   try {
     const pending = getPendingSetSyncs();
     const filtered = pending.filter(
-      p => !(p.routine_exercise_id === setData.routine_exercise_id && p.date === setData.date && p.set_number === setData.set_number)
+      (p) =>
+        !(
+          p.routine_exercise_id === setData.routine_exercise_id &&
+          p.date === setData.date &&
+          p.set_number === setData.set_number
+        )
     );
     filtered.push(setData);
     localStorage.setItem(PENDING_SYNC_KEY, JSON.stringify(filtered));
@@ -462,41 +329,29 @@ export async function syncPendingSets(): Promise<number> {
   }
   const pending = getPendingSetSyncs();
   if (pending.length === 0) return 0;
-
-  const pb = getPocketBaseClient();
-  if (!pb.authStore.isValid) return 0;
+  if (!getAuthToken()) return 0;
 
   let syncedCount = 0;
   const remaining: any[] = [];
 
   for (const item of pending) {
     try {
-      const sanitizedExId = sanitizeFilter(item.routine_exercise_id);
-      const sanitizedDate = sanitizeFilter(item.date);
-      const setNum = item.set_number;
-
-      const existingRecord = await pb.collection('daily_set_results').getFirstListItem(
-        `routine_exercise = "${sanitizedExId}" && date = "${sanitizedDate}" && set_number = ${setNum}`
-      ).catch(() => null);
-
-      const payload = {
-        routine_exercise: item.routine_exercise_id,
-        date: item.date,
-        set_number: item.set_number,
-        set_type: item.set_type || 'normal',
-        completed_reps: item.completed_reps !== '' && item.completed_reps != null ? parseInt(String(item.completed_reps), 10) : 0,
-        weight_used: item.weight_used !== '' && item.weight_used != null ? parseFloat(String(item.weight_used)) : 0,
-        weight_unit: item.weight_unit || 'kg',
-        actual_rir: parseRirValue(item.actual_rir, 2),
-        drop_details: item.drop_details || [],
-        completed: item.completed === true
-      };
-
-      if (existingRecord) {
-        await pb.collection('daily_set_results').update(existingRecord.id, payload);
-      } else {
-        await pb.collection('daily_set_results').create(payload);
-      }
+      await apiRequest('/api/sets', {
+        method: 'PUT',
+        body: JSON.stringify({
+          routine_exercise_id: item.routine_exercise_id,
+          date: item.date,
+          set_number: item.set_number,
+          set_type: item.set_type || 'normal',
+          completed_reps:
+            item.completed_reps !== '' && item.completed_reps != null ? parseInt(String(item.completed_reps), 10) : 0,
+          weight_used: item.weight_used !== '' && item.weight_used != null ? parseFloat(String(item.weight_used)) : 0,
+          weight_unit: item.weight_unit || 'kg',
+          actual_rir: parseRirValue(item.actual_rir, 2),
+          drop_details: item.drop_details || [],
+          completed: item.completed === true
+        })
+      });
       syncedCount++;
     } catch {
       remaining.push(item);
@@ -505,7 +360,9 @@ export async function syncPendingSets(): Promise<number> {
 
   try {
     localStorage.setItem(PENDING_SYNC_KEY, JSON.stringify(remaining));
-  } catch {}
+  } catch {
+    // Ignore storage quota errors
+  }
 
   if (syncedCount > 0) {
     showToast(`${syncedCount} serie${syncedCount > 1 ? 's sincronizadas' : ' sincronizada'} con la nube`, 'success');
@@ -539,9 +396,12 @@ export async function saveSetResult(setData: {
     date: setData.date,
     set_number: setData.set_number,
     set_type: setData.set_type || 'normal',
-    completed_reps: setData.completed_reps !== '' && setData.completed_reps != null ? parseInt(String(setData.completed_reps), 10) : 0,
-    reps: setData.completed_reps !== '' && setData.completed_reps != null ? parseInt(String(setData.completed_reps), 10) : 0,
-    weight_used: setData.weight_used !== '' && setData.weight_used != null ? parseFloat(String(setData.weight_used)) : 0,
+    completed_reps:
+      setData.completed_reps !== '' && setData.completed_reps != null ? parseInt(String(setData.completed_reps), 10) : 0,
+    reps:
+      setData.completed_reps !== '' && setData.completed_reps != null ? parseInt(String(setData.completed_reps), 10) : 0,
+    weight_used:
+      setData.weight_used !== '' && setData.weight_used != null ? parseFloat(String(setData.weight_used)) : 0,
     weight: setData.weight_used !== '' && setData.weight_used != null ? parseFloat(String(setData.weight_used)) : 0,
     unit: (setData.weight_unit as any) || 'kg',
     weight_unit: (setData.weight_unit as any) || 'kg',
@@ -553,57 +413,39 @@ export async function saveSetResult(setData: {
 
   if (isDevSession()) {
     const existing = getLocalMock<ExerciseSetResult[]>(DEMO_STORAGE_KEYS.SET_RESULTS, []);
-    const filtered = existing.filter(s => !(s.routine_exercise === setData.routine_exercise_id && s.date === setData.date && s.set_number === setData.set_number));
+    const filtered = existing.filter(
+      (s) => !(s.routine_exercise === setData.routine_exercise_id && s.date === setData.date && s.set_number === setData.set_number)
+    );
     setLocalMock(DEMO_STORAGE_KEYS.SET_RESULTS, [...filtered, result]);
     return result;
   }
 
-  // If client is known to be offline before attempting PocketBase call
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
     queuePendingSetSync(setData);
-    const existing = getLocalMock<ExerciseSetResult[]>(DEMO_STORAGE_KEYS.SET_RESULTS, []);
-    const filtered = existing.filter(s => !(s.routine_exercise === setData.routine_exercise_id && s.date === setData.date && s.set_number === setData.set_number));
-    setLocalMock(DEMO_STORAGE_KEYS.SET_RESULTS, [...filtered, result]);
     showToast('Guardado localmente (sin conexión)', 'info');
     return result;
   }
 
-  const pb = getPocketBaseClient();
   try {
-    const sanitizedExId = sanitizeFilter(setData.routine_exercise_id);
-    const sanitizedDate = sanitizeFilter(setData.date);
-    const setNum = setData.set_number;
-
-    const existingRecord = await pb.collection('daily_set_results').getFirstListItem(
-      `routine_exercise = "${sanitizedExId}" && date = "${sanitizedDate}" && set_number = ${setNum}`
-    ).catch(() => null);
-
-    const payload = {
-      routine_exercise: setData.routine_exercise_id,
-      date: setData.date,
-      set_number: setData.set_number,
-      set_type: setData.set_type || 'normal',
-      completed_reps: setData.completed_reps !== '' && setData.completed_reps != null ? parseInt(String(setData.completed_reps), 10) : 0,
-      weight_used: setData.weight_used !== '' && setData.weight_used != null ? parseFloat(String(setData.weight_used)) : 0,
-      weight_unit: setData.weight_unit || 'kg',
-      actual_rir: parseRirValue(setData.actual_rir, 2),
-      drop_details: setData.drop_details || [],
-      completed: setData.completed === true
-    };
-
-    if (existingRecord) {
-      const updated = await pb.collection('daily_set_results').update(existingRecord.id, payload);
-      return updated as unknown as ExerciseSetResult;
-    } else {
-      const created = await pb.collection('daily_set_results').create(payload);
-      return created as unknown as ExerciseSetResult;
-    }
+    const res = await apiRequest<{ set: ExerciseSetResult }>('/api/sets', {
+      method: 'PUT',
+      body: JSON.stringify({
+        routine_exercise_id: setData.routine_exercise_id,
+        date: setData.date,
+        set_number: setData.set_number,
+        set_type: setData.set_type || 'normal',
+        completed_reps: result.completed_reps,
+        weight_used: result.weight_used,
+        weight_unit: result.weight_unit,
+        actual_rir: result.actual_rir,
+        drop_details: result.drop_details,
+        completed: result.completed
+      })
+    });
+    return res.set;
   } catch (e) {
-    console.error('[API:saveSetResult] Failed to persist set result in PocketBase:', e);
+    console.error('[API:saveSetResult] Failed to persist set result:', e);
     queuePendingSetSync(setData);
-    const existing = getLocalMock<ExerciseSetResult[]>(DEMO_STORAGE_KEYS.SET_RESULTS, []);
-    const filtered = existing.filter(s => !(s.routine_exercise === setData.routine_exercise_id && s.date === setData.date && s.set_number === setData.set_number));
-    setLocalMock(DEMO_STORAGE_KEYS.SET_RESULTS, [...filtered, result]);
     showToast('Guardado localmente (sin conexión)', 'info');
     return result;
   }
@@ -669,7 +511,7 @@ export async function createAndReplicatePlan({
 
       if (config.exercises && config.exercises.length > 0) {
         config.exercises.forEach((ex, idx) => {
-          const matchedCatalogEx = DEFAULT_EXERCISES.find(e => e.id === ex.exercise_id);
+          const matchedCatalogEx = DEFAULT_EXERCISES.find((e) => e.id === ex.exercise_id);
           newRoutineExercises.push({
             id: `re_${rId}_${idx}`,
             routine: rId,
@@ -704,64 +546,20 @@ export async function createAndReplicatePlan({
     return newPlan;
   }
 
-  const pb = getPocketBaseClient();
   try {
-    const planRecord = await pb.collection('workout_plans').create({
-      client: clientId,
-      name: planName,
-      start_date: startDateStr,
-      end_date: endDateStr,
-      notes: ''
+    const res = await apiRequest<{ plan: ClientPlan; replicatedDays: number }>('/api/plans/replicate', {
+      method: 'POST',
+      body: JSON.stringify({
+        clientId,
+        planName,
+        startDateStr,
+        endDateStr,
+        selectedDaysOfWeek,
+        dayRoutinesConfig
+      })
     });
-
-    for (const item of datesToReplicate) {
-      const dayOfWeek = item.dayOfWeek;
-      const dateIso = item.dateStr;
-      const config = dayRoutinesConfig[dayOfWeek];
-
-      if (!config) continue;
-
-      const routineRecord = await pb.collection('plan_routines').create({
-        plan: planRecord.id,
-        client: clientId,
-        date: dateIso,
-        day_of_week: dayOfWeek,
-        routine_name: config.routineName || 'Rutina del Día',
-        muscle_groups: config.muscleGroups || []
-      });
-
-      if (config.exercises && config.exercises.length > 0) {
-        for (let idx = 0; idx < config.exercises.length; idx++) {
-          const ex = config.exercises[idx];
-          await pb.collection('routine_exercises').create({
-            routine: routineRecord.id,
-            exercise: ex.exercise_id,
-            sort_order: idx + 1,
-            group_tag: ex.group_tag || '',
-            technique: ex.technique || 'straight',
-            notes: ex.notes || '',
-            target_sets: parseInt(String(ex.target_sets || 3), 10),
-            target_reps: String(ex.target_reps || '10-12'),
-            target_rir: parseRirValue(ex.target_rir, 2),
-            target_rest_sec: parseInt(String(ex.target_rest_sec || 90), 10),
-            target_weight: parseFloat(String(ex.target_weight || 0)),
-            weight_unit: ex.weight_unit || 'kg'
-          });
-        }
-      }
-    }
-
-    showToast(`Plan "${planName}" creado y replicado en ${datesToReplicate.length} días.`, 'success');
-    return {
-      id: planRecord.id,
-      client: planRecord.client,
-      client_id: planRecord.client,
-      name: planRecord.name,
-      plan_name: planRecord.name,
-      start_date: planRecord.start_date,
-      end_date: planRecord.end_date,
-      created: planRecord.created
-    };
+    showToast(`Plan "${planName}" creado y replicado en ${res.replicatedDays} días.`, 'success');
+    return res.plan;
   } catch (e) {
     console.error('[API:createAndReplicatePlan] Failed to replicate plan:', e);
     showToast('Error al crear y replicar el plan de entrenamiento', 'error');
@@ -773,40 +571,23 @@ export async function getClientPlans(clientId: string): Promise<ClientPlan[]> {
   if (isDevSession()) {
     initDemoStorage(false);
     const plans = getLocalMock<ClientPlan[]>(DEMO_STORAGE_KEYS.PLANS, []);
-    return plans.filter(p => p.client === clientId || p.client_id === clientId);
+    return plans.filter((p) => p.client === clientId || p.client_id === clientId);
   }
 
-  const pb = getPocketBaseClient();
   try {
-    const sanitizedId = sanitizeFilter(clientId);
-    const list = await pb.collection('workout_plans').getFullList({
-      batch: 200,
-      filter: `client = "${sanitizedId}"`,
-      sort: '-created'
-    });
-    return list.map(p => ({
-      id: p.id,
-      client: p.client,
-      client_id: p.client,
-      name: p.name,
-      plan_name: p.name,
-      start_date: p.start_date,
-      end_date: p.end_date,
-      notes: p.notes,
-      created: p.created
-    }));
+    const res = await apiRequest<{ plans: ClientPlan[] }>(`/api/clients/${encodeURIComponent(clientId)}/plans`);
+    return res.plans || [];
   } catch (e) {
-    console.error('[API:getClientPlans] Failed to fetch client plans from PocketBase:', e);
-    const plans = getLocalMock<ClientPlan[]>(DEMO_STORAGE_KEYS.PLANS, []);
-    return plans.filter(p => p.client === clientId || p.client_id === clientId);
+    console.error('[API:getClientPlans] Failed to fetch client plans:', e);
+    return [];
   }
 }
 
 export async function updateExerciseSortOrder(routineId: string, exercisesList: RoutineExercise[]): Promise<boolean> {
   if (isDevSession()) {
     const all = getLocalMock<RoutineExercise[]>(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, []);
-    const updated = all.map(re => {
-      const matchIdx = exercisesList.findIndex(e => e.id === re.id);
+    const updated = all.map((re) => {
+      const matchIdx = exercisesList.findIndex((e) => e.id === re.id);
       if (matchIdx >= 0) {
         return { ...re, sort_order: matchIdx + 1 };
       }
@@ -816,14 +597,13 @@ export async function updateExerciseSortOrder(routineId: string, exercisesList: 
     return true;
   }
 
-  const pb = getPocketBaseClient();
   try {
-    for (let idx = 0; idx < exercisesList.length; idx++) {
-      const item = exercisesList[idx];
-      await pb.collection('routine_exercises').update(item.id, {
-        sort_order: idx + 1
-      });
-    }
+    await apiRequest(`/api/routines/${encodeURIComponent(routineId)}/reorder`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        exerciseIds: exercisesList.map((e) => e.id)
+      })
+    });
     return true;
   } catch (e) {
     console.error('[API:updateExerciseSortOrder] Failed to update exercise sort order:', e);
@@ -842,7 +622,7 @@ export async function createAdHocDayRoutine(
   if (isDevSession()) {
     const routines = getLocalMock<DayRoutine[]>(DEMO_STORAGE_KEYS.ROUTINES, []);
     const existing = routines.find(
-      r => (r.client === clientId || r.client_id === clientId) && (r.date === dateStr || r.date_iso === dateStr)
+      (r) => (r.client === clientId || r.client_id === clientId) && (r.date === dateStr || r.date_iso === dateStr)
     );
     if (existing) return existing;
 
@@ -860,27 +640,12 @@ export async function createAdHocDayRoutine(
     return newRoutine;
   }
 
-  const pb = getPocketBaseClient();
   try {
-    const record = await pb.collection('plan_routines').create({
-      client: clientId,
-      date: dateStr,
-      day_of_week: dayOfWeek,
-      routine_name: routineName,
-      muscle_groups: []
+    const res = await apiRequest<{ routine: DayRoutine }>('/api/routines/adhoc', {
+      method: 'POST',
+      body: JSON.stringify({ clientId, dateStr, routineName })
     });
-    return {
-      id: record.id,
-      plan: record.plan,
-      plan_id: record.plan,
-      client: record.client,
-      client_id: record.client,
-      date: record.date,
-      date_iso: record.date,
-      day_of_week: record.day_of_week,
-      routine_name: record.routine_name,
-      muscle_groups: record.muscle_groups || []
-    };
+    return res.routine;
   } catch (e) {
     console.error('[API:createAdHocDayRoutine] Failed to create ad-hoc day routine:', e);
     showToast('Error al iniciar la sesión de hoy', 'error');
@@ -895,12 +660,12 @@ export async function updateRoutineExercise(
 ): Promise<boolean> {
   if (isDevSession()) {
     const all = getLocalMock<RoutineExercise[]>(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, []);
-    const updated = all.map(re => {
+    const updated = all.map((re) => {
       if (re.id === routineExId) {
         return {
           ...re,
           ...updates,
-          custom_name: updates.custom_name !== undefined ? (updates.custom_name.trim() || undefined) : re.custom_name,
+          custom_name: updates.custom_name !== undefined ? updates.custom_name.trim() || undefined : re.custom_name,
           target_sets: updates.target_sets != null ? Number(updates.target_sets) : re.target_sets,
           target_reps: updates.target_reps != null ? String(updates.target_reps) : re.target_reps,
           target_rir: updates.target_rir != null ? parseRirValue(updates.target_rir, re.target_rir) : re.target_rir,
@@ -918,7 +683,6 @@ export async function updateRoutineExercise(
     return true;
   }
 
-  const pb = getPocketBaseClient();
   try {
     const payload: Record<string, any> = {};
     if (updates.target_sets != null) payload.target_sets = Number(updates.target_sets);
@@ -928,24 +692,13 @@ export async function updateRoutineExercise(
     if (updates.weight_unit != null) payload.weight_unit = updates.weight_unit;
     if (updates.target_rest_sec != null) payload.target_rest_sec = Number(updates.target_rest_sec);
     if (updates.notes != null) payload.notes = String(updates.notes);
-    if (updates.custom_name !== undefined) {
-      payload.custom_name = updates.custom_name.trim();
-    }
+    if (updates.custom_name !== undefined) payload.custom_name = updates.custom_name.trim();
 
-    try {
-      await pb.collection('routine_exercises').update(routineExId, payload);
-    } catch {
-      // Fallback: embed or strip [NOMBRE: ...] in notes if custom_name column not present on remote
-      if (updates.custom_name !== undefined) {
-        delete payload.custom_name;
-        const baseNotes = (payload.notes ?? '').replace(/\[NOMBRE:\s*[^\]]+\]/gi, '').trim();
-        const trimmedName = updates.custom_name.trim();
-        payload.notes = trimmedName ? `[NOMBRE: ${trimmedName}] ${baseNotes}`.trim() : baseNotes;
-        await pb.collection('routine_exercises').update(routineExId, payload);
-      } else {
-        throw new Error('Failed to update routine exercise');
-      }
-    }
+    await apiRequest(`/api/routine-exercises/${encodeURIComponent(routineExId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload)
+    });
+
     if (!options?.silent) {
       showToast('Parámetros guardados', 'success');
     }
@@ -964,9 +717,9 @@ export async function addExerciseToRoutine(
 ): Promise<RoutineExercise | null> {
   if (isDevSession()) {
     const routineExercises = getLocalMock<RoutineExercise[]>(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, []);
-    const routineExs = routineExercises.filter(re => re.routine === routineId || re.routine_id === routineId);
+    const routineExs = routineExercises.filter((re) => re.routine === routineId || re.routine_id === routineId);
     const nextSortOrder = routineExs.length + 1;
-    const matchedCatalogEx = DEFAULT_EXERCISES.find(e => e.id === exerciseId);
+    const matchedCatalogEx = DEFAULT_EXERCISES.find((e) => e.id === exerciseId);
 
     const newRoutineEx: RoutineExercise = {
       id: `re_${routineId}_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
@@ -999,38 +752,28 @@ export async function addExerciseToRoutine(
     return newRoutineEx;
   }
 
-  const pb = getPocketBaseClient();
   try {
-    const existing = await pb.collection('routine_exercises').getList(1, 1, {
-      filter: `routine = "${sanitizeFilter(routineId)}"`,
-      sort: '-sort_order'
-    }).catch(() => null);
-    const nextSortOrder = (existing?.items?.[0]?.sort_order || 0) + 1;
-
-    const payload = {
-      routine: routineId,
-      exercise: exerciseId,
-      sort_order: nextSortOrder,
-      group_tag: customParams?.group_tag || '',
-      technique: customParams?.technique || 'straight',
-      notes: customParams?.notes || '',
-      target_sets: Number(customParams?.target_sets ?? 3),
-      target_reps: String(customParams?.target_reps || '10-12'),
-      target_rir: Number(customParams?.target_rir ?? 2),
-      target_rest_sec: Number(customParams?.target_rest_sec ?? 90),
-      target_weight: Number(customParams?.target_weight ?? 0),
-      weight_unit: customParams?.weight_unit || 'kg'
-    };
-    if (customParams?.custom_name) {
-      (payload as any).custom_name = customParams.custom_name.trim();
-    }
-
-    const record = await pb.collection('routine_exercises').create(payload, {
-      expand: 'exercise'
-    });
-
+    const res = await apiRequest<{ exercise: RoutineExercise }>(
+      `/api/routines/${encodeURIComponent(routineId)}/exercises`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          exerciseId,
+          custom_name: customParams?.custom_name || '',
+          group_tag: customParams?.group_tag || '',
+          technique: customParams?.technique || 'straight',
+          notes: customParams?.notes || '',
+          target_sets: Number(customParams?.target_sets ?? 3),
+          target_reps: String(customParams?.target_reps || '10-12'),
+          target_rir: parseRirValue(customParams?.target_rir, 2),
+          target_rest_sec: Number(customParams?.target_rest_sec ?? 90),
+          target_weight: Number(customParams?.target_weight ?? 0),
+          weight_unit: customParams?.weight_unit || 'kg'
+        })
+      }
+    );
     showToast('Ejercicio agregado a la rutina', 'success');
-    return record as unknown as RoutineExercise;
+    return res.exercise;
   } catch (e) {
     console.error('[API:addExerciseToRoutine] Failed to add exercise to routine:', e);
     showToast('Error al agregar el ejercicio a la rutina', 'error');
@@ -1041,12 +784,12 @@ export async function addExerciseToRoutine(
 export async function deleteRoutineExercise(routineExId: string): Promise<boolean> {
   if (isDevSession()) {
     const all = getLocalMock<RoutineExercise[]>(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, []);
-    const filtered = all.filter(re => re.id !== routineExId);
+    const filtered = all.filter((re) => re.id !== routineExId);
     setLocalMock(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, filtered);
 
     const setResults = getLocalMock<ExerciseSetResult[]>(DEMO_STORAGE_KEYS.SET_RESULTS, []);
     const filteredSets = setResults.filter(
-      s => s.routine_exercise !== routineExId && s.routine_exercise_id !== routineExId
+      (s) => s.routine_exercise !== routineExId && s.routine_exercise_id !== routineExId
     );
     setLocalMock(DEMO_STORAGE_KEYS.SET_RESULTS, filteredSets);
 
@@ -1054,20 +797,10 @@ export async function deleteRoutineExercise(routineExId: string): Promise<boolea
     return true;
   }
 
-  const pb = getPocketBaseClient();
   try {
-    await pb.collection('routine_exercises').delete(routineExId);
-
-    // Delete associated set results
-    try {
-      const sets = await pb.collection('daily_set_results').getFullList({
-        filter: `routine_exercise = "${sanitizeFilter(routineExId)}"`
-      });
-      for (const s of sets) {
-        await pb.collection('daily_set_results').delete(s.id).catch(() => {});
-      }
-    } catch {}
-
+    await apiRequest(`/api/routine-exercises/${encodeURIComponent(routineExId)}`, {
+      method: 'DELETE'
+    });
     showToast('Ejercicio eliminado de la rutina', 'success');
     return true;
   } catch (e) {
@@ -1081,66 +814,83 @@ export async function getWeekRoutines(
   clientId: string,
   dateStrings: string[]
 ): Promise<Record<string, { routine: DayRoutine; exercises: RoutineExercise[] } | null>> {
-  const results: Record<string, { routine: DayRoutine; exercises: RoutineExercise[] } | null> = {};
-  await Promise.all(
-    dateStrings.map(async (dStr) => {
-      try {
-        const res = await getRoutineForDay(clientId, dStr);
-        results[dStr] = res;
-      } catch {
-        results[dStr] = null;
-      }
-    })
-  );
-  return results;
+  if (dateStrings.length === 0) return {};
+
+  if (isDevSession()) {
+    const results: Record<string, { routine: DayRoutine; exercises: RoutineExercise[] } | null> = {};
+    await Promise.all(
+      dateStrings.map(async (dStr) => {
+        try {
+          results[dStr] = await getRoutineForDay(clientId, dStr);
+        } catch {
+          results[dStr] = null;
+        }
+      })
+    );
+    return results;
+  }
+
+  try {
+    const res = await apiRequest<{
+      week: Record<string, { routine: DayRoutine; exercises: RoutineExercise[] } | null>;
+    }>(`/api/clients/${encodeURIComponent(clientId)}/routines?dates=${encodeURIComponent(dateStrings.join(','))}`);
+    return res.week || {};
+  } catch (e) {
+    console.error('[API:getWeekRoutines] Failed to load week routines:', e);
+    const empty: Record<string, null> = {};
+    dateStrings.forEach((d) => {
+      empty[d] = null;
+    });
+    return empty;
+  }
 }
 
 export async function deletePlan(planId: string): Promise<boolean> {
   if (isDevSession()) {
     const plans = getLocalMock<ClientPlan[]>(DEMO_STORAGE_KEYS.PLANS, []);
-    setLocalMock(DEMO_STORAGE_KEYS.PLANS, plans.filter(p => p.id !== planId));
+    setLocalMock(DEMO_STORAGE_KEYS.PLANS, plans.filter((p) => p.id !== planId));
 
     const routines = getLocalMock<DayRoutine[]>(DEMO_STORAGE_KEYS.ROUTINES, []);
-    const matchingRoutines = routines.filter(r => r.plan === planId || r.plan_id === planId);
-    const routineIds = new Set(matchingRoutines.map(r => r.id));
+    const matchingRoutines = routines.filter((r) => r.plan === planId || r.plan_id === planId);
+    const routineIds = new Set(matchingRoutines.map((r) => r.id));
 
-    setLocalMock(DEMO_STORAGE_KEYS.ROUTINES, routines.filter(r => !routineIds.has(r.id)));
+    setLocalMock(DEMO_STORAGE_KEYS.ROUTINES, routines.filter((r) => !routineIds.has(r.id)));
 
     const routineExercises = getLocalMock<RoutineExercise[]>(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, []);
-    const matchingExercises = routineExercises.filter(re => routineIds.has(re.routine) || routineIds.has(re.routine_id || ''));
-    const exIds = new Set(matchingExercises.map(e => e.id));
+    const matchingExercises = routineExercises.filter(
+      (re) => routineIds.has(re.routine) || routineIds.has(re.routine_id || '')
+    );
+    const exIds = new Set(matchingExercises.map((e) => e.id));
 
-    setLocalMock(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, routineExercises.filter(re => !exIds.has(re.id)));
+    setLocalMock(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, routineExercises.filter((re) => !exIds.has(re.id)));
 
     const setResults = getLocalMock<ExerciseSetResult[]>(DEMO_STORAGE_KEYS.SET_RESULTS, []);
     setLocalMock(
       DEMO_STORAGE_KEYS.SET_RESULTS,
-      setResults.filter(s => !exIds.has(s.routine_exercise) && !exIds.has(s.routine_exercise_id || ''))
+      setResults.filter((s) => !exIds.has(s.routine_exercise) && !exIds.has(s.routine_exercise_id || ''))
     );
 
     showToast('Plan de entrenamiento eliminado', 'info');
     return true;
   }
 
-  const pb = getPocketBaseClient();
   try {
-    const sanitizedId = sanitizeFilter(planId);
-    await pb.collection('workout_plans').delete(sanitizedId);
+    await apiRequest(`/api/plans/${encodeURIComponent(planId)}`, {
+      method: 'DELETE'
+    });
     showToast('Plan de entrenamiento eliminado', 'info');
     return true;
   } catch (e) {
-    console.error('[API:deletePlan] Failed to delete plan in PocketBase:', e);
-    const plans = getLocalMock<ClientPlan[]>(DEMO_STORAGE_KEYS.PLANS, []);
-    setLocalMock(DEMO_STORAGE_KEYS.PLANS, plans.filter(p => p.id !== planId));
-    showToast('Plan eliminado localmente', 'info');
-    return true;
+    console.error('[API:deletePlan] Failed to delete plan:', e);
+    showToast('Error al eliminar el plan', 'error');
+    return false;
   }
 }
 
 export async function toggleArchivePlan(planId: string, shouldArchive: boolean): Promise<boolean> {
   if (isDevSession()) {
     const plans = getLocalMock<ClientPlan[]>(DEMO_STORAGE_KEYS.PLANS, []);
-    const updated = plans.map(p => {
+    const updated = plans.map((p) => {
       if (p.id === planId) {
         let currentNotes = p.notes || '';
         if (shouldArchive) {
@@ -1162,25 +912,16 @@ export async function toggleArchivePlan(planId: string, shouldArchive: boolean):
     return true;
   }
 
-  const pb = getPocketBaseClient();
   try {
-    const sanitizedId = sanitizeFilter(planId);
-    const record = await pb.collection('workout_plans').getOne(sanitizedId);
-    let currentNotes = record.notes || '';
-    if (shouldArchive) {
-      if (!currentNotes.includes('[ARCHIVADO]')) {
-        currentNotes = `[ARCHIVADO] ${currentNotes}`.trim();
-      }
-    } else {
-      currentNotes = currentNotes.replace('[ARCHIVADO]', '').trim();
-    }
-    await pb.collection('workout_plans').update(sanitizedId, { notes: currentNotes });
+    await apiRequest(`/api/plans/${encodeURIComponent(planId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ shouldArchive })
+    });
     showToast(shouldArchive ? 'Plan archivado' : 'Plan reactivado', 'success');
     return true;
   } catch (e) {
-    console.error('[API:toggleArchivePlan] Failed to update plan archive status in PocketBase:', e);
+    console.error('[API:toggleArchivePlan] Failed to update plan archive status:', e);
     showToast('Error al actualizar estado del plan', 'error');
     return false;
   }
 }
-
