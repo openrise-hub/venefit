@@ -23,7 +23,7 @@ export default function DailyWorkoutView({
   const { routineData, exercisesList: fetchedExercises, isLoading, mutate } = useRoutineForDay(clientId, dateStr);
   const [exercisesList, setExercisesList] = useState<any[]>([]);
   const [setsState, setSetsState] = useState<Record<string, any>>({});
-  const [activeTimerSeconds, setActiveTimerSeconds] = useState<number | null>(null);
+  const [activeTimer, setActiveTimer] = useState<{ seconds: number; label?: string; triggerId: number } | null>(null);
   const [isExerciseSelectorOpen, setIsExerciseSelectorOpen] = useState(false);
 
   // Keep track of the last processed routine and exercises signature to avoid infinite render loops
@@ -58,11 +58,14 @@ export default function DailyWorkoutView({
               const existing = ex.setResults ? ex.setResults[s] : null;
               // If user has typed something locally, preserve it; otherwise use fetched/default
               if (!newSets[ex.id][s]) {
+                const prevSet = s > 1 ? newSets[ex.id][s - 1] : null;
+                const resolvedRir = existing ? (existing.actual_rir ?? existing.rir ?? ex.target_rir ?? 2) : (ex.target_rir ?? 2);
                 newSets[ex.id][s] = {
                   reps: existing ? existing.completed_reps : '',
-                  weight: existing ? existing.weight_used : (ex.target_weight || ''),
-                  unit: existing ? existing.weight_unit : (ex.weight_unit || 'kg'),
-                  rir: existing ? existing.actual_rir : (ex.target_rir ?? 2),
+                  weight: existing ? existing.weight_used : (prevSet?.weight !== '' && prevSet?.weight != null ? prevSet.weight : (ex.target_weight || '')),
+                  unit: existing ? existing.weight_unit : (prevSet?.unit || ex.weight_unit || 'kg'),
+                  rir: resolvedRir,
+                  actual_rir: resolvedRir,
                   set_type: existing ? existing.set_type : (ex.technique === 'dropset' && s === numSets ? 'dropset' : 'normal'),
                   completed: existing ? existing.completed : false
                 };
@@ -104,23 +107,29 @@ export default function DailyWorkoutView({
   }, [mutate]);
 
   const handleSetChange = useCallback((routineExId: string, setNum: number, key: string, value: any) => {
-    let updatedSet: any = null;
+    const prevAll = setsStateRef.current;
+    const currentExSets = prevAll[routineExId] || {};
+    const currentSet = currentExSets[setNum] || {};
 
-    setSetsState(prev => {
-      const currentExSets = prev[routineExId] || {};
-      const currentSet = currentExSets[setNum] || {};
+    let updatedSet: any;
+    if (key === 'rir') {
+      const parsedRir = value === '' || value == null ? 2 : parseInt(String(value), 10);
+      const safeRir = Number.isNaN(parsedRir) ? 2 : parsedRir;
+      updatedSet = { ...currentSet, rir: safeRir, actual_rir: safeRir };
+    } else {
       updatedSet = { ...currentSet, [key]: value };
+    }
 
-      const next = {
-        ...prev,
-        [routineExId]: {
-          ...currentExSets,
-          [setNum]: updatedSet
-        }
-      };
-      setsStateRef.current = next;
-      return next;
-    });
+    const nextAll = {
+      ...prevAll,
+      [routineExId]: {
+        ...currentExSets,
+        [setNum]: updatedSet
+      }
+    };
+
+    setsStateRef.current = nextAll;
+    setSetsState(nextAll);
 
     const timerKey = `${routineExId}_${setNum}`;
 
@@ -130,9 +139,7 @@ export default function DailyWorkoutView({
         clearTimeout(debounceTimersRef.current[timerKey]);
         delete debounceTimersRef.current[timerKey];
       }
-      if (updatedSet) {
-        persistSetResult(routineExId, dateStr, setNum, updatedSet);
-      }
+      persistSetResult(routineExId, dateStr, setNum, updatedSet);
       return;
     }
 
@@ -142,9 +149,7 @@ export default function DailyWorkoutView({
         clearTimeout(debounceTimersRef.current[timerKey]);
         delete debounceTimersRef.current[timerKey];
       }
-      if (updatedSet) {
-        persistSetResult(routineExId, dateStr, setNum, updatedSet);
-      }
+      persistSetResult(routineExId, dateStr, setNum, updatedSet);
       return;
     }
 
@@ -159,7 +164,7 @@ export default function DailyWorkoutView({
           persistSetResult(routineExId, dateStr, setNum, latestSet);
         }
         delete debounceTimersRef.current[timerKey];
-      }, 750);
+      }, 650);
     }
   }, [dateStr, persistSetResult]);
 
@@ -176,30 +181,29 @@ export default function DailyWorkoutView({
   }, [dateStr, persistSetResult]);
 
   const toggleUnitForSet = useCallback((routineExId: string, setNum: number) => {
-    let updatedSet: any = null;
+    const prevAll = setsStateRef.current;
+    const currentSet = prevAll[routineExId]?.[setNum];
+    if (!currentSet) return;
 
-    setSetsState(prev => {
-      const currentSet = prev[routineExId]?.[setNum];
-      if (!currentSet) return prev;
-      const newUnit = currentSet.unit === 'kg' ? 'lb' : 'kg';
-      const convertedWeight = convertWeight(currentSet.weight, currentSet.unit, newUnit);
+    const newUnit = currentSet.unit === 'kg' ? 'lb' : 'kg';
+    const convertedWeight = convertWeight(currentSet.weight, currentSet.unit, newUnit);
 
-      updatedSet = {
-        ...currentSet,
-        unit: newUnit,
-        weight: convertedWeight
-      };
+    const updatedSet = {
+      ...currentSet,
+      unit: newUnit,
+      weight: convertedWeight
+    };
 
-      const next = {
-        ...prev,
-        [routineExId]: {
-          ...prev[routineExId],
-          [setNum]: updatedSet
-        }
-      };
-      setsStateRef.current = next;
-      return next;
-    });
+    const nextAll = {
+      ...prevAll,
+      [routineExId]: {
+        ...prevAll[routineExId],
+        [setNum]: updatedSet
+      }
+    };
+
+    setsStateRef.current = nextAll;
+    setSetsState(nextAll);
 
     const timerKey = `${routineExId}_${setNum}`;
     if (debounceTimersRef.current[timerKey]) {
@@ -207,9 +211,7 @@ export default function DailyWorkoutView({
       delete debounceTimersRef.current[timerKey];
     }
 
-    if (updatedSet) {
-      persistSetResult(routineExId, dateStr, setNum, updatedSet);
-    }
+    persistSetResult(routineExId, dateStr, setNum, updatedSet);
   }, [dateStr, persistSetResult]);
 
   const handleUpdateExerciseTarget = useCallback(async (routineExId: string, updates: Partial<RoutineExercise>) => {
@@ -279,8 +281,8 @@ export default function DailyWorkoutView({
     }
   }, [moveExercise]);
 
-  const handleStartRestTimer = useCallback((seconds: number) => {
-    setActiveTimerSeconds(seconds);
+  const handleStartRestTimer = useCallback((seconds: number, label?: string) => {
+    setActiveTimer({ seconds, label, triggerId: Date.now() });
   }, []);
 
   // Compute group sub-indexes (e.g. A1, A2, B1...)
@@ -443,10 +445,12 @@ export default function DailyWorkoutView({
         />
       )}
 
-      {activeTimerSeconds && (
+      {activeTimer && (
         <RestTimer
-          initialSeconds={activeTimerSeconds}
-          onClose={() => setActiveTimerSeconds(null)}
+          initialSeconds={activeTimer.seconds}
+          exerciseLabel={activeTimer.label}
+          triggerId={activeTimer.triggerId}
+          onClose={() => setActiveTimer(null)}
         />
       )}
     </div>

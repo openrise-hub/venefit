@@ -32,7 +32,7 @@ interface ExerciseCardProps {
   onSetChange: (routineExId: string, setNum: number, key: string, value: any) => void;
   onSetBlur?: (routineExId: string, setNum: number) => void;
   onToggleUnit: (routineExId: string, setNum: number) => void;
-  onStartRestTimer: (seconds: number) => void;
+  onStartRestTimer: (seconds: number, label?: string) => void;
   onMoveExercise: (fromIndex: number, toIndex: number) => void;
   onDragStart: (e: React.DragEvent, index: number) => void;
   onDrop: (e: React.DragEvent, toIndex: number) => void;
@@ -209,7 +209,7 @@ function ExerciseCard({
               size="sm"
               variant="outline"
               className="border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10 font-bold text-xs h-8 px-3 shrink-0"
-              onPress={() => onStartRestTimer(exItem.target_rest_sec || 90)}
+              onPress={() => onStartRestTimer(exItem.target_rest_sec || 90, displayName)}
               aria-label={`Iniciar temporizador de descanso de ${exItem.target_rest_sec || 90} segundos`}
             >
               <Timer className="w-3.5 h-3.5 mr-1 text-emerald-400" aria-hidden="true" />
@@ -253,7 +253,7 @@ function ExerciseCard({
                     ? (rawSet.unit ?? rawSet.weight_unit ?? exItem.weight_unit ?? 'kg')
                     : (exItem.weight_unit ?? 'kg');
                   const rirVal = rawSet
-                    ? (rawSet.actual_rir ?? rawSet.rir ?? exItem.target_rir ?? 2)
+                    ? (rawSet.rir ?? rawSet.actual_rir ?? exItem.target_rir ?? 2)
                     : (exItem.target_rir ?? 2);
                   const isCompleted = rawSet ? rawSet.completed : false;
 
