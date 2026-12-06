@@ -1,5 +1,4 @@
-import React, { useState } from 'react';
-import { Card, CardContent, Button } from '@heroui/react';
+import React, { useState, useEffect } from 'react';
 import { Target, Weight, Ruler, Trash2, Plus, Check, Edit3, Calendar } from 'lucide-react';
 import { Client, ClientPlan } from '../types';
 import EditClientModal from './EditClientModal';
@@ -14,10 +13,10 @@ interface ClientHeaderProps {
   onPlansChanged?: () => void;
 }
 
-export default function ClientHeader({ 
-  client, 
-  plans = [], 
-  onOpenPlanBuilder, 
+export default function ClientHeader({
+  client,
+  plans = [],
+  onOpenPlanBuilder,
   onDeleteClient,
   onUpdateClient,
   onPlansChanged
@@ -26,7 +25,15 @@ export default function ClientHeader({
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isPlanManagerOpen, setIsPlanManagerOpen] = useState(false);
 
+  // Reset inline delete confirmation whenever active client changes
+  useEffect(() => {
+    setConfirmDelete(false);
+  }, [client?.id]);
+
   if (!client) return null;
+
+  const hasWeight = client.current_weight != null && client.current_weight > 0;
+  const hasHeight = client.height != null && client.height > 0;
 
   const handleDelete = () => {
     if (!confirmDelete) {
@@ -38,138 +45,125 @@ export default function ClientHeader({
   };
 
   return (
-    <Card className="mb-4 sm:mb-5 border border-border shadow-xs bg-surface">
-      <CardContent className="p-3.5 sm:p-5 space-y-3">
-        {/* Header: Avatar, Name, Plans Badge & Actions */}
-        <div className="flex items-start justify-between gap-2.5">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center text-lg sm:text-xl font-black shrink-0 border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
-              {client.name ? client.name.charAt(0).toUpperCase() : 'C'}
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h2 className="text-base sm:text-lg font-black tracking-tight text-foreground truncate">
-                  {client.name}
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => setIsPlanManagerOpen(true)}
-                  aria-label={`Gestionar planes de ${client.name}. ${plans.length} plan${plans.length !== 1 ? 'es' : ''} registrado${plans.length !== 1 ? 's' : ''}`}
-                  className="font-extrabold text-[10px] text-emerald-400 border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 px-2 py-0.5 rounded-full shrink-0 transition-all cursor-pointer flex items-center gap-1"
-                  title="Ver y gestionar planes"
-                >
-                  <Calendar className="w-3 h-3" aria-hidden="true" />
-                  <span>{plans.length}&nbsp;Plan{plans.length !== 1 ? 'es' : ''}</span>
-                </button>
-              </div>
-              {client.goal && (
-                <p className="text-xs flex items-center gap-1.5 mt-0.5 text-muted font-medium truncate">
-                  <Target className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{client.goal}</span>
-                </p>
-              )}
-            </div>
+    <section
+      aria-label={`Perfil de ${client.name}`}
+      className="mb-3 rounded-xl border border-border bg-surface px-3 py-2.5 sm:px-4 sm:py-3"
+    >
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        {/* Identity & Goal */}
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-9 h-9 rounded-lg flex items-center justify-center text-sm font-black shrink-0 border border-emerald-500/30 bg-emerald-500/12 text-emerald-500">
+            {client.name ? client.name.charAt(0).toUpperCase() : 'C'}
           </div>
-
-          {/* Actions: Edit and Delete */}
-          <div className="flex items-center gap-1 shrink-0">
-            {onUpdateClient && (
-              <Button
-                size="sm"
-                variant="ghost"
-                onPress={() => setIsEditModalOpen(true)}
-                aria-label={`Editar datos de ${client.name}`}
-                className="h-8 px-2 sm:px-2.5 text-xs font-semibold hover:text-emerald-400 rounded-xl"
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 min-w-0">
+              <h1 className="text-sm sm:text-base font-black tracking-tight text-foreground truncate font-heading">
+                {client.name}
+              </h1>
+              <button
+                type="button"
+                onClick={() => setIsPlanManagerOpen(true)}
+                aria-label={`Gestionar planes de ${client.name}. ${plans.length} plan${plans.length !== 1 ? 'es' : ''} registrado${plans.length !== 1 ? 's' : ''}`}
+                title="Ver y gestionar mesociclos"
+                className="inline-flex items-center gap-1 h-6 px-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/18 text-emerald-500 text-[11px] font-bold shrink-0 transition-colors cursor-pointer tabular-nums"
               >
-                <Edit3 className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
-                <span className="hidden sm:inline">Editar</span>
-              </Button>
+                <Calendar className="w-3 h-3" aria-hidden="true" />
+                <span>{plans.length} {plans.length === 1 ? 'Plan' : 'Planes'}</span>
+              </button>
+            </div>
+
+            {client.goal && (
+              <p className="text-[11px] sm:text-xs flex items-center gap-1 mt-0.5 text-muted truncate">
+                <Target className="w-3 h-3 text-emerald-500 shrink-0" aria-hidden="true" />
+                <span className="truncate">{client.goal}</span>
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Compact Metrics & Actions Row */}
+        <div className="flex items-center justify-between sm:justify-end gap-1.5 flex-wrap pt-2 sm:pt-0 border-t sm:border-t-0 border-border/60">
+          {/* Unified clickable metrics strip */}
+          <button
+            type="button"
+            onClick={() => onUpdateClient && setIsEditModalOpen(true)}
+            title="Editar peso, altura y perfil"
+            aria-label={`Métricas: ${hasWeight ? `${client.current_weight} kg` : 'peso sin registrar'}, ${hasHeight ? `${client.height} cm` : 'altura sin registrar'}. Haz clic para editar`}
+            className="h-8 px-2.5 rounded-lg border border-border bg-surface-secondary hover:border-foreground/25 flex items-center gap-2.5 text-xs transition-colors cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-1 tabular-nums">
+              <Weight className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
+              <strong className="font-bold text-foreground">
+                {hasWeight ? `${client.current_weight} kg` : '--'}
+              </strong>
+            </span>
+            <span className="text-border" aria-hidden="true">|</span>
+            <span className="inline-flex items-center gap-1 tabular-nums">
+              <Ruler className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
+              <strong className="font-bold text-foreground">
+                {hasHeight ? `${client.height} cm` : '--'}
+              </strong>
+            </span>
+          </button>
+
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenPlanBuilder}
+              aria-label="Crear nuevo plan de entrenamiento"
+              className="h-8 px-2.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/18 text-emerald-500 font-bold text-xs flex items-center gap-1 active:scale-95 transition-all cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
+              <span>Plan</span>
+            </button>
+
+            {onUpdateClient && (
+              <button
+                type="button"
+                onClick={() => setIsEditModalOpen(true)}
+                aria-label={`Editar datos de ${client.name}`}
+                title="Editar perfil"
+                className="h-8 px-2 rounded-lg border border-border bg-surface-secondary hover:border-foreground/25 text-muted hover:text-foreground text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+              >
+                <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span className="hidden md:inline">Editar</span>
+              </button>
             )}
 
             {confirmDelete ? (
-              <div className="flex items-center gap-1 bg-rose-500/10 border border-rose-500/30 rounded-xl p-1 animate-in fade-in">
-                <Button
-                  size="sm"
-                  variant="danger"
-                  onPress={handleDelete}
+              <div className="flex items-center gap-1 bg-rose-500/12 border border-rose-500/35 rounded-lg px-1.5 h-8">
+                <button
+                  type="button"
+                  onClick={handleDelete}
                   aria-label={`Confirmar eliminar cliente ${client.name}`}
-                  className="h-7 px-2 text-[10px] font-bold bg-rose-500 hover:bg-rose-600 text-white"
+                  className="h-6 px-2 rounded bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer"
                 >
-                  <Check className="w-3 h-3 mr-1" aria-hidden="true" />
-                  <span>¿Eliminar?</span>
-                </Button>
+                  <Check className="w-3 h-3" aria-hidden="true" />
+                  <span>Eliminar</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(false)}
                   aria-label="Cancelar eliminación"
-                  className="h-7 px-1.5 text-[10px] text-muted hover:text-foreground cursor-pointer font-medium"
+                  className="h-6 px-1.5 text-[11px] text-muted hover:text-foreground font-semibold cursor-pointer"
                 >
                   No
                 </button>
               </div>
             ) : (
-              <Button
-                isIconOnly
-                size="sm"
-                variant="ghost"
-                onPress={() => setConfirmDelete(true)}
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
                 aria-label={`Eliminar cliente ${client.name}`}
-                className="h-8 w-8 text-muted hover:text-rose-400 hover:bg-rose-500/10 rounded-xl"
+                title="Eliminar cliente"
+                className="w-8 h-8 rounded-lg text-muted hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center transition-colors cursor-pointer"
               >
-                <Trash2 className="w-4 h-4" aria-hidden="true" />
-              </Button>
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
             )}
           </div>
         </div>
-
-        {/* Metrics & Add Plan Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1.5 border-t border-border/60">
-          <div className="flex items-center gap-2 flex-1">
-            <button
-              type="button"
-              onClick={() => onUpdateClient && setIsEditModalOpen(true)}
-              className="flex-1 flex items-center gap-2 bg-surface-secondary/70 hover:bg-surface-secondary border border-border hover:border-emerald-500/40 px-3 py-1.5 rounded-xl transition-all cursor-pointer text-left"
-              title="Haz clic para editar peso"
-              aria-label={`Peso actual: ${client.current_weight || 'No registrado'}. Haz clic para editar`}
-            >
-              <Weight className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
-              <div>
-                <span className="text-[9px] block text-muted font-bold uppercase tracking-wider">Peso</span>
-                <span className="text-xs font-black text-foreground tabular-nums">
-                  {client.current_weight != null && client.current_weight > 0 ? `${client.current_weight} kg` : 'Sin registrar'}
-                </span>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onUpdateClient && setIsEditModalOpen(true)}
-              className="flex-1 flex items-center gap-2 bg-surface-secondary/70 hover:bg-surface-secondary border border-border hover:border-emerald-500/40 px-3 py-1.5 rounded-xl transition-all cursor-pointer text-left"
-              title="Haz clic para editar altura"
-              aria-label={`Altura: ${client.height || 'No registrada'}. Haz clic para editar`}
-            >
-              <Ruler className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
-              <div>
-                <span className="text-[9px] block text-muted font-bold uppercase tracking-wider">Altura</span>
-                <span className="text-xs font-black text-foreground tabular-nums">
-                  {client.height != null && client.height > 0 ? `${client.height} cm` : 'Sin registrar'}
-                </span>
-              </div>
-            </button>
-          </div>
-
-          <Button
-            size="sm"
-            variant="outline"
-            onPress={onOpenPlanBuilder}
-            aria-label="Crear nuevo plan de entrenamiento"
-            className="w-full sm:w-auto font-bold text-xs h-9 sm:h-8 px-3.5 border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10 rounded-xl justify-center shrink-0"
-          >
-            <Plus className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
-            <span>Nuevo Plan</span>
-          </Button>
-        </div>
-      </CardContent>
+      </div>
 
       {/* Edit Client Modal */}
       {isEditModalOpen && onUpdateClient && (
@@ -195,6 +189,6 @@ export default function ClientHeader({
           }}
         />
       )}
-    </Card>
+    </section>
   );
 }
