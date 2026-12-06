@@ -50,7 +50,7 @@ export default function PwaPrompt() {
         </div>
         <div className="min-w-0">
           <h4 className="text-xs font-black text-foreground truncate">Instalar Venefit</h4>
-          <p className="text-[11px] text-muted line-clamp-1">Acceso rápido y offline.</p>
+          <p className="text-[11px] text-muted line-clamp-1">Acceso rápido desde tu pantalla de inicio.</p>
         </div>
       </div>
 

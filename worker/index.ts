@@ -349,7 +349,7 @@ async function handleApi(request: Request, env: WorkerEnv): Promise<Response> {
   // All remaining routes require authentication
   const user = await getAuthenticatedUser(request, db);
   if (!user) {
-    return json({ message: 'No autenticado. Inicia sesión nuevamente.' }, 401);
+    return json({ message: 'Tu sesión expiró. Inicia sesión nuevamente.' }, 401);
   }
 
   if (path === '/api/auth/me' && method === 'GET') {
@@ -985,7 +985,7 @@ export default {
           path: new URL(request.url).pathname
         })
       );
-      return json({ message: 'Error interno del servidor.' }, 500);
+      return json({ message: 'Ocurrió un problema temporal. Intenta de nuevo.' }, 500);
     }
   }
 } satisfies ExportedHandler<WorkerEnv>;

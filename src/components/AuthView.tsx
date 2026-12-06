@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { Button } from '@heroui/react';
-import { Dumbbell, LogIn, UserPlus, FlaskConical, Database, FilePlus, Eye, EyeOff, RefreshCw } from 'lucide-react';
+import { Dumbbell, LogIn, UserPlus, Eye, EyeOff, RefreshCw, ArrowRight } from 'lucide-react';
 import { loginTrainer, registerTrainer, enableDevSession } from '../lib/pocketbase';
-import { DemoSeedMode } from '../lib/demoData';
 import { showToast } from '../lib/toastStore';
 
 interface AuthViewProps {
@@ -20,7 +19,7 @@ export default function AuthView({ onLoginSuccess }: AuthViewProps) {
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!email.trim() || !password.trim()) {
-      showToast('Por favor completa tu correo y contraseña', 'info');
+      showToast('Completa tu correo y contraseña para continuar', 'info');
       return;
     }
 
@@ -38,10 +37,10 @@ export default function AuthView({ onLoginSuccess }: AuthViewProps) {
           return;
         }
         await registerTrainer(email.trim(), password.trim(), name.trim());
-        showToast('¡Cuenta creada exitosamente!', 'success');
+        showToast('¡Bienvenido a Venefit!', 'success');
       } else {
         await loginTrainer(email.trim(), password.trim());
-        showToast('¡Sesión iniciada correctamente!', 'success');
+        showToast('¡Sesión iniciada!', 'success');
       }
 
       onLoginSuccess();
@@ -51,21 +50,17 @@ export default function AuthView({ onLoginSuccess }: AuthViewProps) {
         err?.data?.message ||
         err?.message ||
         (isRegister
-          ? 'Error al registrarte. Verifica el correo o prueba en Modo Demo.'
-          : 'Correo o contraseña incorrectos o servidor no disponible.');
+          ? 'No se pudo crear la cuenta. Revisa tu correo e intenta de nuevo.'
+          : 'Correo o contraseña incorrectos. Intenta de nuevo.');
       showToast(errorMessage, 'error');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleStartDemo = (mode: DemoSeedMode) => {
-    enableDevSession(mode);
-    if (mode === 'populated') {
-      showToast('Modo Demo Activo: Datos de ejemplo cargados (clientes, planes y series)', 'success');
-    } else {
-      showToast('Modo Demo Activo (Semilla Vacía): Listo para probar desde cero', 'info');
-    }
+  const handleStartPreview = () => {
+    enableDevSession('populated');
+    showToast('Vista previa activa con clientes de ejemplo', 'info');
     onLoginSuccess();
   };
 
@@ -78,81 +73,45 @@ export default function AuthView({ onLoginSuccess }: AuthViewProps) {
               <Dumbbell className="w-6 h-6 stroke-[2.5]" aria-hidden="true" />
             </div>
             <h1 className="text-xl font-black font-heading tracking-tight text-foreground">
-              {isRegister ? 'Crear Cuenta' : 'Venefit'}
+              {isRegister ? 'Crear cuenta' : 'Iniciar sesión'}
             </h1>
             <p className="text-xs text-muted leading-relaxed">
               {isRegister
-                ? 'Registra tu perfil para gestionar tus clientes y planes'
-                : 'Plataforma de entrenamiento y registro de series'}
+                ? 'Crea tu cuenta de entrenador para gestionar clientes, planes y progreso'
+                : 'Gestiona tus atletas, rutinas semanales y registro de series en un solo lugar'}
             </p>
-          </div>
-
-          {/* Quick Demo Options Section */}
-          <div className="p-3.5 rounded-xl border border-border bg-surface-secondary/50 space-y-2.5">
-            <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-500">
-              <FlaskConical className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Modo Demo (LocalStorage)</span>
-            </div>
-
-            <div className="space-y-2">
-              <Button
-                variant="primary"
-                size="sm"
-                className="w-full h-10 font-black text-xs bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center justify-center gap-1.5 rounded-lg"
-                onPress={() => handleStartDemo('populated')}
-              >
-                <Database className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Probar con Datos de Ejemplo</span>
-              </Button>
-
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full h-9 font-bold text-xs border-border text-foreground hover:border-emerald-500/50 hover:text-emerald-500 flex items-center justify-center gap-1.5 rounded-lg"
-                onPress={() => handleStartDemo('empty')}
-              >
-                <FilePlus className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Probar desde Cero (Vacío)</span>
-              </Button>
-            </div>
-          </div>
-
-          <div className="relative flex py-1 items-center">
-            <div className="flex-grow border-t border-border"></div>
-            <span className="flex-shrink mx-3 text-[10px] uppercase font-bold tracking-wider text-muted">o inicia sesión en la nube</span>
-            <div className="flex-grow border-t border-border"></div>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {isRegister && (
               <div className="space-y-1.5">
                 <label htmlFor="auth-name" className="text-xs font-bold block text-foreground">
-                  Nombre
+                  Nombre completo
                 </label>
                 <input
                   id="auth-name"
                   type="text"
-                  placeholder="Ej. Carlos Entrenador"
+                  placeholder="Ej. Carlos Gómez"
                   autoComplete="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full h-10 px-3.5 rounded-xl border border-border bg-surface text-foreground font-medium text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-background transition-colors shadow-2xs"
+                  className="w-full h-11 px-3.5 rounded-xl border border-border bg-background text-foreground font-medium text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 transition-colors"
                 />
               </div>
             )}
 
             <div className="space-y-1.5">
               <label htmlFor="auth-email" className="text-xs font-bold block text-foreground">
-                Correo Electrónico
+                Correo electrónico
               </label>
               <input
                 id="auth-email"
                 type="email"
-                placeholder="trainer@venefit.app"
+                placeholder="tu@correo.com"
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full h-10 px-3.5 rounded-xl border border-border bg-surface text-foreground font-medium text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-background transition-colors shadow-2xs"
+                className="w-full h-11 px-3.5 rounded-xl border border-border bg-background text-foreground font-medium text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 transition-colors"
               />
             </div>
 
@@ -164,17 +123,17 @@ export default function AuthView({ onLoginSuccess }: AuthViewProps) {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                  aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                   className="text-[11px] text-muted hover:text-foreground flex items-center gap-1 transition-colors cursor-pointer"
                 >
                   {showPassword ? (
                     <>
-                      <EyeOff className="w-3 h-3" aria-hidden="true" />
+                      <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Ocultar</span>
                     </>
                   ) : (
                     <>
-                      <Eye className="w-3 h-3" aria-hidden="true" />
+                      <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Mostrar</span>
                     </>
                   )}
@@ -187,32 +146,36 @@ export default function AuthView({ onLoginSuccess }: AuthViewProps) {
                 autoComplete={isRegister ? 'new-password' : 'current-password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full h-10 px-3.5 rounded-xl border border-border bg-surface text-foreground font-medium text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-background transition-colors shadow-2xs"
+                className="w-full h-11 px-3.5 rounded-xl border border-border bg-background text-foreground font-medium text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 transition-colors"
               />
             </div>
 
             <Button
               type="submit"
-              variant="outline"
-              className="w-full mt-2 font-bold border-border"
+              variant="primary"
+              className="w-full h-11 mt-1 font-black text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl flex items-center justify-center gap-2"
               isDisabled={loading}
               onPress={() => handleSubmit()}
             >
               {loading ? (
                 <>
-                  <RefreshCw className="w-4 h-4 animate-spin text-emerald-400" aria-hidden="true" />
-                  <span>{isRegister ? 'Registrando cuenta…' : 'Iniciando sesión…'}</span>
+                  <RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  <span>{isRegister ? 'Creando cuenta…' : 'Iniciando sesión…'}</span>
                 </>
               ) : (
                 <>
-                  {isRegister ? <UserPlus className="w-4 h-4 text-emerald-400" aria-hidden="true" /> : <LogIn className="w-4 h-4 text-emerald-400" aria-hidden="true" />}
-                  <span>{isRegister ? 'Crear Cuenta' : 'Iniciar Sesión'}</span>
+                  {isRegister ? (
+                    <UserPlus className="w-4 h-4" aria-hidden="true" />
+                  ) : (
+                    <LogIn className="w-4 h-4" aria-hidden="true" />
+                  )}
+                  <span>{isRegister ? 'Crear cuenta' : 'Iniciar sesión'}</span>
                 </>
               )}
             </Button>
           </form>
 
-          <div className="border-t border-border pt-4 text-center">
+          <div className="text-center">
             <Button
               variant="ghost"
               size="sm"
@@ -221,8 +184,19 @@ export default function AuthView({ onLoginSuccess }: AuthViewProps) {
             >
               {isRegister
                 ? '¿Ya tienes cuenta? Inicia sesión'
-                : '¿No tienes cuenta? Regístrate'}
+                : '¿Aún no tienes cuenta? Regístrate'}
             </Button>
+          </div>
+
+          <div className="border-t border-border pt-4">
+            <button
+              type="button"
+              onClick={handleStartPreview}
+              className="w-full h-10 px-3 rounded-xl border border-border bg-surface-secondary/40 hover:bg-surface-secondary text-xs font-semibold text-muted hover:text-foreground flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <span>Explorar con datos de ejemplo</span>
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
           </div>
         </div>
       </div>
