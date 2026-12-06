@@ -119,7 +119,7 @@ export default function AuthView({ onLoginSuccess }: AuthViewProps) {
 
           <div className="relative flex py-1 items-center">
             <div className="flex-grow border-t border-border"></div>
-            <span className="flex-shrink mx-3 text-[10px] uppercase font-bold tracking-wider text-muted">o inicia con servidor</span>
+            <span className="flex-shrink mx-3 text-[10px] uppercase font-bold tracking-wider text-muted">o inicia sesión en la nube</span>
             <div className="flex-grow border-t border-border"></div>
           </div>
 
@@ -206,7 +206,7 @@ export default function AuthView({ onLoginSuccess }: AuthViewProps) {
               ) : (
                 <>
                   {isRegister ? <UserPlus className="w-4 h-4 text-emerald-400" aria-hidden="true" /> : <LogIn className="w-4 h-4 text-emerald-400" aria-hidden="true" />}
-                  <span>{isRegister ? 'Registrarse en PocketBase' : 'Iniciar Sesión (PocketBase)'}</span>
+                  <span>{isRegister ? 'Crear Cuenta' : 'Iniciar Sesión'}</span>
                 </>
               )}
             </Button>
