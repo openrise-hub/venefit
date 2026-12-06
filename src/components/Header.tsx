@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Dumbbell, Users, Plus, LogOut, Sun, Moon, Laptop } from 'lucide-react';
+import { Users, Plus, LogOut, Sun, Moon, Laptop } from 'lucide-react';
+import VenefitLogo from './VenefitLogo';
 import { getCurrentTrainer, logoutTrainer } from '../lib/pocketbase';
 import { getThemePreference, setThemePreference, ThemePreference } from '../lib/theme';
 import { Client } from '../types';
@@ -50,12 +51,7 @@ export default function Header({
     <header className="lg:hidden border-b border-border bg-background sticky top-0 z-30 safe-top px-3 pb-2 transition-colors">
       {/* Compact single-row mobile/tablet bar: Brand + Inline Client Switcher + Utility icons */}
       <div className="flex items-center gap-2 h-11">
-        <div
-          className="w-8 h-8 rounded-lg bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0"
-          aria-label="Venefit"
-        >
-          <Dumbbell className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
-        </div>
+        <VenefitLogo className="w-8 h-8 rounded-lg border border-border shrink-0" label="Venefit" />
 
         <div className="flex-1 min-w-0">
           <label htmlFor="client-selector-mobile" className="sr-only">
