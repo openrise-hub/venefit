@@ -123,7 +123,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
     ],
     "modality": "Peso Libre",
     "equipment": "Barra",
-    "description": "Empuje vertical vertical básico para deltoides anterior, fuerza y estabilidad del core."
+    "description": "Empuje vertical básico para deltoides anterior, fuerza y estabilidad del core."
   },
   {
     "id": "ex_011",

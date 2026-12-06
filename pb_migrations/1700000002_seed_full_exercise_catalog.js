@@ -83,7 +83,7 @@ migrate((db) => {
       muscle_groups: ["Hombro", "Deltoides anterior", "Tríceps", "Core"],
       modality: "Peso Libre",
       equipment: "Barra",
-      description: "Empuje vertical vertical básico para deltoides anterior, fuerza y estabilidad del core."
+      description: "Empuje vertical básico para deltoides anterior, fuerza y estabilidad del core."
     },
     {
       name: "Elevaciones laterales con mancuernas",
