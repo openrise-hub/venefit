@@ -24,6 +24,7 @@ export default defineConfig({
     },
     env: {
       DB: bindings.d1({
+        id: '551c4533-ed1a-4a99-9e04-ab20a3bd65c2',
         name: 'venefit-db'
       })
     }
