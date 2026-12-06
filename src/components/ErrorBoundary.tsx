@@ -33,7 +33,7 @@ export default class ErrorBoundary extends React.Component<Props, State> {
     if (this.state.hasError) {
       return (
         <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-4 transition-colors">
-          <div className="bg-surface border border-rose-500/30 rounded-2xl p-6 sm:p-8 max-w-md w-full text-center shadow-2xl space-y-4">
+          <div className="bg-surface border border-rose-500/35 rounded-xl p-6 sm:p-7 max-w-md w-full text-center space-y-4">
             <div className="w-14 h-14 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-500 mx-auto">
               <AlertOctagon className="w-7 h-7" aria-hidden="true" />
             </div>

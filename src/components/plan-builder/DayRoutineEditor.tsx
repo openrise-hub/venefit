@@ -1,5 +1,4 @@
 import React, { memo, useMemo } from 'react';
-import { Card, CardContent, Button } from '@heroui/react';
 import { Plus } from 'lucide-react';
 import ExerciseParamRow from './ExerciseParamRow';
 import VenefitSelect, { VenefitSelectOption } from '../VenefitSelect';
@@ -48,72 +47,91 @@ function DayRoutineEditor({
   onDrop
 }: DayRoutineEditorProps) {
   const exercises = activeConfig.exercises || [];
-  const currentRoutineName = activeConfig.routineName || ROUTINE_SPLIT_OPTIONS[0];
+  const currentRoutineName = activeConfig.routineName ?? ROUTINE_SPLIT_OPTIONS[0];
 
-  const splitOptions = useMemo<VenefitSelectOption[]>(() => {
-    const base = ROUTINE_SPLIT_OPTIONS.map((opt) => ({ value: opt, label: opt }));
-    if (currentRoutineName && !ROUTINE_SPLIT_OPTIONS.includes(currentRoutineName)) {
-      return [{ value: currentRoutineName, label: currentRoutineName }, ...base];
-    }
-    return base;
-  }, [currentRoutineName]);
+  const isStandardPreset = ROUTINE_SPLIT_OPTIONS.includes(currentRoutineName) && currentRoutineName !== 'Personalizada';
+  const selectValue = isStandardPreset ? currentRoutineName : 'Personalizada';
+
+  const splitOptions = useMemo<VenefitSelectOption[]>(
+    () => ROUTINE_SPLIT_OPTIONS.map((opt) => ({ value: opt, label: opt })),
+    []
+  );
 
   return (
-    <Card className="p-3.5 sm:p-4 border border-border shadow-2xs bg-surface">
-      <CardContent className="p-0 space-y-3.5">
-        <div className="space-y-1.5">
-          <label htmlFor="routine-split-select" className="text-xs font-bold text-foreground block">
-            Tipo de Rutina / Split del Día
-          </label>
-          <VenefitSelect
-            id="routine-split-select"
-            aria-label="Tipo de rutina o split del día"
-            value={currentRoutineName}
-            onChange={(val) => onRoutineNameChange(activeDayTab, val)}
-            options={splitOptions}
-            surfaceTone="background"
-          />
-        </div>
+    <div className="p-3.5 sm:p-4 rounded-xl border border-border bg-surface-secondary/20 space-y-3.5">
+      <div className="space-y-2">
+        <label htmlFor="routine-split-select" className="text-xs font-bold text-foreground block">
+          Tipo de Rutina / Split del Día
+        </label>
+        <VenefitSelect
+          id="routine-split-select"
+          aria-label="Tipo de rutina o split del día"
+          value={selectValue}
+          onChange={(val) => {
+            if (val === 'Personalizada') {
+              onRoutineNameChange(activeDayTab, isStandardPreset ? '' : currentRoutineName);
+            } else {
+              onRoutineNameChange(activeDayTab, val);
+            }
+          }}
+          options={splitOptions}
+          surfaceTone="background"
+        />
 
-        <div className="flex items-center justify-between pt-1">
-          <span className="text-xs font-bold text-foreground tabular-nums">
-            Ejercicios ({exercises.length})
-          </span>
-          <Button
-            variant="primary"
-            size="sm"
-            className="font-bold text-xs h-8 shadow-xs"
-            onPress={onOpenExerciseSelector}
-            aria-label="Agregar ejercicio al día actual"
-          >
-            <Plus className="w-4 h-4 mr-1" aria-hidden="true" />
-            <span>Agregar Ejercicio</span>
-          </Button>
-        </div>
+        {!isStandardPreset && (
+          <div className="space-y-1">
+            <label htmlFor="custom-routine-name" className="text-[11px] font-bold text-muted block">
+              Nombre personalizado del día
+            </label>
+            <input
+              id="custom-routine-name"
+              type="text"
+              placeholder="Ej. Fuerza Tren Superior + Core"
+              value={currentRoutineName === 'Personalizada' ? '' : currentRoutineName}
+              onChange={(e) => onRoutineNameChange(activeDayTab, e.target.value)}
+              className="w-full h-9 px-3 rounded-lg border border-border bg-background text-foreground text-xs font-bold focus:outline-none focus:border-emerald-500"
+            />
+          </div>
+        )}
+      </div>
 
-        <div className="space-y-2.5">
-          {exercises.length === 0 ? (
-            <div className="text-center py-7 text-xs border border-dashed border-border rounded-xl text-muted">
-              Presiona “Agregar Ejercicio” para armar la rutina de este día.
-            </div>
-          ) : (
-            exercises.map((ex, idx) => (
-              <ExerciseParamRow
-                key={idx}
-                ex={ex}
-                idx={idx}
-                totalExercises={exercises.length}
-                onUpdateParam={(index, key, val) => onUpdateExerciseParam(activeDayTab, index, key, val)}
-                onRemove={(index) => onRemoveExercise(activeDayTab, index)}
-                onMove={(from, to) => onMoveExercise(activeDayTab, from, to)}
-                onDragStart={onDragStart}
-                onDrop={onDrop}
-              />
-            ))
-          )}
-        </div>
-      </CardContent>
-    </Card>
+      <div className="flex items-center justify-between pt-1">
+        <span className="text-xs font-bold text-foreground tabular-nums">
+          Ejercicios ({exercises.length})
+        </span>
+        <button
+          type="button"
+          onClick={onOpenExerciseSelector}
+          aria-label="Agregar ejercicio al día actual"
+          className="h-8 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-xs inline-flex items-center gap-1 transition-transform cursor-pointer"
+        >
+          <Plus className="w-3.5 h-3.5 stroke-[2.75]" aria-hidden="true" />
+          <span>Agregar Ejercicio</span>
+        </button>
+      </div>
+
+      <div className="space-y-2.5">
+        {exercises.length === 0 ? (
+          <div className="text-center py-6 text-xs border border-dashed border-border rounded-lg text-muted">
+            Presiona "Agregar Ejercicio" para armar la rutina de este día.
+          </div>
+        ) : (
+          exercises.map((ex, idx) => (
+            <ExerciseParamRow
+              key={`${ex.exercise_id || 'ex'}-${idx}`}
+              ex={ex}
+              idx={idx}
+              totalExercises={exercises.length}
+              onUpdateParam={(index, key, val) => onUpdateExerciseParam(activeDayTab, index, key, val)}
+              onRemove={(index) => onRemoveExercise(activeDayTab, index)}
+              onMove={(from, to) => onMoveExercise(activeDayTab, from, to)}
+              onDragStart={onDragStart}
+              onDrop={onDrop}
+            />
+          ))
+        )}
+      </div>
+    </div>
   );
 }
 

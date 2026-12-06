@@ -32,13 +32,13 @@ function DayTabSelector({
   return (
     <div className="space-y-3">
       <div>
-        <label className="text-xs font-bold text-foreground block mb-2">
-          Días de la semana a entrenar:
-        </label>
+        <span className="text-xs font-bold text-foreground block mb-2">
+          Días de la semana a entrenar
+        </span>
         <div
           role="group"
           aria-label="Días de la semana a entrenar"
-          className="grid grid-cols-7 gap-1.5 sm:gap-2 max-w-sm sm:max-w-md"
+          className="grid grid-cols-7 gap-1.5 max-w-md"
         >
           {DAYS_OF_WEEK.map((d) => {
             const isSelected = selectedDaysOfWeek.includes(d.id);
@@ -49,10 +49,10 @@ function DayTabSelector({
                 aria-pressed={isSelected}
                 aria-label={`Entrenar los ${d.name}s`}
                 onClick={() => onToggleDay(d.id)}
-                className={`w-full h-10 sm:h-11 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer flex items-center justify-center active:scale-95 ${
+                className={`w-full h-10 rounded-lg text-xs font-black border transition-colors cursor-pointer flex items-center justify-center active:scale-95 ${
                   isSelected
-                    ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20 ring-2 ring-emerald-500/30'
-                    : 'bg-surface border border-border text-muted hover:text-foreground hover:border-emerald-500/40'
+                    ? 'bg-emerald-500 border-emerald-500 text-slate-950'
+                    : 'bg-background border-border text-muted hover:text-foreground hover:border-foreground/30'
                 }`}
               >
                 {d.short}
@@ -66,10 +66,10 @@ function DayTabSelector({
         <div
           role="tablist"
           aria-label="Pestañas de días de rutina seleccionados"
-          className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl border border-border bg-surface-secondary/50 max-w-fit"
+          className="flex flex-wrap items-center gap-1 p-1 rounded-lg border border-border bg-surface-secondary/50 max-w-fit"
         >
           {sortedDays.map((dayId) => {
-            const dayObj = DAYS_OF_WEEK.find(d => d.id === dayId);
+            const dayObj = DAYS_OF_WEEK.find((d) => d.id === dayId);
             const isActive = activeDayTab === dayId;
             return (
               <button
@@ -78,10 +78,10 @@ function DayTabSelector({
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => onSelectActiveTab(dayId)}
-                className={`shrink-0 font-bold text-xs h-8 px-3 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
+                className={`shrink-0 font-bold text-xs h-8 px-3 rounded-md transition-colors cursor-pointer flex items-center gap-1.5 ${
                   isActive
-                    ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
-                    : 'bg-surface border border-border text-muted hover:text-foreground hover:border-emerald-500/30'
+                    ? 'bg-emerald-500 text-slate-950 font-black'
+                    : 'text-muted hover:text-foreground hover:bg-surface'
                 }`}
               >
                 <span>{dayObj ? dayObj.name : `Día ${dayId}`}</span>

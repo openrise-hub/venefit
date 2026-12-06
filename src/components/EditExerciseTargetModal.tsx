@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   ModalBackdrop,
   ModalContainer,
@@ -46,10 +46,10 @@ export default function EditExerciseTargetModal({
   exItem,
   onSave
 }: EditExerciseTargetModalProps) {
-  const defaultName =
-    exItem.custom_name ||
+  const catalogName =
     exItem.expandedExercise?.name ||
     (typeof exItem.exercise === 'object' ? (exItem.exercise as any).name : 'Ejercicio');
+  const defaultName = exItem.custom_name || catalogName;
   const [exerciseName, setExerciseName] = useState(defaultName);
   const [targetSets, setTargetSets] = useState(exItem.target_sets || 3);
   const [targetReps, setTargetReps] = useState(exItem.target_reps || '10-12');
@@ -59,6 +59,19 @@ export default function EditExerciseTargetModal({
   const [targetRestSec, setTargetRestSec] = useState(exItem.target_rest_sec || 90);
   const [notes, setNotes] = useState(exItem.notes || '');
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setExerciseName(exItem.custom_name || catalogName);
+      setTargetSets(exItem.target_sets || 3);
+      setTargetReps(exItem.target_reps || '10-12');
+      setTargetWeight(exItem.target_weight || 0);
+      setWeightUnit(exItem.weight_unit || 'kg');
+      setTargetRir(exItem.target_rir ?? 2);
+      setTargetRestSec(exItem.target_rest_sec || 90);
+      setNotes(exItem.notes || '');
+    }
+  }, [isOpen, exItem, catalogName]);
 
   const rirOptions = useMemo(() => {
     const valStr = String(targetRir);
@@ -78,8 +91,11 @@ export default function EditExerciseTargetModal({
     if (e) e.preventDefault();
     try {
       setSaving(true);
+      const trimmedName = exerciseName.trim();
+      const resolvedCustomName =
+        trimmedName && trimmedName !== catalogName ? trimmedName : '';
       await onSave(exItem.id, {
-        custom_name: exerciseName.trim(),
+        custom_name: resolvedCustomName,
         target_sets: Number(targetSets) || 3,
         target_reps: String(targetReps || '10-12'),
         target_weight: Number(targetWeight) || 0,
@@ -99,7 +115,7 @@ export default function EditExerciseTargetModal({
   return (
     <ModalBackdrop isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
       <ModalContainer size="md" placement="center" className="p-3 sm:p-4">
-        <ModalDialog className="w-full max-w-lg mx-auto overflow-hidden border border-border shadow-2xl bg-surface">
+        <ModalDialog className="w-full max-w-lg mx-auto overflow-hidden border border-border bg-surface rounded-xl">
           <ModalHeader className="flex items-center justify-between border-b border-border pb-3.5 gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">

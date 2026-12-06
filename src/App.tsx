@@ -185,24 +185,7 @@ export default function App() {
 
       <ToastContainer />
 
-      {isDemo && (
-        <DemoBanner
-          onResetData={() => {
-            loadClientsData();
-            mutateWeek();
-          }}
-        />
-      )}
-
-      {/* Mobile / Tablet Single-Row Sticky Header */}
-      <Header
-        clients={clients}
-        selectedClient={selectedClient}
-        onSelectClient={handleSelectClient}
-        onOpenNewClientModal={handleOpenNewClient}
-      />
-
-      {/* Unified Responsive Shell: Persistent Sidebar on PC (lg+) + Fluid Main Workspace */}
+      {/* Unified Responsive Shell: Persistent Sidebar on PC (lg+) + Fluid Main Column */}
       <div className="flex-1 flex min-w-0">
         <DesktopSidebar
           clients={clients}
@@ -214,10 +197,28 @@ export default function App() {
           onOpenPlanBuilder={handleOpenPlanBuilder}
         />
 
-        <main
-          id="main-content"
-          className="flex-1 min-w-0 pb-24 lg:pb-10 px-3 sm:px-5 lg:px-7 py-3 sm:py-5"
-        >
+        <div className="flex-1 flex flex-col min-w-0">
+          {isDemo && (
+            <DemoBanner
+              onResetData={() => {
+                loadClientsData();
+                mutateWeek();
+              }}
+            />
+          )}
+
+          {/* Mobile / Tablet Single-Row Sticky Header */}
+          <Header
+            clients={clients}
+            selectedClient={selectedClient}
+            onSelectClient={handleSelectClient}
+            onOpenNewClientModal={handleOpenNewClient}
+          />
+
+          <main
+            id="main-content"
+            className="flex-1 min-w-0 pb-24 lg:pb-10 px-3 sm:px-5 lg:px-7 py-3 sm:py-5"
+          >
           <div className="max-w-5xl mx-auto">
             {loadingClients && clients.length === 0 ? (
               <div
@@ -306,6 +307,7 @@ export default function App() {
             )}
           </div>
         </main>
+        </div>
       </div>
 
       {/* Mobile / Tablet Bottom Navigation Bar */}
