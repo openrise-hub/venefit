@@ -67,10 +67,11 @@ export default function WeekStrip({
   }, [shiftDate, onSelectDate]);
 
   const selectedDateObj = new Date(selectedDateStr + 'T00:00:00');
-  const monthName = selectedDateObj.toLocaleDateString('es-ES', {
+  const rawMonthName = selectedDateObj.toLocaleDateString('es-ES', {
     month: 'long',
     year: 'numeric'
   });
+  const monthName = rawMonthName.charAt(0).toUpperCase() + rawMonthName.slice(1);
 
   return (
     <section
@@ -80,7 +81,7 @@ export default function WeekStrip({
       {/* Row 1: Month + Quick Navigation + Inline View Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-xs sm:text-sm font-black capitalize tracking-tight text-foreground truncate font-heading">
+          <span className="text-xs sm:text-sm font-black tracking-tight text-foreground truncate font-heading">
             {monthName}
           </span>
 

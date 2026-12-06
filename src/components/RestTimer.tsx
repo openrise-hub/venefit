@@ -153,15 +153,19 @@ export default function RestTimer({
           </div>
 
           <div className="min-w-0">
-            <div className="flex items-baseline gap-2">
+            <div className="flex items-baseline gap-1.5">
               <span
-                className={`text-xl font-black tracking-tight tabular-nums font-mono leading-none ${
+                className={`text-lg sm:text-xl font-black tracking-tight tabular-nums font-mono leading-none ${
                   isFinished ? 'text-rose-500' : 'text-foreground'
                 }`}
               >
                 {formatTime(timeLeft)}
               </span>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-muted truncate">
+              <span
+                className={`text-[10px] font-bold uppercase tracking-wider shrink-0 ${
+                  isFinished ? 'text-rose-500 inline' : 'text-muted hidden sm:inline'
+                }`}
+              >
                 {isFinished ? 'Listo' : 'Descanso'}
               </span>
             </div>
@@ -217,7 +221,7 @@ export default function RestTimer({
               onClick={handleRestart}
               aria-label="Reiniciar temporizador"
               title="Reiniciar"
-              className="w-8 h-9 rounded-lg text-muted hover:text-foreground hover:bg-surface-secondary flex items-center justify-center transition-colors cursor-pointer"
+              className="hidden sm:flex w-8 h-9 rounded-lg text-muted hover:text-foreground hover:bg-surface-secondary items-center justify-center transition-colors cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             </button>

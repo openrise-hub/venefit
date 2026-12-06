@@ -96,11 +96,11 @@ export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises 
               <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
                 <Dumbbell className="w-5 h-5" aria-hidden="true" />
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 pr-8">
                 <ModalHeading className="text-sm sm:text-base font-extrabold text-foreground">
                   Catálogo de Ejercicios
                 </ModalHeading>
-                <p className="text-[11px] sm:text-xs font-medium text-muted truncate">
+                <p className="text-[11px] sm:text-xs font-medium text-muted leading-snug">
                   Filtra por grupo muscular, modalidad y agrega a la rutina
                 </p>
               </div>
@@ -153,7 +153,7 @@ export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises 
                       type="button"
                       aria-pressed={active}
                       onClick={() => setSelectedModality(modality)}
-                      className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold border transition-colors cursor-pointer select-none active:scale-95 ${
+                      className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold border transition-colors duration-75 cursor-pointer select-none active:scale-95 ${
                         active
                           ? 'bg-emerald-500 text-slate-950 border-emerald-500 font-black'
                           : 'bg-background border-border text-muted hover:text-foreground hover:border-foreground/30'
@@ -189,7 +189,7 @@ export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises 
                       type="button"
                       aria-pressed={active}
                       onClick={() => toggleMuscleGroup(group)}
-                      className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold border transition-colors cursor-pointer select-none active:scale-95 ${
+                      className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold border transition-colors duration-75 cursor-pointer select-none active:scale-95 ${
                         active
                           ? 'bg-emerald-500 text-slate-950 border-emerald-500 font-black'
                           : 'bg-background border-border text-muted hover:text-foreground hover:border-foreground/30'
@@ -278,15 +278,18 @@ export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises 
               <Button variant="ghost" size="sm" onPress={onClose} className="font-bold flex-1 sm:flex-initial">
                 Cancelar
               </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                isDisabled={selectedExerciseIds.length === 0}
-                onPress={handleConfirm}
-                className="font-bold flex-1 sm:flex-initial min-w-0"
+              <button
+                type="button"
+                disabled={selectedExerciseIds.length === 0}
+                onClick={handleConfirm}
+                className={`h-9 px-4 rounded-lg text-xs font-black flex-1 sm:flex-initial transition-colors cursor-pointer ${
+                  selectedExerciseIds.length === 0
+                    ? 'bg-surface-secondary text-muted border border-border cursor-not-allowed'
+                    : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
+                }`}
               >
                 Agregar ({selectedExerciseIds.length})
-              </Button>
+              </button>
             </div>
           </ModalFooter>
         </ModalDialog>

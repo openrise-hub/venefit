@@ -338,7 +338,7 @@ function ExerciseCard({
                     </td>
 
                     {/* Reps */}
-                    <td className="py-2 px-1.5 sm:px-2.5">
+                    <td className="py-2 px-1 sm:px-2.5">
                       <input
                         type="number"
                         inputMode="numeric"
@@ -348,7 +348,7 @@ function ExerciseCard({
                         onChange={(e) => onSetChange(exItem.id, setNum, 'reps', e.target.value)}
                         onBlur={() => onSetBlur?.(exItem.id, setNum)}
                         aria-label={`Repeticiones para serie ${setNum} de ${displayName}`}
-                        className="w-14 sm:w-20 h-10 sm:h-9 rounded-lg border border-border px-1.5 text-center text-sm sm:text-xs font-bold bg-background text-foreground placeholder:text-muted/60 focus:outline-none focus:border-emerald-500 tabular-nums"
+                        className="w-16 sm:w-20 h-10 sm:h-9 rounded-lg border border-border px-1.5 text-center text-sm sm:text-xs font-bold bg-background text-foreground placeholder:text-muted/70 focus:outline-none focus:border-emerald-500 tabular-nums"
                       />
                     </td>
 
