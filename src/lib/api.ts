@@ -10,6 +10,23 @@ function sanitizeFilter(value: any): string {
   return String(value).replace(/"/g, '\\"');
 }
 
+function parseRirValue(value: unknown, fallback: number = 2): number {
+  if (value === '' || value === null || value === undefined) return fallback;
+  const parsed = parseInt(String(value), 10);
+  return Number.isNaN(parsed) ? fallback : parsed;
+}
+
+function extractCustomName(customName?: string, notes?: string): { customName?: string; cleanNotes: string } {
+  let resolvedName = customName?.trim() || undefined;
+  let cleanNotes = notes || '';
+  if (!resolvedName && cleanNotes) {
+    const match = cleanNotes.match(/\[NOMBRE:\s*([^\]]+)\]/i);
+    if (match) resolvedName = match[1].trim();
+  }
+  cleanNotes = cleanNotes.replace(/\[NOMBRE:\s*[^\]]+\]/gi, '').trim();
+  return { customName: resolvedName, cleanNotes };
+}
+
 function getLocalMock<T>(key: string, defaultVal: T): T {
   try {
     const raw = localStorage.getItem(key);
@@ -289,8 +306,11 @@ export async function getRoutineForDay(clientId: string, dateStr: string): Promi
       routine,
       exercises: routineExercises.map(re => {
         const exerciseMeta = re.expandedExercise || DEFAULT_EXERCISES.find(e => e.id === re.exercise || e.id === re.exercise_id);
+        const { customName, cleanNotes } = extractCustomName(re.custom_name, re.notes);
         return {
           ...re,
+          custom_name: customName,
+          notes: cleanNotes,
           expandedExercise: exerciseMeta,
           setResults: setResultsByExercise[re.id] || {}
         };
@@ -353,22 +373,18 @@ export async function getRoutineForDay(clientId: string, dateStr: string): Promi
 
     const formattedExercises: RoutineExercise[] = exercisesList.map(re => {
       const expandedExercise = re.expand && (re.expand.exercise || re.expand.exercise_id) ? (re.expand.exercise || re.expand.exercise_id) : null;
-      let customName = re.custom_name;
-      if (!customName && re.notes) {
-        const match = re.notes.match(/\[NOMBRE:\s*([^\]]+)\]/i);
-        if (match) customName = match[1].trim();
-      }
+      const { customName, cleanNotes } = extractCustomName(re.custom_name, re.notes);
       return {
         id: re.id,
         routine: re.routine || re.routine_id,
         routine_id: re.routine || re.routine_id,
         exercise: re.exercise || re.exercise_id,
         exercise_id: re.exercise || re.exercise_id,
-        custom_name: customName || undefined,
+        custom_name: customName,
         sort_order: re.sort_order,
         group_tag: re.group_tag || '',
         technique: re.technique || 'straight',
-        notes: re.notes ? re.notes.replace(/\[NOMBRE:\s*[^\]]+\]/gi, '').trim() : '',
+        notes: cleanNotes,
         target_sets: re.target_sets,
         target_reps: re.target_reps,
         target_rir: re.target_rir,
@@ -464,7 +480,7 @@ export async function syncPendingSets(): Promise<number> {
         completed_reps: item.completed_reps !== '' && item.completed_reps != null ? parseInt(String(item.completed_reps), 10) : 0,
         weight_used: item.weight_used !== '' && item.weight_used != null ? parseFloat(String(item.weight_used)) : 0,
         weight_unit: item.weight_unit || 'kg',
-        actual_rir: parseInt(String(item.actual_rir || 2), 10),
+        actual_rir: parseRirValue(item.actual_rir, 2),
         drop_details: item.drop_details || [],
         completed: item.completed === true
       };
@@ -522,8 +538,8 @@ export async function saveSetResult(setData: {
     weight: setData.weight_used !== '' && setData.weight_used != null ? parseFloat(String(setData.weight_used)) : 0,
     unit: (setData.weight_unit as any) || 'kg',
     weight_unit: (setData.weight_unit as any) || 'kg',
-    actual_rir: parseInt(String(setData.actual_rir || 2), 10),
-    rir: parseInt(String(setData.actual_rir || 2), 10),
+    actual_rir: parseRirValue(setData.actual_rir, 2),
+    rir: parseRirValue(setData.actual_rir, 2),
     drop_details: setData.drop_details || [],
     completed: setData.completed === true
   };
@@ -541,7 +557,7 @@ export async function saveSetResult(setData: {
     const existing = getLocalMock<ExerciseSetResult[]>(DEMO_STORAGE_KEYS.SET_RESULTS, []);
     const filtered = existing.filter(s => !(s.routine_exercise === setData.routine_exercise_id && s.date === setData.date && s.set_number === setData.set_number));
     setLocalMock(DEMO_STORAGE_KEYS.SET_RESULTS, [...filtered, result]);
-    showToast('Guardado localmente — sin conexión', 'info');
+    showToast('Guardado localmente (sin conexión)', 'info');
     return result;
   }
 
@@ -563,7 +579,7 @@ export async function saveSetResult(setData: {
       completed_reps: setData.completed_reps !== '' && setData.completed_reps != null ? parseInt(String(setData.completed_reps), 10) : 0,
       weight_used: setData.weight_used !== '' && setData.weight_used != null ? parseFloat(String(setData.weight_used)) : 0,
       weight_unit: setData.weight_unit || 'kg',
-      actual_rir: parseInt(String(setData.actual_rir || 2), 10),
+      actual_rir: parseRirValue(setData.actual_rir, 2),
       drop_details: setData.drop_details || [],
       completed: setData.completed === true
     };
@@ -581,7 +597,7 @@ export async function saveSetResult(setData: {
     const existing = getLocalMock<ExerciseSetResult[]>(DEMO_STORAGE_KEYS.SET_RESULTS, []);
     const filtered = existing.filter(s => !(s.routine_exercise === setData.routine_exercise_id && s.date === setData.date && s.set_number === setData.set_number));
     setLocalMock(DEMO_STORAGE_KEYS.SET_RESULTS, [...filtered, result]);
-    showToast('Guardado localmente — sin conexión', 'info');
+    showToast('Guardado localmente (sin conexión)', 'info');
     return result;
   }
 }
@@ -659,7 +675,7 @@ export async function createAndReplicatePlan({
             notes: ex.notes || '',
             target_sets: parseInt(String(ex.target_sets || 3), 10),
             target_reps: String(ex.target_reps || '10-12'),
-            target_rir: parseInt(String(ex.target_rir || 2), 10),
+            target_rir: parseRirValue(ex.target_rir, 2),
             target_rest_sec: parseInt(String(ex.target_rest_sec || 90), 10),
             target_weight: parseFloat(String(ex.target_weight || 0)),
             weight_unit: ex.weight_unit || 'kg',
@@ -719,7 +735,7 @@ export async function createAndReplicatePlan({
             notes: ex.notes || '',
             target_sets: parseInt(String(ex.target_sets || 3), 10),
             target_reps: String(ex.target_reps || '10-12'),
-            target_rir: parseInt(String(ex.target_rir || 2), 10),
+            target_rir: parseRirValue(ex.target_rir, 2),
             target_rest_sec: parseInt(String(ex.target_rest_sec || 90), 10),
             target_weight: parseFloat(String(ex.target_weight || 0)),
             weight_unit: ex.weight_unit || 'kg'
@@ -808,9 +824,67 @@ export async function updateExerciseSortOrder(routineId: string, exercisesList: 
   }
 }
 
+export async function createAdHocDayRoutine(
+  clientId: string,
+  dateStr: string,
+  routineName: string = 'Sesión Libre'
+): Promise<DayRoutine | null> {
+  const dateObj = new Date(dateStr + 'T00:00:00');
+  const dayOfWeek = dateObj.getDay();
+
+  if (isDevSession()) {
+    const routines = getLocalMock<DayRoutine[]>(DEMO_STORAGE_KEYS.ROUTINES, []);
+    const existing = routines.find(
+      r => (r.client === clientId || r.client_id === clientId) && (r.date === dateStr || r.date_iso === dateStr)
+    );
+    if (existing) return existing;
+
+    const newRoutine: DayRoutine = {
+      id: `routine_adhoc_${dateStr}_${Date.now()}`,
+      client: clientId,
+      client_id: clientId,
+      date: dateStr,
+      date_iso: dateStr,
+      day_of_week: dayOfWeek,
+      routine_name: routineName,
+      muscle_groups: []
+    };
+    setLocalMock(DEMO_STORAGE_KEYS.ROUTINES, [newRoutine, ...routines]);
+    return newRoutine;
+  }
+
+  const pb = getPocketBaseClient();
+  try {
+    const record = await pb.collection('plan_routines').create({
+      client: clientId,
+      date: dateStr,
+      day_of_week: dayOfWeek,
+      routine_name: routineName,
+      muscle_groups: []
+    });
+    return {
+      id: record.id,
+      plan: record.plan,
+      plan_id: record.plan,
+      client: record.client,
+      client_id: record.client,
+      date: record.date,
+      date_iso: record.date,
+      day_of_week: record.day_of_week,
+      routine_name: record.routine_name,
+      muscle_groups: record.muscle_groups || []
+    };
+  } catch (e) {
+    console.error('[API:createAdHocDayRoutine] Failed to create ad-hoc day routine:', e);
+    showToast('Error al iniciar la sesión de hoy', 'error');
+    return null;
+  }
+}
+
 export async function updateRoutineExercise(
   routineExId: string,
-  updates: Partial<RoutineExercise>
+  updates: Partial<RoutineExercise>,
+  options?: { silent?: boolean }
 ): Promise<boolean> {
   if (isDevSession()) {
     const all = getLocalMock<RoutineExercise[]>(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, []);
@@ -819,10 +893,10 @@ export async function updateRoutineExercise(
         return {
           ...re,
           ...updates,
-          custom_name: updates.custom_name !== undefined ? updates.custom_name : re.custom_name,
+          custom_name: updates.custom_name !== undefined ? (updates.custom_name.trim() || undefined) : re.custom_name,
           target_sets: updates.target_sets != null ? Number(updates.target_sets) : re.target_sets,
           target_reps: updates.target_reps != null ? String(updates.target_reps) : re.target_reps,
-          target_rir: updates.target_rir != null ? Number(updates.target_rir) : re.target_rir,
+          target_rir: updates.target_rir != null ? parseRirValue(updates.target_rir, re.target_rir) : re.target_rir,
           target_weight: updates.target_weight != null ? Number(updates.target_weight) : re.target_weight,
           target_rest_sec: updates.target_rest_sec != null ? Number(updates.target_rest_sec) : re.target_rest_sec,
           notes: updates.notes != null ? String(updates.notes) : re.notes
@@ -831,7 +905,9 @@ export async function updateRoutineExercise(
       return re;
     });
     setLocalMock(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, updated);
-    showToast('Parámetros del ejercicio actualizados', 'success');
+    if (!options?.silent) {
+      showToast('Parámetros del ejercicio actualizados', 'success');
+    }
     return true;
   }
 
@@ -840,7 +916,7 @@ export async function updateRoutineExercise(
     const payload: Record<string, any> = {};
     if (updates.target_sets != null) payload.target_sets = Number(updates.target_sets);
     if (updates.target_reps != null) payload.target_reps = String(updates.target_reps);
-    if (updates.target_rir != null) payload.target_rir = Number(updates.target_rir);
+    if (updates.target_rir != null) payload.target_rir = parseRirValue(updates.target_rir, 2);
     if (updates.target_weight != null) payload.target_weight = Number(updates.target_weight);
     if (updates.weight_unit != null) payload.weight_unit = updates.weight_unit;
     if (updates.target_rest_sec != null) payload.target_rest_sec = Number(updates.target_rest_sec);
@@ -852,15 +928,20 @@ export async function updateRoutineExercise(
     try {
       await pb.collection('routine_exercises').update(routineExId, payload);
     } catch {
-      // Fallback: embed in notes if custom_name column not present on remote
-      if (payload.custom_name) {
+      // Fallback: embed or strip [NOMBRE: ...] in notes if custom_name column not present on remote
+      if (updates.custom_name !== undefined) {
         delete payload.custom_name;
-        const currentNotes = (payload.notes || '').replace(/\[NOMBRE:\s*[^\]]+\]/gi, '').trim();
-        payload.notes = `[NOMBRE: ${updates.custom_name?.trim()}] ${currentNotes}`.trim();
+        const baseNotes = (payload.notes ?? '').replace(/\[NOMBRE:\s*[^\]]+\]/gi, '').trim();
+        const trimmedName = updates.custom_name.trim();
+        payload.notes = trimmedName ? `[NOMBRE: ${trimmedName}] ${baseNotes}`.trim() : baseNotes;
         await pb.collection('routine_exercises').update(routineExId, payload);
+      } else {
+        throw new Error('Failed to update routine exercise');
       }
     }
-    showToast('Parámetros guardados', 'success');
+    if (!options?.silent) {
+      showToast('Parámetros guardados', 'success');
+    }
     return true;
   } catch (e) {
     console.error('[API:updateRoutineExercise] Failed to update exercise:', e);

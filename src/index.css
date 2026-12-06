@@ -11,23 +11,45 @@
     --font-heading: 'Outfit', system-ui, -apple-system, sans-serif;
     --font-body: 'Inter', system-ui, -apple-system, sans-serif;
 
-    /* Venefit Brand Emerald Tokens for HeroUI Accent (Primary) */
-    --accent: oklch(0.696 0.17 162.48);
-    --accent-hover: oklch(0.63 0.16 162.48);
-    --accent-foreground: #022c22;
-    --accent-soft: color-mix(in oklab, var(--accent) 15%, transparent);
-    --accent-soft-foreground: oklch(0.42 0.14 162.48);
-    --focus: oklch(0.696 0.17 162.48);
+    /* Venefit Crisp Light Surface Tokens */
+    --background: #f8fafc;
+    --surface: #ffffff;
+    --surface-secondary: #f1f5f9;
+    --foreground: #09090b;
+    --muted: #52525b;
+    --border: #e2e8f0;
+
+    /* Venefit Brand Emerald Tokens (Zero-Glow, High-Contrast) */
+    --accent: #059669;
+    --accent-hover: #047857;
+    --accent-foreground: #ffffff;
+    --accent-soft: color-mix(in oklab, var(--accent) 12%, transparent);
+    --accent-soft-foreground: #047857;
+    --focus: #10b981;
   }
 
   .dark,
   [data-theme="dark"] {
-    --accent: oklch(0.696 0.17 162.48);
-    --accent-hover: oklch(0.76 0.16 162.48);
+    /* Venefit Obsidian Dark Surface Tokens (Zero-Glow Architectural Flatness) */
+    --background: #09090b;
+    --surface: #111114;
+    --surface-secondary: #18181c;
+    --foreground: #f4f4f5;
+    --muted: #a1a1aa;
+    --border: #232329;
+
+    --accent: #10b981;
+    --accent-hover: #34d399;
     --accent-foreground: #022c22;
-    --accent-soft: color-mix(in oklab, var(--accent) 20%, transparent);
-    --accent-soft-foreground: oklch(0.78 0.15 162.48);
-    --focus: oklch(0.76 0.16 162.48);
+    --accent-soft: color-mix(in oklab, var(--accent) 16%, transparent);
+    --accent-soft-foreground: #34d399;
+    --focus: #34d399;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior: none;
   }
 
   body {
@@ -35,15 +57,42 @@
     background-color: var(--background);
     color: var(--foreground);
     overflow-x: hidden;
-    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
   }
 
   h1, h2, h3, h4, .font-heading {
     font-family: var(--font-heading);
   }
 
-  button, a, input, select, textarea {
+  /* Prevent iOS Safari zoom on coarse touch pointers without disabling accessibility zoom */
+  @media (pointer: coarse) {
+    input:not([type='checkbox']):not([type='radio']),
+    textarea,
+    select {
+      font-size: 16px;
+    }
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  [role='button'],
+  [role='checkbox'],
+  [role='tab'],
+  [role='radio'] {
     touch-action: manipulation;
+  }
+
+  button,
+  [role='button'],
+  [role='checkbox'],
+  [role='tab'],
+  [role='radio'] {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
   }
 
   /* Remove spin arrows from number inputs across all browsers */
@@ -58,7 +107,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent, #10b981);
+    outline: 2px solid var(--focus, #10b981);
     outline-offset: 2px;
   }
 }
@@ -73,31 +122,37 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--border, #1e293b);
+  background: var(--border, #232329);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--muted, #334155);
+  background: var(--muted, #52525b);
 }
 
 .safe-top {
-  padding-top: max(env(safe-area-inset-top, 0rem), 0.75rem);
+  padding-top: max(env(safe-area-inset-top, 0rem), 0.5rem);
 }
 
 .safe-bottom {
-  padding-bottom: max(env(safe-area-inset-bottom, 0rem), 0.75rem);
+  padding-bottom: max(env(safe-area-inset-bottom, 0rem), 0.5rem);
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-@keyframes spinSlow {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+.scroll-contain {
+  overscroll-behavior: contain;
 }
 
-.animate-spin-slow {
-  animation: spinSlow 8s linear infinite;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
