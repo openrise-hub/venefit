@@ -11,6 +11,8 @@ skills-lock.json
 dist/
 dist-ssr/
 .vite/
+.cloudflare/
+.wrangler/
 *.local
 
 # Environment variables
