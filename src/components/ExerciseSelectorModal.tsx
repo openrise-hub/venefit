@@ -29,6 +29,7 @@ interface ExerciseSelectorModalProps {
 export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises }: ExerciseSelectorModalProps) {
   const [selectedMuscleGroups, setSelectedMuscleGroups] = useState<string[]>([]);
   const [selectedModality, setSelectedModality] = useState<string>('Todos');
+  const [includeSecondary, setIncludeSecondary] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [exercisesList, setExercisesList] = useState<any[]>([]);
@@ -46,12 +47,12 @@ export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises 
     if (isOpen) {
       loadExercises();
     }
-  }, [isOpen, selectedMuscleGroups, selectedModality, debouncedQuery]);
+  }, [isOpen, selectedMuscleGroups, selectedModality, debouncedQuery, includeSecondary]);
 
   const loadExercises = async () => {
     try {
       setLoading(true);
-      const data = await getExercises(selectedMuscleGroups, selectedModality, debouncedQuery);
+      const data = await getExercises(selectedMuscleGroups, selectedModality, debouncedQuery, includeSecondary);
       setExercisesList(data);
     } catch (e) {
       console.error('[ExerciseSelectorModal] Failed to load exercises:', e);
@@ -168,17 +169,34 @@ export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises 
             </div>
 
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-[11px] font-bold text-muted uppercase tracking-wider">Grupo Muscular</span>
-                {selectedMuscleGroups.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedMuscleGroups([])}
-                    className="text-[11px] text-emerald-400 font-semibold hover:underline cursor-pointer"
-                  >
-                    Limpiar filtros ({selectedMuscleGroups.length})
-                  </button>
-                )}
+                <div className="flex items-center gap-3">
+                  {selectedMuscleGroups.length > 0 && (
+                    <label
+                      htmlFor="include-secondary-muscles"
+                      className="inline-flex items-center gap-1.5 text-[11px] text-muted hover:text-foreground cursor-pointer select-none"
+                    >
+                      <input
+                        id="include-secondary-muscles"
+                        type="checkbox"
+                        checked={includeSecondary}
+                        onChange={(e) => setIncludeSecondary(e.target.checked)}
+                        className="w-3.5 h-3.5 rounded accent-emerald-500 cursor-pointer"
+                      />
+                      <span>Incluir secundarios</span>
+                    </label>
+                  )}
+                  {selectedMuscleGroups.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedMuscleGroups([])}
+                      className="text-[11px] text-emerald-400 font-semibold hover:underline cursor-pointer"
+                    >
+                      Limpiar ({selectedMuscleGroups.length})
+                    </button>
+                  )}
+                </div>
               </div>
               <div className="flex flex-wrap gap-1.5 sm:gap-2">
                 {MUSCLE_GROUPS.map((group) => {
@@ -201,6 +219,12 @@ export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises 
                   );
                 })}
               </div>
+            </div>
+
+            <div className="flex items-center justify-between text-[11px] text-muted font-semibold">
+              <span className="tabular-nums">
+                {exercisesList.length} {exercisesList.length === 1 ? 'ejercicio encontrado' : 'ejercicios encontrados'}
+              </span>
             </div>
 
             <div className="space-y-1.5 max-h-[42vh] overflow-y-auto scroll-contain pr-1">
