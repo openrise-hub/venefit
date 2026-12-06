@@ -101,11 +101,11 @@ export default function VenefitSelect({
       <Select.Trigger
         id={id}
         className={[
-          'group relative flex items-center justify-between gap-1.5 rounded-xl border border-solid border-border text-foreground shadow-2xs outline-none cursor-pointer select-none',
+          'group relative flex items-center justify-between gap-1.5 rounded-lg border border-solid border-border text-foreground outline-none cursor-pointer select-none',
           'transition-colors duration-150 motion-reduce:transition-none',
-          'hover:border-emerald-500/45',
-          'data-[pressed=true]:border-emerald-400 data-[pressed=true]:ring-2 data-[pressed=true]:ring-emerald-400/20',
-          'focus-visible:outline-none focus-visible:border-emerald-400 focus-visible:ring-2 focus-visible:ring-emerald-400/35',
+          'hover:border-foreground/30',
+          'data-[pressed=true]:border-emerald-500',
+          'focus-visible:outline-none focus-visible:border-emerald-500 focus-visible:ring-2 focus-visible:ring-emerald-500/35',
           'disabled:opacity-50 disabled:cursor-not-allowed',
           fullWidth ? 'w-full' : 'w-auto',
           toneClass,
@@ -167,11 +167,11 @@ export default function VenefitSelect({
       </Select.Trigger>
 
       <Select.Popover
-        offset={6}
+        offset={4}
         containerPadding={12}
         className={[
-          'z-[100] flex flex-col max-h-64 overflow-hidden rounded-2xl border border-solid border-border',
-          'bg-surface/95 backdrop-blur-xl text-foreground shadow-2xl shadow-black/20 dark:shadow-black/70 p-0',
+          'z-[100] flex flex-col max-h-64 overflow-hidden rounded-xl border border-solid border-border',
+          'bg-surface text-foreground shadow-lg shadow-black/25 p-0',
           popoverClassName
         ]
           .filter(Boolean)

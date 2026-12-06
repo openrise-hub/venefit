@@ -171,7 +171,7 @@ export default function PlanManagementModal({
                             </Chip>
                           </div>
                           <p className="text-[11px] sm:text-xs text-muted font-medium mt-0.5 tabular-nums">
-                            {p.start_date || '--'} -> {p.end_date || '--'}
+                            {p.start_date || '--'} a {p.end_date || '--'}
                           </p>
                         </div>
 
