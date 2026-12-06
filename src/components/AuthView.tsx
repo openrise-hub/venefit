@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Button } from '@heroui/react';
-import { Dumbbell, LogIn, UserPlus, Eye, EyeOff, RefreshCw, ArrowRight } from 'lucide-react';
+import { LogIn, UserPlus, Eye, EyeOff, RefreshCw, ArrowRight } from 'lucide-react';
+import VenefitLogo from './VenefitLogo';
 import { loginTrainer, registerTrainer, enableDevSession } from '../lib/pocketbase';
 import { showToast } from '../lib/toastStore';
 
@@ -69,9 +70,7 @@ export default function AuthView({ onLoginSuccess }: AuthViewProps) {
       <div className="w-full max-w-sm rounded-xl border border-border bg-surface">
         <div className="p-6 sm:p-7 space-y-5">
           <div className="flex flex-col items-center text-center space-y-2">
-            <div className="w-12 h-12 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center">
-              <Dumbbell className="w-6 h-6 stroke-[2.5]" aria-hidden="true" />
-            </div>
+            <VenefitLogo className="w-14 h-14 rounded-2xl border border-border shrink-0" label="Venefit" />
             <h1 className="text-xl font-black font-heading tracking-tight text-foreground">
               {isRegister ? 'Crear cuenta' : 'Iniciar sesión'}
             </h1>

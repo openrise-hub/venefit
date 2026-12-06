@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  Dumbbell,
   Calendar,
   Users,
   Plus,
@@ -11,6 +10,7 @@ import {
   LogOut,
   X
 } from 'lucide-react';
+import VenefitLogo from './VenefitLogo';
 import { getCurrentTrainer, logoutTrainer } from '../lib/pocketbase';
 import { getThemePreference, setThemePreference, ThemePreference } from '../lib/theme';
 import { Client } from '../types';
@@ -76,9 +76,7 @@ export default function DesktopSidebar({
       {/* Top Brand Header */}
       <div className="h-14 px-4 border-b border-border flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-7 h-7 rounded-lg bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0">
-            <Dumbbell className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
-          </div>
+          <VenefitLogo className="w-8 h-8 rounded-lg border border-border shrink-0" />
           <div className="flex items-center gap-1.5 min-w-0">
             <span className="font-black text-base tracking-tight font-heading text-foreground">
               Venefit

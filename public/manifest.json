@@ -1,16 +1,17 @@
 {
-  "name": "Venefit - Personal Trainer Platform",
+  "name": "Venefit",
   "short_name": "Venefit",
-  "description": "Plataforma Mobile-First para Personal Trainers",
+  "description": "Gestión de entrenamientos, rutinas semanales y registro de series",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#090d16",
-  "theme_color": "#090d16",
+  "background_color": "#07080B",
+  "theme_color": "#07080B",
   "icons": [
     {
       "src": "/icon.svg",
       "sizes": "any",
-      "type": "image/svg+xml"
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
   ]
 }
