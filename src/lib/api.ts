@@ -46,7 +46,8 @@ export function filterExercisesCatalog(
   catalog: Exercise[],
   muscleGroupsFilter: string[] = [],
   modalityFilter: string = '',
-  searchQuery: string = ''
+  searchQuery: string = '',
+  includeSecondary: boolean = false
 ): Exercise[] {
   let list = [...catalog];
 
@@ -68,10 +69,12 @@ export function filterExercisesCatalog(
 
   if (muscleGroupsFilter && muscleGroupsFilter.length > 0) {
     list = list.filter(e => {
-      const primary = e.primary_muscle ? e.primary_muscle.toLowerCase() : '';
+      const primary = e.primary_muscle ? e.primary_muscle.trim().toLowerCase() : '';
       const groups = (e.muscle_groups || []).map(g => g.toLowerCase());
       return muscleGroupsFilter.some(targetGroup => {
-        const tg = targetGroup.toLowerCase();
+        const tg = targetGroup.trim().toLowerCase();
+        if (primary === tg) return true;
+        if (!includeSecondary) return false;
         return primary.includes(tg) || groups.some(g => g.includes(tg));
       });
     });
@@ -235,10 +238,11 @@ export async function deleteClient(clientId: string): Promise<boolean> {
 export async function getExercises(
   muscleGroupsFilter: string[] = [],
   modalityFilter: string = '',
-  searchQuery: string = ''
+  searchQuery: string = '',
+  includeSecondary: boolean = false
 ): Promise<Exercise[]> {
   if (isDevSession()) {
-    return filterExercisesCatalog(DEFAULT_EXERCISES, muscleGroupsFilter, modalityFilter, searchQuery);
+    return filterExercisesCatalog(DEFAULT_EXERCISES, muscleGroupsFilter, modalityFilter, searchQuery, includeSecondary);
   }
 
   const pb = getPocketBaseClient();
@@ -258,7 +262,10 @@ export async function getExercises(
     if (muscleGroupsFilter && muscleGroupsFilter.length > 0) {
       const groupConditions = muscleGroupsFilter.map(group => {
         const cleanGroup = sanitizeFilter(group);
-        return `(primary_muscle ~ "${cleanGroup}" || muscle_groups ~ "${cleanGroup}")`;
+        if (includeSecondary) {
+          return `(primary_muscle ~ "${cleanGroup}" || muscle_groups ~ "${cleanGroup}")`;
+        }
+        return `primary_muscle = "${cleanGroup}"`;
       });
       filterClauses.push(`(${groupConditions.join(' || ')})`);
     }
@@ -274,7 +281,7 @@ export async function getExercises(
     return list as unknown as Exercise[];
   } catch (e) {
     console.warn('[API:getExercises] PocketBase unreachable, serving fallback catalog:', e);
-    return filterExercisesCatalog(DEFAULT_EXERCISES, muscleGroupsFilter, modalityFilter, searchQuery);
+    return filterExercisesCatalog(DEFAULT_EXERCISES, muscleGroupsFilter, modalityFilter, searchQuery, includeSecondary);
   }
 }
 
