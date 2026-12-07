@@ -1,4 +1,4 @@
-import {
+import type {
   Client,
   ClientPlan,
   DayRoutine,
@@ -9,6 +9,7 @@ import {
   WeightUnit
 } from '../types';
 import { DEFAULT_EXERCISES } from './exerciseCatalog';
+import { readString, writeJson, writeString } from './storage';
 import { formatDateISO } from './utils';
 
 export const DEMO_STORAGE_KEYS = {
@@ -42,7 +43,7 @@ function offsetDateIso(base: Date, deltaDays: number): string {
 }
 
 interface SeedExSpec {
-  id: string;
+  slot: number;
   ex: string;
   sets: number;
   reps: string;
@@ -55,9 +56,55 @@ interface SeedExSpec {
   notes?: string;
 }
 
+interface DayTemplate {
+  name: string;
+  muscles: string[];
+  specs: readonly SeedExSpec[];
+}
+
+const PPL_TEMPLATES: Record<'push' | 'pull' | 'legs', DayTemplate> = {
+  push: {
+    name: 'Empuje (Pecho, Hombro, Tríceps)',
+    muscles: ['Pectoral', 'Hombro', 'Tríceps'],
+    specs: [
+      { slot: 1, ex: 'ex_001', sets: 4, reps: '8-10', rir: 2, rest: 120, weight: 80, notes: 'Bajada controlada 2 s, pausa leve en el pecho.' },
+      { slot: 2, ex: 'ex_003', sets: 3, reps: '10-12', rir: 1, rest: 90, weight: 30, group: 'A', technique: 'superset', notes: 'Superserie con aperturas en polea.' },
+      { slot: 3, ex: 'ex_006', sets: 3, reps: '12-15', rir: 1, rest: 60, weight: 15, group: 'A', technique: 'superset', notes: 'Sin descanso desde el press inclinado.' },
+      { slot: 4, ex: 'ex_011', sets: 3, reps: '12-15', rir: 1, rest: 60, weight: 12, technique: 'dropset', notes: 'Drop set en la última serie reduciendo 30%.' },
+      { slot: 5, ex: 'ex_039', sets: 3, reps: '12-15', rir: 1, rest: 60, weight: 25 }
+    ]
+  },
+  pull: {
+    name: 'Tracción (Espalda y Bíceps)',
+    muscles: ['Espalda', 'Bíceps'],
+    specs: [
+      { slot: 1, ex: 'ex_020', sets: 4, reps: '8-10', rir: 2, rest: 120, weight: 65, notes: 'Pecho arriba y tracción hacia clavícula.' },
+      { slot: 2, ex: 'ex_017', sets: 4, reps: '8-10', rir: 2, rest: 120, weight: 70 },
+      { slot: 3, ex: 'ex_029', sets: 3, reps: '10-12', rir: 1, rest: 60, weight: 14 }
+    ]
+  },
+  legs: {
+    name: 'Pierna Completa',
+    muscles: ['Cuádriceps', 'Isquiotibiales', 'Glúteo'],
+    specs: [
+      { slot: 1, ex: 'ex_055', sets: 4, reps: '6-8', rir: 2, rest: 180, weight: 100 },
+      { slot: 2, ex: 'ex_070', sets: 3, reps: '8-10', rir: 2, rest: 120, weight: 85 }
+    ]
+  }
+};
+
+const MARIANA_TEMPLATE: DayTemplate = {
+  name: 'Glúteo e Isquios (Enfoque Posterior)',
+  muscles: ['Glúteo', 'Isquiotibiales'],
+  specs: [
+    { slot: 1, ex: 'ex_081', sets: 4, reps: '10-12', rir: 1, rest: 120, weight: 70, notes: 'Pausa de 1 segundo arriba.' },
+    { slot: 2, ex: 'ex_070', sets: 3, reps: '10-12', rir: 2, rest: 90, weight: 50 }
+  ]
+};
+
 function buildRoutineExercises(routineId: string, specs: readonly SeedExSpec[]): RoutineExercise[] {
   return specs.map((spec, idx) => ({
-    id: spec.id,
+    id: `re_${routineId}_${spec.slot}`,
     routine_id: routineId,
     exercise_id: spec.ex,
     sort_order: idx + 1,
@@ -94,13 +141,28 @@ function buildSets(
   }));
 }
 
-export function generateDemoSeedData() {
-  const today = new Date();
-  const todayStr = formatDateISO(today);
-  const start = offsetDateIso(today, -14);
-  const end = offsetDateIso(today, 21);
+function resolvePplKind(dow: number, offset: number): 'push' | 'pull' | 'legs' {
+  if (dow === 1 || offset === 0) return 'push';
+  if (dow === 3) return 'pull';
+  return 'legs';
+}
 
-  const clients: Client[] = [
+function seedPushSets(rId: string, dateStr: string, offset: number): ExerciseSetResult[] {
+  if (offset === 0) {
+    return buildSets(`re_${rId}_1`, dateStr, [[10, 80, 2], [9, 80, 1]]);
+  }
+  if (offset < 0) {
+    return [
+      ...buildSets(`re_${rId}_1`, dateStr, [[10, 77.5, 2], [10, 77.5, 2], [9, 77.5, 1], [8, 77.5, 1]]),
+      ...buildSets(`re_${rId}_2`, dateStr, [[12, 28, 2], [11, 28, 1], [10, 28, 1]]),
+      ...buildSets(`re_${rId}_5`, dateStr, [[15, 22.5, 2], [14, 22.5, 1], [13, 22.5, 1]])
+    ];
+  }
+  return [];
+}
+
+function buildDemoClients(): Client[] {
+  return [
     {
       id: 'client_demo_1',
       name: 'Alejandro Silva',
@@ -135,7 +197,14 @@ export function generateDemoSeedData() {
       created: daysAgoIso(10)
     }
   ];
+}
 
+export function generateDemoSeedData() {
+  const today = new Date();
+  const start = offsetDateIso(today, -14);
+  const end = offsetDateIso(today, 21);
+
+  const clients = buildDemoClients();
   const plans: ClientPlan[] = [
     { id: 'plan_demo_alejandro', client_id: 'client_demo_1', name: 'Mesociclo Hipertrofia PPL', start_date: start, end_date: end, notes: 'Progresión semanal 2.5% en básicos.', created: daysAgoIso(14) },
     { id: 'plan_demo_mariana', client_id: 'client_demo_2', name: 'Tren Inferior y Glúteo Pro', start_date: start, end_date: end, notes: 'Prioridad en cadena posterior.', created: daysAgoIso(14) }
@@ -153,48 +222,19 @@ export function generateDemoSeedData() {
 
     if ([1, 3, 5].includes(dow) || offset === 0) {
       const rId = `routine_c1_${dateStr}`;
-      const isPush = dow === 1 || offset === 0;
-      const isPull = dow === 3 && offset !== 0;
-
+      const kind = resolvePplKind(dow, offset);
+      const tpl = PPL_TEMPLATES[kind];
       routines.push({
         id: rId,
         plan_id: 'plan_demo_alejandro',
         client_id: 'client_demo_1',
         date: dateStr,
         day_of_week: dow,
-        routine_name: isPush ? 'Empuje (Pecho, Hombro, Tríceps)' : isPull ? 'Tracción (Espalda y Bíceps)' : 'Pierna Completa',
-        muscle_groups: isPush ? ['Pectoral', 'Hombro', 'Tríceps'] : isPull ? ['Espalda', 'Bíceps'] : ['Cuádriceps', 'Isquiotibiales', 'Glúteo']
+        routine_name: tpl.name,
+        muscle_groups: tpl.muscles
       });
-
-      const specs: SeedExSpec[] = isPush
-        ? [
-            { id: `re_${rId}_1`, ex: 'ex_001', sets: 4, reps: '8-10', rir: 2, rest: 120, weight: 80, notes: 'Bajada controlada 2 s, pausa leve en el pecho.' },
-            { id: `re_${rId}_2`, ex: 'ex_003', sets: 3, reps: '10-12', rir: 1, rest: 90, weight: 30, group: 'A', technique: 'superset', notes: 'Superserie con aperturas en polea.' },
-            { id: `re_${rId}_3`, ex: 'ex_006', sets: 3, reps: '12-15', rir: 1, rest: 60, weight: 15, group: 'A', technique: 'superset', notes: 'Sin descanso desde el press inclinado.' },
-            { id: `re_${rId}_4`, ex: 'ex_011', sets: 3, reps: '12-15', rir: 1, rest: 60, weight: 12, technique: 'dropset', notes: 'Drop set en la última serie reduciendo 30%.' },
-            { id: `re_${rId}_5`, ex: 'ex_039', sets: 3, reps: '12-15', rir: 1, rest: 60, weight: 25 }
-          ]
-        : isPull
-        ? [
-            { id: `re_${rId}_1`, ex: 'ex_020', sets: 4, reps: '8-10', rir: 2, rest: 120, weight: 65, notes: 'Pecho arriba y tracción hacia clavícula.' },
-            { id: `re_${rId}_2`, ex: 'ex_017', sets: 4, reps: '8-10', rir: 2, rest: 120, weight: 70 },
-            { id: `re_${rId}_3`, ex: 'ex_029', sets: 3, reps: '10-12', rir: 1, rest: 60, weight: 14 }
-          ]
-        : [
-            { id: `re_${rId}_1`, ex: 'ex_055', sets: 4, reps: '6-8', rir: 2, rest: 180, weight: 100 },
-            { id: `re_${rId}_2`, ex: 'ex_070', sets: 3, reps: '8-10', rir: 2, rest: 120, weight: 85 }
-          ];
-
-      routineExercises.push(...buildRoutineExercises(rId, specs));
-      if (offset === 0 && isPush) {
-        setResults.push(...buildSets(`re_${rId}_1`, todayStr, [[10, 80, 2], [9, 80, 1]]));
-      } else if (offset < 0 && isPush) {
-        setResults.push(
-          ...buildSets(`re_${rId}_1`, dateStr, [[10, 77.5, 2], [10, 77.5, 2], [9, 77.5, 1], [8, 77.5, 1]]),
-          ...buildSets(`re_${rId}_2`, dateStr, [[12, 28, 2], [11, 28, 1], [10, 28, 1]]),
-          ...buildSets(`re_${rId}_5`, dateStr, [[15, 22.5, 2], [14, 22.5, 1], [13, 22.5, 1]])
-        );
-      }
+      routineExercises.push(...buildRoutineExercises(rId, tpl.specs));
+      if (kind === 'push') setResults.push(...seedPushSets(rId, dateStr, offset));
     }
 
     if ([2, 4, 6].includes(dow) || offset === 0) {
@@ -205,15 +245,10 @@ export function generateDemoSeedData() {
         client_id: 'client_demo_2',
         date: dateStr,
         day_of_week: dow,
-        routine_name: 'Glúteo e Isquios (Enfoque Posterior)',
-        muscle_groups: ['Glúteo', 'Isquiotibiales']
+        routine_name: MARIANA_TEMPLATE.name,
+        muscle_groups: MARIANA_TEMPLATE.muscles
       });
-      routineExercises.push(
-        ...buildRoutineExercises(rId, [
-          { id: `re_${rId}_1`, ex: 'ex_081', sets: 4, reps: '10-12', rir: 1, rest: 120, weight: 70, notes: 'Pausa de 1 segundo arriba.' },
-          { id: `re_${rId}_2`, ex: 'ex_070', sets: 3, reps: '10-12', rir: 2, rest: 90, weight: 50 }
-        ])
-      );
+      routineExercises.push(...buildRoutineExercises(rId, MARIANA_TEMPLATE.specs));
     }
   }
 
@@ -221,27 +256,20 @@ export function generateDemoSeedData() {
 }
 
 export function initDemoStorage(force = false, mode: DemoSeedMode = 'populated'): void {
-  const existing = localStorage.getItem(DEMO_STORAGE_KEYS.CLIENTS);
-  if (!force && existing) return;
+  if (!force && readString(DEMO_STORAGE_KEYS.CLIENTS)) return;
 
-  localStorage.setItem(DEMO_STORAGE_KEYS.DEV_MODE, 'true');
-  localStorage.setItem(DEMO_STORAGE_KEYS.SEED_MODE, mode);
+  writeString(DEMO_STORAGE_KEYS.DEV_MODE, 'true');
+  writeString(DEMO_STORAGE_KEYS.SEED_MODE, mode);
 
-  if (mode === 'empty') {
-    localStorage.setItem(DEMO_STORAGE_KEYS.CLIENTS, '[]');
-    localStorage.setItem(DEMO_STORAGE_KEYS.PLANS, '[]');
-    localStorage.setItem(DEMO_STORAGE_KEYS.ROUTINES, '[]');
-    localStorage.setItem(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, '[]');
-    localStorage.setItem(DEMO_STORAGE_KEYS.SET_RESULTS, '[]');
-    return;
-  }
+  const data = mode === 'empty'
+    ? { clients: [], plans: [], routines: [], routineExercises: [], setResults: [] }
+    : generateDemoSeedData();
 
-  const data = generateDemoSeedData();
-  localStorage.setItem(DEMO_STORAGE_KEYS.CLIENTS, JSON.stringify(data.clients));
-  localStorage.setItem(DEMO_STORAGE_KEYS.PLANS, JSON.stringify(data.plans));
-  localStorage.setItem(DEMO_STORAGE_KEYS.ROUTINES, JSON.stringify(data.routines));
-  localStorage.setItem(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, JSON.stringify(data.routineExercises));
-  localStorage.setItem(DEMO_STORAGE_KEYS.SET_RESULTS, JSON.stringify(data.setResults));
+  writeJson(DEMO_STORAGE_KEYS.CLIENTS, data.clients);
+  writeJson(DEMO_STORAGE_KEYS.PLANS, data.plans);
+  writeJson(DEMO_STORAGE_KEYS.ROUTINES, data.routines);
+  writeJson(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, data.routineExercises);
+  writeJson(DEMO_STORAGE_KEYS.SET_RESULTS, data.setResults);
 }
 
 export function resetDemoDataToPopulated(): void {
@@ -253,5 +281,5 @@ export function resetDemoDataToEmpty(): void {
 }
 
 export function getDemoSeedMode(): DemoSeedMode {
-  return (localStorage.getItem(DEMO_STORAGE_KEYS.SEED_MODE) as DemoSeedMode) || 'populated';
+  return readString(DEMO_STORAGE_KEYS.SEED_MODE) === 'empty' ? 'empty' : 'populated';
 }
