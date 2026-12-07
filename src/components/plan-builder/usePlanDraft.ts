@@ -1,5 +1,6 @@
-import React, { useCallback, useState } from 'react';
-import { DayRoutineConfig, Exercise, PlanExerciseDraft } from '../../types';
+import type React from 'react';
+import { useCallback, useState } from 'react';
+import type { DayRoutineConfig, Exercise, PlanExerciseDraft } from '../../types';
 import { formatDateISO } from '../../lib/utils';
 import { showToast } from '../../lib/toastStore';
 

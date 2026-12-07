@@ -19,7 +19,7 @@ import DayTabSelector, { DAYS_OF_WEEK } from './plan-builder/DayTabSelector';
 import DayRoutineEditor from './plan-builder/DayRoutineEditor';
 import { usePlanDraft } from './plan-builder/usePlanDraft';
 import ExerciseSelectorModal from './ExerciseSelectorModal';
-import { Client } from '../types';
+import type { Client } from '../types';
 
 interface ClientOnboardingModalProps {
   isOpen: boolean;

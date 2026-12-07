@@ -1,3 +1,7 @@
+import { generatePlanDates, LB_PER_KG, type WeightUnit } from '../../shared/domain';
+
+export { generatePlanDates as generateReplicatedDates };
+
 export function formatDateISO(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -5,7 +9,7 @@ export function formatDateISO(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-export function getUpcomingDateISO(daysAhead: number = 28): string {
+export function getUpcomingDateISO(daysAhead = 28): string {
   const date = new Date();
   date.setDate(date.getDate() + daysAhead);
   return formatDateISO(date);
@@ -15,12 +19,12 @@ export function formatDisplayDate(dateStr: string): string {
   if (!dateStr) return '';
   const [yearStr, monthStr, dayStr] = dateStr.split('-');
   if (!yearStr || !monthStr || !dayStr) return dateStr;
-  const date = new Date(parseInt(yearStr, 10), parseInt(monthStr, 10) - 1, parseInt(dayStr, 10));
+  const date = new Date(Number.parseInt(yearStr, 10), Number.parseInt(monthStr, 10) - 1, Number.parseInt(dayStr, 10));
   return date.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
 export function getWeekDays(centerDateStr: string): Array<{ dateStr: string; dayName: string; dayNum: number; isToday: boolean }> {
-  const centerDate = new Date(centerDateStr + 'T00:00:00');
+  const centerDate = new Date(`${centerDateStr}T00:00:00`);
   const dayOfWeek = centerDate.getDay();
   const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
   const monday = new Date(centerDate);
@@ -33,13 +37,10 @@ export function getWeekDays(centerDateStr: string): Array<{ dateStr: string; day
     const d = new Date(monday);
     d.setDate(monday.getDate() + i);
     const dStr = formatDateISO(d);
-
     const dayNameShort = d.toLocaleDateString('es-ES', { weekday: 'short' });
-    const capitalized = dayNameShort.charAt(0).toUpperCase() + dayNameShort.slice(1);
-
     week.push({
       dateStr: dStr,
-      dayName: capitalized,
+      dayName: dayNameShort.charAt(0).toUpperCase() + dayNameShort.slice(1),
       dayNum: d.getDate(),
       isToday: dStr === todayStr
     });
@@ -50,40 +51,12 @@ export function getWeekDays(centerDateStr: string): Array<{ dateStr: string; day
 
 export const getWeekDates = getWeekDays;
 
-export function convertWeight(val: string | number, fromUnit: 'kg' | 'lb', toUnit: 'kg' | 'lb'): string {
-  if (!val || isNaN(Number(val))) return '';
-  const num = parseFloat(String(val));
+export function convertWeight(val: string | number, fromUnit: WeightUnit, toUnit: WeightUnit): string {
+  if (!val || Number.isNaN(Number(val))) return '';
+  const num = Number.parseFloat(String(val));
   if (fromUnit === toUnit) return String(num);
-
-  if (fromUnit === 'kg' && toUnit === 'lb') {
-    return (num * 2.20462).toFixed(1);
-  } else if (fromUnit === 'lb' && toUnit === 'kg') {
-    return (num / 2.20462).toFixed(1);
-  }
-
-  return String(num);
-}
-
-export function generateReplicatedDates(
-  startDateStr: string,
-  endDateStr: string,
-  selectedDaysOfWeek: number[]
-): Array<{ dateStr: string; dayOfWeek: number }> {
-  const start = new Date(`${startDateStr}T00:00:00`);
-  const end = new Date(`${endDateStr}T00:00:00`);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return [];
-
-  const result: Array<{ dateStr: string; dayOfWeek: number }> = [];
-  const totalDays = Math.min(400, Math.floor((end.getTime() - start.getTime()) / 86_400_000) + 1);
-  for (let offset = 0; offset < totalDays; offset++) {
-    const current = new Date(start);
-    current.setDate(start.getDate() + offset);
-    const dayOfWeek = current.getDay();
-    if (selectedDaysOfWeek.includes(dayOfWeek)) {
-      result.push({ dateStr: formatDateISO(current), dayOfWeek });
-    }
-  }
-  return result;
+  if (fromUnit === 'kg' && toUnit === 'lb') return (num * LB_PER_KG).toFixed(1);
+  return (num / LB_PER_KG).toFixed(1);
 }
 
 export function formatTime(seconds: number): string {
@@ -105,29 +78,16 @@ export function calculatePlanDates({
 }): { startDateStr: string; endDateStr: string; startDate: Date; endDate: Date } {
   const today = new Date(referenceDate);
   today.setHours(0, 0, 0, 0);
-  const todayDay = today.getDay(); // 0 = Sun, 1 = Mon, ..., 6 = Sat
+  const todayDay = today.getDay();
 
-  let startDate: Date;
-
+  const startDate = new Date(today);
   if (startedBefore) {
-    // Calculate Monday of the current week
     const daysSinceMonday = todayDay === 0 ? 6 : todayDay - 1;
-    const currentMonday = new Date(today);
-    currentMonday.setDate(today.getDate() - daysSinceMonday);
-
-    // Target day offset from Monday (Monday = 0, Tuesday = 1, ..., Sunday = 6)
     const targetOffset = startDayId === 0 ? 6 : startDayId - 1;
-    startDate = new Date(currentMonday);
-    startDate.setDate(currentMonday.getDate() + targetOffset);
+    startDate.setDate(today.getDate() - daysSinceMonday + targetOffset);
   } else {
-    // If today is that day -> starts today. Otherwise next upcoming occurrence
-    if (todayDay === startDayId) {
-      startDate = new Date(today);
-    } else {
-      const daysToAdd = (startDayId - todayDay + 7) % 7;
-      startDate = new Date(today);
-      startDate.setDate(today.getDate() + daysToAdd);
-    }
+    const daysToAdd = (startDayId - todayDay + 7) % 7;
+    startDate.setDate(today.getDate() + daysToAdd);
   }
 
   const weeks = Math.max(1, durationWeeks);

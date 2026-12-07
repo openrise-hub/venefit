@@ -1,6 +1,6 @@
 import useSWR from 'swr';
 import { getRoutineForDay, getWeekRoutines } from './api';
-import { DayWorkout, RoutineExercise } from '../types';
+import type { DayWorkout, RoutineExercise } from '../types';
 
 const EMPTY_EXERCISES: RoutineExercise[] = [];
 

@@ -1,8 +1,9 @@
-import React, { memo, useId } from 'react';
+import type React from 'react';
+import { memo, useId } from 'react';
 import { Button, Card, CardContent, Chip } from '@heroui/react';
 import { ArrowDown, ArrowUp, GripVertical, Trash2 } from 'lucide-react';
-import { PlanExerciseDraft, TrainingTechnique, WeightUnit } from '../../types';
-import VenefitSelect, { VenefitSelectOption } from '../VenefitSelect';
+import type { PlanExerciseDraft, TrainingTechnique, WeightUnit } from '../../types';
+import VenefitSelect, { type VenefitSelectOption } from '../VenefitSelect';
 
 const TECHNIQUE_OPTIONS: ReadonlyArray<{ key: TrainingTechnique; label: string }> = [
   { key: 'straight', label: 'Serie Normal' },

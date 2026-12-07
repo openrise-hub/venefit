@@ -1,32 +1,45 @@
+import { readString, writeString } from './storage';
+
 export type ThemePreference = 'system' | 'light' | 'dark';
 
 const STORAGE_KEY = 'venefit_theme';
 
+export const THEME_LABELS: Record<ThemePreference, string> = {
+  system: 'Sistema',
+  dark: 'Oscuro',
+  light: 'Claro'
+};
+
+const NEXT_THEME: Record<ThemePreference, ThemePreference> = {
+  system: 'dark',
+  dark: 'light',
+  light: 'system'
+};
+
+export function cycleThemePreference(current: ThemePreference): ThemePreference {
+  const next = NEXT_THEME[current];
+  setThemePreference(next);
+  return next;
+}
+
 export function getThemePreference(): ThemePreference {
-  const saved = localStorage.getItem(STORAGE_KEY) as ThemePreference | null;
+  const saved = readString(STORAGE_KEY);
   if (saved === 'light' || saved === 'dark' || saved === 'system') {
     return saved;
   }
   return 'system';
 }
 
-export function applyTheme(pref: ThemePreference = getThemePreference()) {
+export function applyTheme(pref: ThemePreference = getThemePreference()): void {
   const root = document.documentElement;
   const isDark =
     pref === 'dark' ||
     (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
 
-  if (isDark) {
-    root.classList.add('dark');
-    root.classList.remove('light');
-    root.setAttribute('data-theme', 'dark');
-  } else {
-    root.classList.add('light');
-    root.classList.remove('dark');
-    root.setAttribute('data-theme', 'light');
-  }
+  root.classList.toggle('dark', isDark);
+  root.classList.toggle('light', !isDark);
+  root.setAttribute('data-theme', isDark ? 'dark' : 'light');
 
-  // Update browser chrome theme-color dynamically for both media and standalone tags
   const themeColorHex = isDark ? '#09090b' : '#f8fafc';
   const metaTags = document.querySelectorAll('meta[name="theme-color"]');
   if (pref === 'system') {
@@ -35,21 +48,20 @@ export function applyTheme(pref: ThemePreference = getThemePreference()) {
       if (media?.includes('dark')) tag.setAttribute('content', '#09090b');
       else if (media?.includes('light')) tag.setAttribute('content', '#f8fafc');
     });
-  } else {
-    metaTags.forEach((tag) => {
-      tag.setAttribute('content', themeColorHex);
-    });
+    return;
   }
+  metaTags.forEach((tag) => {
+    tag.setAttribute('content', themeColorHex);
+  });
 }
 
-export function setThemePreference(pref: ThemePreference) {
-  localStorage.setItem(STORAGE_KEY, pref);
+export function setThemePreference(pref: ThemePreference): void {
+  writeString(STORAGE_KEY, pref);
   applyTheme(pref);
 }
 
-export function initTheme() {
+export function initTheme(): void {
   applyTheme();
-
   const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
   mediaQuery.addEventListener('change', () => {
     if (getThemePreference() === 'system') {

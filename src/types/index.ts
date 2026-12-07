@@ -1,32 +1,21 @@
 /// <reference types="vite/client" />
+import type {
+  EquipmentModality,
+  MuscleGroupCategory,
+  Result,
+  SetType,
+  TrainingTechnique,
+  WeightUnit
+} from '../../shared/domain';
 
-export type MuscleGroupCategory =
-  | 'Pectoral'
-  | 'Hombro'
-  | 'Espalda'
-  | 'Bíceps'
-  | 'Tríceps'
-  | 'Abdomen'
-  | 'Cuádriceps'
-  | 'Isquiotibiales'
-  | 'Aductores'
-  | 'Glúteo'
-  | 'Gemelos'
-  | 'Antebrazo';
-
-export type EquipmentModality = 'Peso Libre' | 'Poleas' | 'Máquinas';
-export type WeightUnit = 'kg' | 'lb';
-
-export type TrainingTechnique =
-  | 'straight'
-  | 'superset'
-  | 'multiseries'
-  | 'dropset'
-  | 'rest_pause'
-  | 'myo_reps'
-  | 'top_backoff';
-
-export type SetType = 'normal' | 'warmup' | 'dropset' | 'rest_pause' | 'myo_rep';
+export type {
+  EquipmentModality,
+  MuscleGroupCategory,
+  Result,
+  SetType,
+  TrainingTechnique,
+  WeightUnit
+};
 
 export interface DropDetail {
   weight: number;
@@ -43,7 +32,7 @@ export interface TrainerUser {
 export type AuthSession =
   | { kind: 'anonymous' }
   | { kind: 'preview'; trainer: TrainerUser }
-  | { kind: 'cloud'; token: string; trainer: TrainerUser };
+  | { kind: 'cloud'; trainer: TrainerUser };
 
 export interface Client {
   id: string;
@@ -187,11 +176,20 @@ export type DayWorkoutState =
   | { status: 'empty'; routine: DayRoutine | null }
   | { status: 'active'; routine: DayRoutine; exercises: RoutineExercise[] };
 
+export type ClientsState =
+  | { status: 'loading' }
+  | { status: 'empty' }
+  | { status: 'ready'; clients: Client[]; selected: Client };
+
 export type AppModal =
   | { kind: 'none' }
   | { kind: 'new_client' }
   | { kind: 'edit_client'; client: Client }
   | { kind: 'plan_builder' };
+
+export type TitleEditState =
+  | { kind: 'idle' }
+  | { kind: 'editing'; draft: string };
 
 export type PlanStatus =
   | { kind: 'archived'; label: 'Archivado'; chipClass: string }

@@ -1,4 +1,4 @@
-import { EquipmentModality, Exercise, MuscleGroupCategory } from '../types';
+import type { EquipmentModality, Exercise, MuscleGroupCategory } from '../types';
 
 type ExerciseTuple = readonly [
   id: string,

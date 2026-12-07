@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Users, Plus, Search, Edit3, ArrowRight, X, Weight, Ruler } from 'lucide-react';
-import { Client } from '../types';
+import type { Client } from '../types';
 
 interface ClientsDirectoryProps {
   clients: Client[];
@@ -82,7 +82,7 @@ export default function ClientsDirectory({
       </div>
 
       {/* Directory List / Grid */}
-      {clients.length === 0 ? (
+      {clients.length === 0 && (
         <div className="rounded-xl border border-border bg-surface p-8 text-center">
           <div className="w-12 h-12 mx-auto rounded-xl border border-emerald-500/30 bg-emerald-500/10 flex items-center justify-center text-emerald-500 mb-3">
             <Users className="w-6 h-6" aria-hidden="true" />
@@ -100,13 +100,17 @@ export default function ClientsDirectory({
             <span>Agregar Primer Cliente</span>
           </button>
         </div>
-      ) : filteredClients.length === 0 ? (
+      )}
+
+      {clients.length > 0 && filteredClients.length === 0 && (
         <div className="rounded-xl border border-border bg-surface p-8 text-center">
           <p className="text-xs text-muted">
             No se encontraron clientes que coincidan con "{query}".
           </p>
         </div>
-      ) : (
+      )}
+
+      {filteredClients.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
           {filteredClients.map((c) => {
             const isSelected = c.id === selectedClientId;
