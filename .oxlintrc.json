@@ -19,10 +19,22 @@
     "typescript/no-explicit-any": "error",
     "typescript/no-non-null-assertion": "error",
     "typescript/ban-ts-comment": "error",
-    "typescript/consistent-type-assertions": ["error", { "assertionStyle": "as" }],
-    "eslint/eqeqeq": ["error", "always", { "null": "ignore" }],
-    "eslint/no-alert": "error",
+    "typescript/consistent-type-imports": [
+      "error",
+      { "prefer": "type-imports", "fixStyle": "inline-type-imports" }
+    ],
+    "typescript/consistent-type-assertions": [
+      "error",
+      { "assertionStyle": "as", "objectLiteralTypeAssertions": "never" }
+    ],
+    "eslint/complexity": ["error", { "max": 10 }],
     "eslint/max-depth": ["error", { "max": 3 }],
+    "eslint/max-params": ["error", { "max": 5 }],
+    "eslint/eqeqeq": ["error", "always"],
+    "eslint/no-else-return": "error",
+    "eslint/no-nested-ternary": "error",
+    "eslint/no-alert": "error",
+    "eslint/preserve-caught-error": "error",
     "eslint/no-var": "error",
     "eslint/prefer-const": "error",
     "eslint/no-unused-vars": ["error", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
@@ -31,5 +43,15 @@
     "react/exhaustive-deps": "warn",
     "react/react-in-jsx-scope": "off",
     "unicorn/no-abusive-eslint-disable": "error"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["tests/**/*.test.ts"],
+      "rules": {
+        "eslint/complexity": "off",
+        "eslint/max-depth": "off",
+        "typescript/no-non-null-assertion": "off"
+      }
+    }
+  ]
 }
