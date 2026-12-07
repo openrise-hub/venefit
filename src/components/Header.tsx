@@ -1,7 +1,8 @@
 import { useState, useMemo } from 'react';
-import { Users, Plus, LogOut, Sun, Moon, Laptop } from 'lucide-react';
+import { Users, Plus, LogOut, Sun, Moon, Laptop, X } from 'lucide-react';
 import VenefitLogo from './VenefitLogo';
 import { getCurrentTrainer, logoutTrainer } from '../lib/auth';
+import { showToast } from '../lib/toastStore';
 import { getThemePreference, setThemePreference, ThemePreference } from '../lib/theme';
 import { Client } from '../types';
 import VenefitSelect from './VenefitSelect';
@@ -15,10 +16,9 @@ interface HeaderProps {
 
 const EMPTY_CLIENTS: Client[] = [];
 
-function handleLogout() {
-  if (window.confirm('¿Seguro que deseas cerrar la sesión del entrenador?')) {
-    logoutTrainer();
-  }
+function confirmSignOut() {
+  logoutTrainer();
+  showToast('Sesión cerrada', 'info');
 }
 
 export default function Header({
@@ -29,6 +29,7 @@ export default function Header({
 }: HeaderProps) {
   const currentTrainer = getCurrentTrainer();
   const [themePref, setThemePref] = useState<ThemePreference>(() => getThemePreference());
+  const [confirmingLogout, setConfirmingLogout] = useState(false);
 
   const clientOptions = useMemo(
     () => clients.map((c) => ({ value: c.id, label: c.name })),
@@ -99,17 +100,37 @@ export default function Header({
             )}
           </button>
 
-          {currentTrainer && (
-            <button
-              type="button"
-              onClick={handleLogout}
-              aria-label={`Cerrar sesión de ${currentTrainer.name || currentTrainer.email}`}
-              title="Cerrar sesión"
-              className="w-9 h-9 rounded-lg border border-border bg-surface text-muted hover:text-rose-400 flex items-center justify-center active:scale-95 transition-all cursor-pointer"
-            >
-              <LogOut className="w-4 h-4" aria-hidden="true" />
-            </button>
-          )}
+          {currentTrainer &&
+            (confirmingLogout ? (
+              <div className="flex items-center gap-1 h-9 px-1.5 rounded-lg border border-rose-500/35 bg-rose-500/12">
+                <button
+                  type="button"
+                  onClick={confirmSignOut}
+                  aria-label="Confirmar cerrar sesión"
+                  className="h-6 px-2 rounded bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-bold cursor-pointer"
+                >
+                  Salir
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingLogout(false)}
+                  aria-label="Cancelar cerrar sesión"
+                  className="w-6 h-6 rounded flex items-center justify-center text-muted hover:text-foreground cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmingLogout(true)}
+                aria-label={`Cerrar sesión de ${currentTrainer.name || currentTrainer.email}`}
+                title="Cerrar sesión"
+                className="w-9 h-9 rounded-lg border border-border bg-surface text-muted hover:text-rose-400 flex items-center justify-center active:scale-95 transition-all cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" aria-hidden="true" />
+              </button>
+            ))}
         </div>
       </div>
     </header>

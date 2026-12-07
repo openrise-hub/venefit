@@ -21,6 +21,7 @@
     "typescript/ban-ts-comment": "error",
     "typescript/consistent-type-assertions": ["error", { "assertionStyle": "as" }],
     "eslint/eqeqeq": ["error", "always", { "null": "ignore" }],
+    "eslint/no-alert": "error",
     "eslint/max-depth": ["error", { "max": 3 }],
     "eslint/no-var": "error",
     "eslint/prefer-const": "error",
