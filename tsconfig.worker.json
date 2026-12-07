@@ -4,6 +4,7 @@
     "lib": ["ES2022"],
     "module": "ESNext",
     "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
     "types": [],
     "skipLibCheck": true,
     "noEmit": true,
@@ -12,7 +13,8 @@
     "noImplicitReturns": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "noFallthroughCasesInSwitch": true
+    "noFallthroughCasesInSwitch": true,
+    "verbatimModuleSyntax": true
   },
-  "include": ["worker", ".cloudflare/types/index.d.ts"]
+  "include": ["shared", "worker", ".cloudflare/types/index.d.ts"]
 }
