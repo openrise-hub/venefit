@@ -1,173 +1,299 @@
 import {
-  hashPassword,
-  verifyPassword,
+  AuthUser,
   createSession,
   getAuthenticatedUser,
+  hashPassword,
   revokeSession,
-  AuthUser
+  verifyPassword
 } from './auth';
 
 export interface WorkerEnv {
   DB: D1Database;
 }
 
-function json(data: unknown, status = 200): Response {
-  return Response.json(data, {
-    status,
-    headers: {
-      'Cache-Control': 'no-store'
-    }
-  });
+interface UserRow extends AuthUser {
+  password_hash: string;
 }
 
-function parseJsonArray<T = string>(raw: unknown): T[] {
-  if (Array.isArray(raw)) return raw as T[];
-  if (typeof raw !== 'string' || !raw) return [];
+interface ClientRow {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  goal: string;
+  current_weight: number;
+  height: number;
+  notes: string;
+  created: string;
+  updated: string;
+}
+
+interface ExerciseRow {
+  id: string;
+  name: string;
+  primary_muscle: string;
+  muscle_groups: string;
+  modality: string;
+  equipment: string;
+  description: string;
+}
+
+interface PlanRow {
+  id: string;
+  client_id: string;
+  name: string;
+  start_date: string;
+  end_date: string;
+  notes: string;
+  created: string;
+}
+
+interface RoutineRow {
+  id: string;
+  plan_id: string | null;
+  client_id: string;
+  date: string;
+  day_of_week: number;
+  routine_name: string;
+  muscle_groups: string;
+}
+
+interface RoutineExerciseRow {
+  id: string;
+  routine_id: string;
+  exercise_id: string;
+  custom_name: string;
+  sort_order: number;
+  group_tag: string;
+  technique: string;
+  notes: string;
+  target_sets: number;
+  target_reps: string;
+  target_rir: number;
+  target_rest_sec: number;
+  target_weight: number;
+  weight_unit: 'kg' | 'lb';
+}
+
+interface RoutineExerciseJoinRow extends RoutineExerciseRow {
+  ex_name: string | null;
+  ex_primary_muscle: string | null;
+  ex_muscle_groups: string | null;
+  ex_modality: string | null;
+  ex_equipment: string | null;
+  ex_description: string | null;
+}
+
+interface SetResultRow {
+  id: string;
+  routine_exercise_id: string;
+  date: string;
+  set_number: number;
+  set_type: string;
+  completed_reps: number;
+  weight_used: number;
+  weight_unit: 'kg' | 'lb';
+  actual_rir: number;
+  drop_details: string;
+  completed: number;
+}
+
+interface ReplicatePlanBody {
+  clientId: string;
+  planName: string;
+  startDateStr: string;
+  endDateStr: string;
+  selectedDaysOfWeek: number[];
+  dayRoutinesConfig: Record<number, {
+    routineName?: string;
+    muscleGroups?: string[];
+    exercises?: Array<{
+      exercise_id: string;
+      group_tag?: string;
+      technique?: string;
+      notes?: string;
+      target_sets?: number | string;
+      target_reps?: string;
+      target_rir?: number | string;
+      target_rest_sec?: number | string;
+      target_weight?: number | string;
+      weight_unit?: string;
+    }>;
+  }>;
+}
+
+interface SetUpsertBody {
+  routine_exercise_id?: string;
+  date?: string;
+  set_number?: number | string;
+  set_type?: string;
+  completed_reps?: number | string;
+  weight_used?: number | string;
+  weight_unit?: string;
+  actual_rir?: number | string;
+  drop_details?: unknown[];
+  completed?: boolean;
+}
+
+interface RoutineExerciseBody {
+  exerciseId?: string;
+  custom_name?: string;
+  group_tag?: string;
+  technique?: string;
+  notes?: string;
+  target_sets?: number | string;
+  target_reps?: string;
+  target_rir?: number | string;
+  target_rest_sec?: number | string;
+  target_weight?: number | string;
+  weight_unit?: string;
+}
+
+const json = (data: unknown, status = 200): Response =>
+  Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
+
+const parseList = (raw: string | null | undefined): string[] => {
+  if (!raw) return [];
   try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as T[]) : [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.map(String) : [];
   } catch {
     return [];
   }
-}
+};
 
-function parseRir(value: unknown, fallback = 2): number {
+const parseUnknownList = (raw: string | null | undefined): unknown[] => {
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const parseRir = (value: unknown, fallback = 2): number => {
   if (value === '' || value === null || value === undefined) return fallback;
   const parsed = parseInt(String(value), 10);
   return Number.isNaN(parsed) ? fallback : parsed;
-}
+};
 
-function generateReplicatedDates(
-  startDateStr: string,
-  endDateStr: string,
-  selectedDaysOfWeek: number[]
-): Array<{ dateStr: string; dayOfWeek: number }> {
-  const start = new Date(`${startDateStr}T00:00:00Z`);
-  const end = new Date(`${endDateStr}T00:00:00Z`);
-  const result: Array<{ dateStr: string; dayOfWeek: number }> = [];
+const toUnit = (val: unknown): 'kg' | 'lb' => (val === 'lb' ? 'lb' : 'kg');
+const str = (val: unknown, fallback = ''): string => (val == null ? fallback : String(val).trim());
+const placeholders = (n: number): string => Array(n).fill('?').join(', ');
 
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return result;
+function generateDates(startStr: string, endStr: string, days: number[]): Array<{ dateStr: string; dayOfWeek: number }> {
+  const start = new Date(`${startStr}T00:00:00Z`);
+  const end = new Date(`${endStr}T00:00:00Z`);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return [];
 
-  const current = new Date(start);
-  let safety = 0;
-  while (current <= end && safety < 400) {
-    safety++;
-    const dayOfWeek = current.getUTCDay();
-    if (selectedDaysOfWeek.includes(dayOfWeek)) {
-      const y = current.getUTCFullYear();
-      const m = String(current.getUTCMonth() + 1).padStart(2, '0');
-      const d = String(current.getUTCDate()).padStart(2, '0');
-      result.push({ dateStr: `${y}-${m}-${d}`, dayOfWeek });
+  const out: Array<{ dateStr: string; dayOfWeek: number }> = [];
+  const totalDays = Math.min(400, Math.floor((end.getTime() - start.getTime()) / 86_400_000) + 1);
+  for (let i = 0; i < totalDays; i++) {
+    const cur = new Date(start.getTime() + i * 86_400_000);
+    const dayOfWeek = cur.getUTCDay();
+    if (days.includes(dayOfWeek)) {
+      out.push({ dateStr: cur.toISOString().slice(0, 10), dayOfWeek });
     }
-    current.setUTCDate(current.getUTCDate() + 1);
   }
-  return result;
+  return out;
 }
 
-async function verifyClientOwnership(db: D1Database, clientId: string, trainerId: string): Promise<boolean> {
-  const row = await db
-    .prepare('SELECT id FROM clients WHERE id = ? AND trainer_id = ?')
-    .bind(clientId, trainerId)
-    .first<{ id: string }>();
-  return Boolean(row);
-}
+const formatRoutine = (r: RoutineRow) => ({ ...r, muscle_groups: parseList(r.muscle_groups) });
 
-async function loadRoutinePayloadForDates(
-  db: D1Database,
-  clientId: string,
-  dates: string[]
-): Promise<Record<string, { routine: any; exercises: any[] } | null>> {
-  const result: Record<string, { routine: any; exercises: any[] } | null> = {};
+const formatExercise = (e: ExerciseRow) => ({ ...e, muscle_groups: parseList(e.muscle_groups) });
+
+const formatSet = (sr: SetResultRow) => ({
+  id: sr.id,
+  routine_exercise_id: sr.routine_exercise_id,
+  date: sr.date,
+  set_number: sr.set_number,
+  set_type: sr.set_type || 'normal',
+  completed_reps: sr.completed_reps,
+  weight_used: sr.weight_used,
+  weight_unit: sr.weight_unit || 'kg',
+  actual_rir: sr.actual_rir,
+  drop_details: parseUnknownList(sr.drop_details),
+  completed: sr.completed === 1
+});
+
+const ownsClient = async (db: D1Database, clientId: string, trainerId: string): Promise<boolean> =>
+  Boolean(await db.prepare('SELECT id FROM clients WHERE id = ? AND trainer_id = ?').bind(clientId, trainerId).first());
+
+const ownsRoutine = async (db: D1Database, routineId: string, trainerId: string): Promise<boolean> =>
+  Boolean(
+    await db
+      .prepare('SELECT pr.id FROM plan_routines pr JOIN clients c ON c.id = pr.client_id WHERE pr.id = ? AND c.trainer_id = ?')
+      .bind(routineId, trainerId)
+      .first()
+  );
+
+const findOwnedRoutineEx = (db: D1Database, reId: string, trainerId: string) =>
+  db
+    .prepare(
+      `SELECT re.* FROM routine_exercises re
+       JOIN plan_routines pr ON pr.id = re.routine_id
+       JOIN clients c ON c.id = pr.client_id
+       WHERE re.id = ? AND c.trainer_id = ?`
+    )
+    .bind(reId, trainerId)
+    .first<RoutineExerciseRow>();
+
+async function loadWorkoutsForDates(db: D1Database, clientId: string, dates: string[]) {
+  const result: Record<string, { routine: ReturnType<typeof formatRoutine>; exercises: unknown[] } | null> = {};
   for (const d of dates) result[d] = null;
   if (dates.length === 0) return result;
 
-  const placeholders = dates.map(() => '?').join(', ');
   const routinesRes = await db
     .prepare(
       `SELECT id, plan_id, client_id, date, day_of_week, routine_name, muscle_groups
-       FROM plan_routines
-       WHERE client_id = ? AND date IN (${placeholders})
+       FROM plan_routines WHERE client_id = ? AND date IN (${placeholders(dates.length)})
        ORDER BY created_at DESC`
     )
     .bind(clientId, ...dates)
-    .all<any>();
+    .all<RoutineRow>();
 
-  // Keep latest routine per date
-  const routineByDate = new Map<string, any>();
-  for (const r of routinesRes.results || []) {
-    if (!routineByDate.has(r.date)) {
-      routineByDate.set(r.date, r);
-    }
+  const routineByDate = new Map<string, RoutineRow>();
+  for (const r of routinesRes.results ?? []) {
+    if (!routineByDate.has(r.date)) routineByDate.set(r.date, r);
   }
-
-  const routineIds = Array.from(routineByDate.values()).map((r) => r.id);
+  const routineIds = Array.from(routineByDate.values(), (r) => r.id);
   if (routineIds.length === 0) return result;
 
-  const rPlaceholders = routineIds.map(() => '?').join(', ');
   const exRes = await db
     .prepare(
-      `SELECT
-         re.id, re.routine_id, re.exercise_id, re.custom_name, re.sort_order,
-         re.group_tag, re.technique, re.notes, re.target_sets, re.target_reps,
-         re.target_rir, re.target_rest_sec, re.target_weight, re.weight_unit,
-         e.name AS ex_name, e.primary_muscle AS ex_primary_muscle,
-         e.muscle_groups AS ex_muscle_groups, e.modality AS ex_modality,
-         e.equipment AS ex_equipment, e.description AS ex_description
-       FROM routine_exercises re
-       LEFT JOIN exercises e ON e.id = re.exercise_id
-       WHERE re.routine_id IN (${rPlaceholders})
+      `SELECT re.*, e.name AS ex_name, e.primary_muscle AS ex_primary_muscle,
+              e.muscle_groups AS ex_muscle_groups, e.modality AS ex_modality,
+              e.equipment AS ex_equipment, e.description AS ex_description
+       FROM routine_exercises re LEFT JOIN exercises e ON e.id = re.exercise_id
+       WHERE re.routine_id IN (${placeholders(routineIds.length)})
        ORDER BY re.sort_order ASC`
     )
     .bind(...routineIds)
-    .all<any>();
+    .all<RoutineExerciseJoinRow>();
 
-  const routineExIds = (exRes.results || []).map((re: any) => re.id);
-  const setsByEx = new Map<string, Record<number, any>>();
+  const exRows = exRes.results ?? [];
+  const setsByEx = new Map<string, Record<number, ReturnType<typeof formatSet>>>();
 
-  if (routineExIds.length > 0) {
-    const rePlaceholders = routineExIds.map(() => '?').join(', ');
+  if (exRows.length > 0) {
     const setsRes = await db
-      .prepare(
-        `SELECT id, routine_exercise_id, date, set_number, set_type, completed_reps,
-                weight_used, weight_unit, actual_rir, drop_details, completed
-         FROM daily_set_results
-         WHERE routine_exercise_id IN (${rePlaceholders})`
-      )
-      .bind(...routineExIds)
-      .all<any>();
+      .prepare(`SELECT * FROM daily_set_results WHERE routine_exercise_id IN (${placeholders(exRows.length)})`)
+      .bind(...exRows.map((re) => re.id))
+      .all<SetResultRow>();
 
-    for (const sr of setsRes.results || []) {
-      const map = setsByEx.get(sr.routine_exercise_id) || {};
-      map[sr.set_number] = {
-        id: sr.id,
-        routine_exercise: sr.routine_exercise_id,
-        routine_exercise_id: sr.routine_exercise_id,
-        date: sr.date,
-        set_number: sr.set_number,
-        set_type: sr.set_type || 'normal',
-        completed_reps: sr.completed_reps,
-        reps: sr.completed_reps,
-        weight_used: sr.weight_used,
-        weight: sr.weight_used,
-        unit: sr.weight_unit || 'kg',
-        weight_unit: sr.weight_unit || 'kg',
-        actual_rir: sr.actual_rir,
-        rir: sr.actual_rir,
-        drop_details: parseJsonArray(sr.drop_details),
-        completed: sr.completed === 1
-      };
-      setsByEx.set(sr.routine_exercise_id, map);
+    for (const sr of setsRes.results ?? []) {
+      const bucket = setsByEx.get(sr.routine_exercise_id) ?? {};
+      bucket[sr.set_number] = formatSet(sr);
+      setsByEx.set(sr.routine_exercise_id, bucket);
     }
   }
 
-  const exercisesByRoutine = new Map<string, any[]>();
-  for (const re of exRes.results || []) {
-    const list = exercisesByRoutine.get(re.routine_id) || [];
+  const exByRoutine = new Map<string, unknown[]>();
+  for (const re of exRows) {
+    const list = exByRoutine.get(re.routine_id) ?? [];
     list.push({
       id: re.id,
-      routine: re.routine_id,
       routine_id: re.routine_id,
-      exercise: re.exercise_id,
       exercise_id: re.exercise_id,
       custom_name: re.custom_name || undefined,
       sort_order: re.sort_order,
@@ -184,106 +310,66 @@ async function loadRoutinePayloadForDates(
         ? {
             id: re.exercise_id,
             name: re.ex_name,
-            primary_muscle: re.ex_primary_muscle,
-            muscle_groups: parseJsonArray(re.ex_muscle_groups),
-            modality: re.ex_modality,
-            equipment: re.ex_equipment,
-            description: re.ex_description
+            primary_muscle: re.ex_primary_muscle ?? '',
+            muscle_groups: parseList(re.ex_muscle_groups),
+            modality: re.ex_modality ?? '',
+            equipment: re.ex_equipment ?? '',
+            description: re.ex_description ?? ''
           }
         : undefined,
-      setResults: setsByEx.get(re.id) || {}
+      setResults: setsByEx.get(re.id) ?? {}
     });
-    exercisesByRoutine.set(re.routine_id, list);
+    exByRoutine.set(re.routine_id, list);
   }
 
-  for (const [dateStr, r] of routineByDate.entries()) {
-    result[dateStr] = {
-      routine: {
-        id: r.id,
-        plan: r.plan_id,
-        plan_id: r.plan_id,
-        client: r.client_id,
-        client_id: r.client_id,
-        date: r.date,
-        date_iso: r.date,
-        day_of_week: r.day_of_week,
-        routine_name: r.routine_name,
-        muscle_groups: parseJsonArray(r.muscle_groups)
-      },
-      exercises: exercisesByRoutine.get(r.id) || []
-    };
+  for (const [dateStr, r] of routineByDate) {
+    result[dateStr] = { routine: formatRoutine(r), exercises: exByRoutine.get(r.id) ?? [] };
   }
-
   return result;
 }
 
-async function handleApi(request: Request, env: WorkerEnv): Promise<Response> {
-  const url = new URL(request.url);
+async function handlePublicRoutes(request: Request, db: D1Database, url: URL): Promise<Response | null> {
   const path = url.pathname;
   const method = request.method.toUpperCase();
-  const db = env.DB;
 
-  // Health check
   if (path === '/api/health' && method === 'GET') {
-    const countRow = await db.prepare('SELECT COUNT(*) AS count FROM exercises').first<{ count: number }>();
-    return json({ ok: true, exercises: countRow?.count ?? 0 });
+    const row = await db.prepare('SELECT COUNT(*) AS count FROM exercises').first<{ count: number }>();
+    return json({ ok: true, exercises: row?.count ?? 0 });
   }
 
-  // Auth routes
   if (path === '/api/auth/register' && method === 'POST') {
     const body = await request.json<{ email?: string; password?: string; name?: string }>();
-    const email = (body.email || '').trim().toLowerCase();
-    const password = (body.password || '').trim();
-    const name = (body.name || '').trim();
-
-    if (!email || !password || password.length < 8) {
+    const email = str(body.email).toLowerCase();
+    const password = str(body.password);
+    if (!email || password.length < 8) {
       return json({ message: 'Correo válido y contraseña de al menos 8 caracteres requeridos.' }, 400);
     }
-
-    const existing = await db.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
-    if (existing) {
+    if (await db.prepare('SELECT id FROM users WHERE email = ?').bind(email).first()) {
       return json({ message: 'Este correo ya está registrado. Inicia sesión.' }, 409);
     }
-
-    const userId = crypto.randomUUID();
-    const passwordHash = await hashPassword(password);
-
+    const id = crypto.randomUUID();
+    const name = str(body.name) || email.split('@')[0] || 'Entrenador';
     await db
       .prepare('INSERT INTO users (id, email, password_hash, name) VALUES (?, ?, ?, ?)')
-      .bind(userId, email, passwordHash, name || email.split('@')[0])
+      .bind(id, email, await hashPassword(password), name)
       .run();
-
-    const token = await createSession(db, userId);
-    const user: AuthUser = { id: userId, email, name: name || email.split('@')[0] };
-    return json({ token, user }, 201);
+    return json({ token: await createSession(db, id), user: { id, email, name } }, 201);
   }
 
   if (path === '/api/auth/login' && method === 'POST') {
     const body = await request.json<{ email?: string; password?: string }>();
-    const email = (body.email || '').trim().toLowerCase();
-    const password = (body.password || '').trim();
-
-    if (!email || !password) {
-      return json({ message: 'Ingresa tu correo y contraseña.' }, 400);
-    }
+    const email = str(body.email).toLowerCase();
+    const password = str(body.password);
+    if (!email || !password) return json({ message: 'Ingresa tu correo y contraseña.' }, 400);
 
     const row = await db
       .prepare('SELECT id, email, name, password_hash FROM users WHERE email = ?')
       .bind(email)
-      .first<{ id: string; email: string; name: string; password_hash: string }>();
-
-    if (!row) {
+      .first<UserRow>();
+    if (!row || !(await verifyPassword(password, row.password_hash))) {
       return json({ message: 'Correo o contraseña incorrectos.' }, 401);
     }
-
-    const valid = await verifyPassword(password, row.password_hash);
-    if (!valid) {
-      return json({ message: 'Correo o contraseña incorrectos.' }, 401);
-    }
-
-    const token = await createSession(db, row.id);
-    const user: AuthUser = { id: row.id, email: row.email, name: row.name };
-    return json({ token, user });
+    return json({ token: await createSession(db, row.id), user: { id: row.id, email: row.email, name: row.name } });
   }
 
   if (path === '/api/auth/logout' && method === 'POST') {
@@ -291,700 +377,404 @@ async function handleApi(request: Request, env: WorkerEnv): Promise<Response> {
     return json({ ok: true });
   }
 
-  // Public exercise catalog read
   if (path === '/api/exercises' && method === 'GET') {
-    const musclesParam = url.searchParams.get('muscles') || '';
-    const modality = (url.searchParams.get('modality') || '').trim();
-    const q = (url.searchParams.get('q') || '').trim().toLowerCase();
+    const muscles = (url.searchParams.get('muscles') ?? '').split(',').map((m) => m.trim().toLowerCase()).filter(Boolean);
+    const modality = str(url.searchParams.get('modality')).toLowerCase();
+    const q = str(url.searchParams.get('q')).toLowerCase();
     const includeSecondary = url.searchParams.get('includeSecondary') === 'true';
-
-    const muscles = musclesParam
-      .split(',')
-      .map((m: string) => m.trim())
-      .filter(Boolean);
 
     const rows = await db
       .prepare('SELECT id, name, primary_muscle, muscle_groups, modality, equipment, description FROM exercises ORDER BY id ASC')
-      .all<any>();
+      .all<ExerciseRow>();
 
-    let list = (rows.results || []).map((e: any) => ({
-      id: e.id,
-      name: e.name,
-      primary_muscle: e.primary_muscle,
-      muscle_groups: parseJsonArray(e.muscle_groups),
-      modality: e.modality,
-      equipment: e.equipment,
-      description: e.description
-    }));
-
-    if (q) {
-      list = list.filter(
-        (e: any) =>
-          e.name.toLowerCase().includes(q) ||
-          (e.primary_muscle && e.primary_muscle.toLowerCase().includes(q)) ||
-          (e.equipment && e.equipment.toLowerCase().includes(q)) ||
-          (e.description && e.description.toLowerCase().includes(q))
-      );
-    }
-
-    if (modality && modality !== 'Todos') {
-      const mLower = modality.toLowerCase();
-      list = list.filter((e: any) => e.modality && e.modality.toLowerCase() === mLower);
-    }
-
-    if (muscles.length > 0) {
-      const targetLower = muscles.map((m: string) => m.toLowerCase());
-      list = list.filter((e: any) => {
-        const primary = (e.primary_muscle || '').trim().toLowerCase();
-        if (targetLower.includes(primary)) return true;
-        if (!includeSecondary) return false;
-        const secondary = e.muscle_groups.map((g: string) => g.toLowerCase());
-        return targetLower.some((tg: string) => primary.includes(tg) || secondary.some((g: string) => g.includes(tg)));
-      });
-    }
-
-    return json({ exercises: list });
+    const exercises = (rows.results ?? []).map(formatExercise).filter((e) => {
+      if (q && ![e.name, e.primary_muscle, e.equipment, e.description].some((v) => v.toLowerCase().includes(q))) {
+        return false;
+      }
+      if (modality && modality !== 'todos' && e.modality.toLowerCase() !== modality) return false;
+      if (muscles.length === 0) return true;
+      const primary = e.primary_muscle.trim().toLowerCase();
+      if (muscles.includes(primary)) return true;
+      if (!includeSecondary) return false;
+      const secondary = e.muscle_groups.map((g) => g.toLowerCase());
+      return muscles.some((m) => primary.includes(m) || secondary.some((g) => g.includes(m)));
+    });
+    return json({ exercises });
   }
 
-  // All remaining routes require authentication
-  const user = await getAuthenticatedUser(request, db);
-  if (!user) {
-    return json({ message: 'Tu sesión expiró. Inicia sesión nuevamente.' }, 401);
-  }
+  return null;
+}
 
-  if (path === '/api/auth/me' && method === 'GET') {
-    return json({ user });
-  }
+async function handleClientRoutes(request: Request, db: D1Database, user: AuthUser, url: URL): Promise<Response | null> {
+  const path = url.pathname;
+  const method = request.method.toUpperCase();
 
-  // Clients CRUD
   if (path === '/api/clients' && method === 'GET') {
     const res = await db
       .prepare(
-        `SELECT id, trainer_id AS trainer, name, email, phone, goal, current_weight, height, notes, created_at AS created, updated_at AS updated
-         FROM clients
-         WHERE trainer_id = ?
-         ORDER BY created_at DESC`
+        `SELECT id, name, email, phone, goal, current_weight, height, notes, created_at AS created, updated_at AS updated
+         FROM clients WHERE trainer_id = ? ORDER BY created_at DESC`
       )
       .bind(user.id)
-      .all();
-    return json({ clients: res.results || [] });
+      .all<ClientRow>();
+    return json({ clients: res.results ?? [] });
   }
 
   if (path === '/api/clients' && method === 'POST') {
-    const body = await request.json<any>();
-    const name = (body.name || '').trim();
+    const body = await request.json<Partial<ClientRow>>();
+    const name = str(body.name);
     if (!name) return json({ message: 'El nombre del cliente es obligatorio.' }, 400);
 
-    const id = crypto.randomUUID();
     const now = new Date().toISOString();
-
+    const client: ClientRow = {
+      id: crypto.randomUUID(),
+      name,
+      email: str(body.email),
+      phone: str(body.phone),
+      goal: str(body.goal),
+      current_weight: Number(body.current_weight) || 0,
+      height: Number(body.height) || 0,
+      notes: str(body.notes),
+      created: now,
+      updated: now
+    };
     await db
       .prepare(
         `INSERT INTO clients (id, trainer_id, name, email, phone, goal, current_weight, height, notes, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
-      .bind(
-        id,
-        user.id,
-        name,
-        (body.email || '').trim(),
-        (body.phone || '').trim(),
-        (body.goal || '').trim(),
-        Number(body.current_weight) || 0,
-        Number(body.height) || 0,
-        (body.notes || '').trim(),
-        now,
-        now
-      )
+      .bind(client.id, user.id, client.name, client.email, client.phone, client.goal, client.current_weight, client.height, client.notes, now, now)
       .run();
-
-    return json(
-      {
-        client: {
-          id,
-          trainer: user.id,
-          name,
-          email: (body.email || '').trim(),
-          phone: (body.phone || '').trim(),
-          goal: (body.goal || '').trim(),
-          current_weight: Number(body.current_weight) || 0,
-          height: Number(body.height) || 0,
-          notes: (body.notes || '').trim(),
-          created: now,
-          updated: now
-        }
-      },
-      201
-    );
+    return json({ client }, 201);
   }
 
-  const clientMatch = path.match(/^\/api\/clients\/([^/]+)$/);
-  if (clientMatch) {
-    const clientId = decodeURIComponent(clientMatch[1]);
-    if (!(await verifyClientOwnership(db, clientId, user.id))) {
-      return json({ message: 'Cliente no encontrado.' }, 404);
-    }
+  const clientMatch = path.match(/^\/api\/clients\/([^/]+)(?:\/(plans|routines))?$/);
+  if (!clientMatch) return null;
 
-    if (method === 'PATCH') {
-      const body = await request.json<any>();
-      const existing = await db.prepare('SELECT * FROM clients WHERE id = ?').bind(clientId).first<any>();
-      const now = new Date().toISOString();
+  const clientId = decodeURIComponent(clientMatch[1] ?? '');
+  const sub = clientMatch[2];
+  if (!(await ownsClient(db, clientId, user.id))) return json({ message: 'Cliente no encontrado.' }, 404);
 
-      const nextName = body.name !== undefined ? String(body.name).trim() : existing.name;
-      const nextEmail = body.email !== undefined ? String(body.email).trim() : existing.email;
-      const nextPhone = body.phone !== undefined ? String(body.phone).trim() : existing.phone;
-      const nextGoal = body.goal !== undefined ? String(body.goal).trim() : existing.goal;
-      const nextWeight = body.current_weight !== undefined ? Number(body.current_weight) || 0 : existing.current_weight;
-      const nextHeight = body.height !== undefined ? Number(body.height) || 0 : existing.height;
-      const nextNotes = body.notes !== undefined ? String(body.notes) : existing.notes;
-
-      await db
-        .prepare(
-          `UPDATE clients
-           SET name = ?, email = ?, phone = ?, goal = ?, current_weight = ?, height = ?, notes = ?, updated_at = ?
-           WHERE id = ? AND trainer_id = ?`
-        )
-        .bind(nextName, nextEmail, nextPhone, nextGoal, nextWeight, nextHeight, nextNotes, now, clientId, user.id)
-        .run();
-
-      return json({
-        client: {
-          id: clientId,
-          trainer: user.id,
-          name: nextName,
-          email: nextEmail,
-          phone: nextPhone,
-          goal: nextGoal,
-          current_weight: nextWeight,
-          height: nextHeight,
-          notes: nextNotes,
-          created: existing.created_at,
-          updated: now
-        }
-      });
-    }
-
-    if (method === 'DELETE') {
-      await db.prepare('DELETE FROM clients WHERE id = ? AND trainer_id = ?').bind(clientId, user.id).run();
-      return json({ ok: true });
-    }
-  }
-
-  // Client Plans
-  const clientPlansMatch = path.match(/^\/api\/clients\/([^/]+)\/plans$/);
-  if (clientPlansMatch && method === 'GET') {
-    const clientId = decodeURIComponent(clientPlansMatch[1]);
-    if (!(await verifyClientOwnership(db, clientId, user.id))) {
-      return json({ message: 'Cliente no encontrado.' }, 404);
-    }
-
-    const res = await db
-      .prepare(
-        `SELECT id, client_id AS client, client_id, name, name AS plan_name, start_date, end_date, notes, created_at AS created
-         FROM workout_plans
-         WHERE client_id = ?
-         ORDER BY created_at DESC`
-      )
+  if (!sub && method === 'PATCH') {
+    const body = await request.json<Partial<ClientRow>>();
+    const existing = await db
+      .prepare('SELECT id, name, email, phone, goal, current_weight, height, notes, created_at AS created, updated_at AS updated FROM clients WHERE id = ?')
       .bind(clientId)
-      .all();
+      .first<ClientRow>();
+    if (!existing) return json({ message: 'Cliente no encontrado.' }, 404);
 
-    return json({ plans: res.results || [] });
+    const updated: ClientRow = {
+      id: clientId,
+      name: body.name !== undefined ? str(body.name) : existing.name,
+      email: body.email !== undefined ? str(body.email) : existing.email,
+      phone: body.phone !== undefined ? str(body.phone) : existing.phone,
+      goal: body.goal !== undefined ? str(body.goal) : existing.goal,
+      current_weight: body.current_weight !== undefined ? Number(body.current_weight) || 0 : existing.current_weight,
+      height: body.height !== undefined ? Number(body.height) || 0 : existing.height,
+      notes: body.notes !== undefined ? String(body.notes) : existing.notes,
+      created: existing.created,
+      updated: new Date().toISOString()
+    };
+    await db
+      .prepare(
+        `UPDATE clients SET name = ?, email = ?, phone = ?, goal = ?, current_weight = ?, height = ?, notes = ?, updated_at = ?
+         WHERE id = ? AND trainer_id = ?`
+      )
+      .bind(updated.name, updated.email, updated.phone, updated.goal, updated.current_weight, updated.height, updated.notes, updated.updated, clientId, user.id)
+      .run();
+    return json({ client: updated });
   }
 
-  // Client Routines (single day or batch week)
-  const clientRoutinesMatch = path.match(/^\/api\/clients\/([^/]+)\/routines$/);
-  if (clientRoutinesMatch && method === 'GET') {
-    const clientId = decodeURIComponent(clientRoutinesMatch[1]);
-    if (!(await verifyClientOwnership(db, clientId, user.id))) {
-      return json({ message: 'Cliente no encontrado.' }, 404);
-    }
+  if (!sub && method === 'DELETE') {
+    await db.prepare('DELETE FROM clients WHERE id = ? AND trainer_id = ?').bind(clientId, user.id).run();
+    return json({ ok: true });
+  }
 
+  if (sub === 'plans' && method === 'GET') {
+    const res = await db
+      .prepare('SELECT id, client_id, name, start_date, end_date, notes, created_at AS created FROM workout_plans WHERE client_id = ? ORDER BY created_at DESC')
+      .bind(clientId)
+      .all<PlanRow>();
+    return json({ plans: res.results ?? [] });
+  }
+
+  if (sub === 'routines' && method === 'GET') {
     const singleDate = url.searchParams.get('date');
-    const datesCsv = url.searchParams.get('dates');
-
     if (singleDate) {
-      const map = await loadRoutinePayloadForDates(db, clientId, [singleDate]);
+      const map = await loadWorkoutsForDates(db, clientId, [singleDate]);
       return json({ data: map[singleDate] ?? null });
     }
-
-    if (datesCsv) {
-      const dates = datesCsv
-        .split(',')
-        .map((d: string) => d.trim())
-        .filter(Boolean)
-        .slice(0, 14);
-      const map = await loadRoutinePayloadForDates(db, clientId, dates);
-      return json({ week: map });
-    }
-
-    return json({ message: 'Parámetro date o dates requerido.' }, 400);
+    const dates = (url.searchParams.get('dates') ?? '').split(',').map((d) => d.trim()).filter(Boolean).slice(0, 14);
+    if (dates.length === 0) return json({ message: 'Parámetro date o dates requerido.' }, 400);
+    return json({ week: await loadWorkoutsForDates(db, clientId, dates) });
   }
 
-  // Replicate plan
-  if (path === '/api/plans/replicate' && method === 'POST') {
-    const body = await request.json<{
-      clientId: string;
-      planName: string;
-      startDateStr: string;
-      endDateStr: string;
-      selectedDaysOfWeek: number[];
-      dayRoutinesConfig: Record<number, any>;
-    }>();
+  return null;
+}
 
-    if (!(await verifyClientOwnership(db, body.clientId, user.id))) {
-      return json({ message: 'Cliente no encontrado.' }, 404);
-    }
+async function handleWorkoutRoutes(request: Request, db: D1Database, user: AuthUser, url: URL): Promise<Response | null> {
+  const path = url.pathname;
+  const method = request.method.toUpperCase();
+
+  if (path === '/api/plans/replicate' && method === 'POST') {
+    const body = await request.json<ReplicatePlanBody>();
+    if (!(await ownsClient(db, body.clientId, user.id))) return json({ message: 'Cliente no encontrado.' }, 404);
 
     const planId = crypto.randomUUID();
     const now = new Date().toISOString();
-    const dates = generateReplicatedDates(body.startDateStr, body.endDateStr, body.selectedDaysOfWeek || []);
-
-    const statements: D1PreparedStatement[] = [
+    const dates = generateDates(body.startDateStr, body.endDateStr, body.selectedDaysOfWeek ?? []);
+    const stmts: D1PreparedStatement[] = [
       db
-        .prepare(
-          `INSERT INTO workout_plans (id, client_id, name, start_date, end_date, notes, created_at)
-           VALUES (?, ?, ?, ?, ?, '', ?)`
-        )
+        .prepare("INSERT INTO workout_plans (id, client_id, name, start_date, end_date, notes, created_at) VALUES (?, ?, ?, ?, ?, '', ?)")
         .bind(planId, body.clientId, body.planName.trim(), body.startDateStr, body.endDateStr, now)
     ];
 
     for (const item of dates) {
       const config = body.dayRoutinesConfig?.[item.dayOfWeek];
       if (!config) continue;
-
       const routineId = crypto.randomUUID();
-      statements.push(
+      stmts.push(
         db
-          .prepare(
-            `INSERT INTO plan_routines (id, plan_id, client_id, date, day_of_week, routine_name, muscle_groups, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-          )
-          .bind(
-            routineId,
-            planId,
-            body.clientId,
-            item.dateStr,
-            item.dayOfWeek,
-            config.routineName || 'Rutina del Día',
-            JSON.stringify(config.muscleGroups || []),
-            now
-          )
+          .prepare('INSERT INTO plan_routines (id, plan_id, client_id, date, day_of_week, routine_name, muscle_groups, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+          .bind(routineId, planId, body.clientId, item.dateStr, item.dayOfWeek, config.routineName || 'Rutina del Día', JSON.stringify(config.muscleGroups ?? []), now)
       );
-
-      const exercises = Array.isArray(config.exercises) ? config.exercises : [];
-      exercises.forEach((ex: any, idx: number) => {
-        statements.push(
+      for (const [idx, ex] of (config.exercises ?? []).entries()) {
+        stmts.push(
           db
             .prepare(
-              `INSERT INTO routine_exercises (
-                 id, routine_id, exercise_id, custom_name, sort_order, group_tag, technique,
-                 notes, target_sets, target_reps, target_rir, target_rest_sec, target_weight, weight_unit
-               ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+              `INSERT INTO routine_exercises
+                 (id, routine_id, exercise_id, custom_name, sort_order, group_tag, technique, notes, target_sets, target_reps, target_rir, target_rest_sec, target_weight, weight_unit)
+               VALUES (?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
             )
             .bind(
               crypto.randomUUID(),
               routineId,
               ex.exercise_id,
-              '',
               idx + 1,
-              ex.group_tag || '',
-              ex.technique || 'straight',
-              ex.notes || '',
-              parseInt(String(ex.target_sets || 3), 10),
-              String(ex.target_reps || '10-12'),
+              ex.group_tag ?? '',
+              ex.technique ?? 'straight',
+              ex.notes ?? '',
+              parseInt(String(ex.target_sets ?? 3), 10) || 3,
+              String(ex.target_reps ?? '10-12'),
               parseRir(ex.target_rir, 2),
-              parseInt(String(ex.target_rest_sec || 90), 10),
-              parseFloat(String(ex.target_weight || 0)) || 0,
-              ex.weight_unit || 'kg'
+              parseInt(String(ex.target_rest_sec ?? 90), 10) || 90,
+              parseFloat(String(ex.target_weight ?? 0)) || 0,
+              toUnit(ex.weight_unit)
             )
         );
-      });
+      }
     }
 
-    // D1 batch limit is generous, chunk by 80 statements to stay well within limits
-    for (let i = 0; i < statements.length; i += 80) {
-      await db.batch(statements.slice(i, i + 80));
-    }
-
+    const chunks: D1PreparedStatement[][] = [];
+    for (let i = 0; i < stmts.length; i += 80) chunks.push(stmts.slice(i, i + 80));
+    await Promise.all(chunks.map((chunk) => db.batch(chunk)));
     return json(
       {
-        plan: {
-          id: planId,
-          client: body.clientId,
-          client_id: body.clientId,
-          name: body.planName.trim(),
-          plan_name: body.planName.trim(),
-          start_date: body.startDateStr,
-          end_date: body.endDateStr,
-          notes: '',
-          created: now
-        },
+        plan: { id: planId, client_id: body.clientId, name: body.planName.trim(), start_date: body.startDateStr, end_date: body.endDateStr, notes: '', created: now },
         replicatedDays: dates.length
       },
       201
     );
   }
 
-  // Update / Delete Plan
   const planMatch = path.match(/^\/api\/plans\/([^/]+)$/);
   if (planMatch) {
-    const planId = decodeURIComponent(planMatch[1]);
+    const planId = decodeURIComponent(planMatch[1] ?? '');
     const planRow = await db
-      .prepare(
-        `SELECT wp.id, wp.notes FROM workout_plans wp
-         JOIN clients c ON c.id = wp.client_id
-         WHERE wp.id = ? AND c.trainer_id = ?`
-      )
+      .prepare('SELECT wp.id, wp.notes FROM workout_plans wp JOIN clients c ON c.id = wp.client_id WHERE wp.id = ? AND c.trainer_id = ?')
       .bind(planId, user.id)
       .first<{ id: string; notes: string }>();
-
     if (!planRow) return json({ message: 'Plan no encontrado.' }, 404);
 
     if (method === 'PATCH') {
       const body = await request.json<{ shouldArchive?: boolean; notes?: string }>();
-      let nextNotes = body.notes !== undefined ? body.notes : planRow.notes || '';
-      if (body.shouldArchive === true && !nextNotes.includes('[ARCHIVADO]')) {
-        nextNotes = `[ARCHIVADO] ${nextNotes}`.trim();
-      } else if (body.shouldArchive === false) {
-        nextNotes = nextNotes.replace('[ARCHIVADO]', '').trim();
-      }
-
-      await db.prepare('UPDATE workout_plans SET notes = ? WHERE id = ?').bind(nextNotes, planId).run();
-      return json({ ok: true, notes: nextNotes });
+      let notes = body.notes ?? planRow.notes ?? '';
+      if (body.shouldArchive === true && !notes.includes('[ARCHIVADO]')) notes = `[ARCHIVADO] ${notes}`.trim();
+      if (body.shouldArchive === false) notes = notes.replace('[ARCHIVADO]', '').trim();
+      await db.prepare('UPDATE workout_plans SET notes = ? WHERE id = ?').bind(notes, planId).run();
+      return json({ ok: true, notes });
     }
-
     if (method === 'DELETE') {
       await db.prepare('DELETE FROM workout_plans WHERE id = ?').bind(planId).run();
       return json({ ok: true });
     }
   }
 
-  // Create ad-hoc day routine
   if (path === '/api/routines/adhoc' && method === 'POST') {
     const body = await request.json<{ clientId: string; dateStr: string; routineName?: string }>();
-    if (!(await verifyClientOwnership(db, body.clientId, user.id))) {
-      return json({ message: 'Cliente no encontrado.' }, 404);
-    }
+    if (!(await ownsClient(db, body.clientId, user.id))) return json({ message: 'Cliente no encontrado.' }, 404);
 
     const existing = await db
-      .prepare('SELECT * FROM plan_routines WHERE client_id = ? AND date = ? ORDER BY created_at DESC LIMIT 1')
+      .prepare('SELECT id, plan_id, client_id, date, day_of_week, routine_name, muscle_groups FROM plan_routines WHERE client_id = ? AND date = ? ORDER BY created_at DESC LIMIT 1')
       .bind(body.clientId, body.dateStr)
-      .first<any>();
-
-    if (existing) {
-      return json({
-        routine: {
-          id: existing.id,
-          plan: existing.plan_id,
-          client: existing.client_id,
-          client_id: existing.client_id,
-          date: existing.date,
-          date_iso: existing.date,
-          day_of_week: existing.day_of_week,
-          routine_name: existing.routine_name,
-          muscle_groups: parseJsonArray(existing.muscle_groups)
-        }
-      });
-    }
+      .first<RoutineRow>();
+    if (existing) return json({ routine: formatRoutine(existing) });
 
     const id = crypto.randomUUID();
     const dayOfWeek = new Date(`${body.dateStr}T00:00:00Z`).getUTCDay();
-    const routineName = (body.routineName || 'Sesión Libre').trim();
-
+    const routineName = str(body.routineName, 'Sesión Libre');
     await db
-      .prepare(
-        `INSERT INTO plan_routines (id, plan_id, client_id, date, day_of_week, routine_name, muscle_groups)
-         VALUES (?, NULL, ?, ?, ?, ?, '[]')`
-      )
+      .prepare("INSERT INTO plan_routines (id, plan_id, client_id, date, day_of_week, routine_name, muscle_groups) VALUES (?, NULL, ?, ?, ?, ?, '[]')")
       .bind(id, body.clientId, body.dateStr, dayOfWeek, routineName)
       .run();
-
-    return json(
-      {
-        routine: {
-          id,
-          client: body.clientId,
-          client_id: body.clientId,
-          date: body.dateStr,
-          date_iso: body.dateStr,
-          day_of_week: dayOfWeek,
-          routine_name: routineName,
-          muscle_groups: []
-        }
-      },
-      201
-    );
+    return json({ routine: { id, plan_id: null, client_id: body.clientId, date: body.dateStr, day_of_week: dayOfWeek, routine_name: routineName, muscle_groups: [] } }, 201);
   }
 
-  // Add exercise to routine
-  const addExMatch = path.match(/^\/api\/routines\/([^/]+)\/exercises$/);
-  if (addExMatch && method === 'POST') {
-    const routineId = decodeURIComponent(addExMatch[1]);
-    const owned = await db
-      .prepare(
-        `SELECT pr.id FROM plan_routines pr
-         JOIN clients c ON c.id = pr.client_id
-         WHERE pr.id = ? AND c.trainer_id = ?`
-      )
-      .bind(routineId, user.id)
-      .first();
+  const routineActionMatch = path.match(/^\/api\/routines\/([^/]+)\/(exercises|reorder)$/);
+  if (routineActionMatch) {
+    const routineId = decodeURIComponent(routineActionMatch[1] ?? '');
+    const action = routineActionMatch[2];
+    if (!(await ownsRoutine(db, routineId, user.id))) return json({ message: 'Rutina no encontrada.' }, 404);
 
-    if (!owned) return json({ message: 'Rutina no encontrada.' }, 404);
-
-    const body = await request.json<any>();
-    const maxRow = await db
-      .prepare('SELECT COALESCE(MAX(sort_order), 0) AS max_order FROM routine_exercises WHERE routine_id = ?')
-      .bind(routineId)
-      .first<{ max_order: number }>();
-
-    const nextOrder = (maxRow?.max_order || 0) + 1;
-    const id = crypto.randomUUID();
-
-    const customName = (body.custom_name || '').trim();
-    const groupTag = body.group_tag || '';
-    const technique = body.technique || 'straight';
-    const notes = body.notes || '';
-    const targetSets = Number(body.target_sets ?? 3);
-    const targetReps = String(body.target_reps || '10-12');
-    const targetRir = parseRir(body.target_rir, 2);
-    const targetRestSec = Number(body.target_rest_sec ?? 90);
-    const targetWeight = Number(body.target_weight ?? 0);
-    const weightUnit = body.weight_unit || 'kg';
-
-    await db
-      .prepare(
-        `INSERT INTO routine_exercises (
-           id, routine_id, exercise_id, custom_name, sort_order, group_tag, technique,
-           notes, target_sets, target_reps, target_rir, target_rest_sec, target_weight, weight_unit
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      )
-      .bind(
+    if (action === 'exercises' && method === 'POST') {
+      const body = await request.json<RoutineExerciseBody>();
+      const maxRow = await db.prepare('SELECT COALESCE(MAX(sort_order), 0) AS max_order FROM routine_exercises WHERE routine_id = ?').bind(routineId).first<{ max_order: number }>();
+      const id = crypto.randomUUID();
+      const sort_order = (maxRow?.max_order ?? 0) + 1;
+      const record = {
         id,
-        routineId,
-        body.exerciseId,
-        customName,
-        nextOrder,
-        groupTag,
-        technique,
-        notes,
-        targetSets,
-        targetReps,
-        targetRir,
-        targetRestSec,
-        targetWeight,
-        weightUnit
-      )
-      .run();
-
-    const exMeta = await db
-      .prepare('SELECT id, name, primary_muscle, muscle_groups, modality, equipment, description FROM exercises WHERE id = ?')
-      .bind(body.exerciseId)
-      .first<any>();
-
-    return json(
-      {
-        exercise: {
-          id,
-          routine: routineId,
-          routine_id: routineId,
-          exercise: body.exerciseId,
-          exercise_id: body.exerciseId,
-          custom_name: customName || undefined,
-          sort_order: nextOrder,
-          group_tag: groupTag,
-          technique,
-          notes,
-          target_sets: targetSets,
-          target_reps: targetReps,
-          target_rir: targetRir,
-          target_rest_sec: targetRestSec,
-          target_weight: targetWeight,
-          weight_unit: weightUnit,
-          expandedExercise: exMeta
-            ? {
-                id: exMeta.id,
-                name: exMeta.name,
-                primary_muscle: exMeta.primary_muscle,
-                muscle_groups: parseJsonArray(exMeta.muscle_groups),
-                modality: exMeta.modality,
-                equipment: exMeta.equipment,
-                description: exMeta.description
-              }
-            : undefined,
-          setResults: {}
-        }
-      },
-      201
-    );
-  }
-
-  // Reorder exercises in routine
-  const reorderMatch = path.match(/^\/api\/routines\/([^/]+)\/reorder$/);
-  if (reorderMatch && method === 'PUT') {
-    const routineId = decodeURIComponent(reorderMatch[1]);
-    const owned = await db
-      .prepare(
-        `SELECT pr.id FROM plan_routines pr
-         JOIN clients c ON c.id = pr.client_id
-         WHERE pr.id = ? AND c.trainer_id = ?`
-      )
-      .bind(routineId, user.id)
-      .first();
-
-    if (!owned) return json({ message: 'Rutina no encontrada.' }, 404);
-
-    const body = await request.json<{ exerciseIds: string[] }>();
-    const ids = Array.isArray(body.exerciseIds) ? body.exerciseIds : [];
-
-    if (ids.length > 0) {
-      await db.batch(
-        ids.map((id: string, idx: number) =>
-          db
-            .prepare('UPDATE routine_exercises SET sort_order = ? WHERE id = ? AND routine_id = ?')
-            .bind(idx + 1, id, routineId)
+        routine_id: routineId,
+        exercise_id: str(body.exerciseId),
+        custom_name: str(body.custom_name),
+        sort_order,
+        group_tag: str(body.group_tag),
+        technique: str(body.technique, 'straight'),
+        notes: str(body.notes),
+        target_sets: Number(body.target_sets ?? 3) || 3,
+        target_reps: str(body.target_reps, '10-12'),
+        target_rir: parseRir(body.target_rir, 2),
+        target_rest_sec: Number(body.target_rest_sec ?? 90) || 90,
+        target_weight: Number(body.target_weight ?? 0) || 0,
+        weight_unit: toUnit(body.weight_unit)
+      };
+      await db
+        .prepare(
+          `INSERT INTO routine_exercises
+             (id, routine_id, exercise_id, custom_name, sort_order, group_tag, technique, notes, target_sets, target_reps, target_rir, target_rest_sec, target_weight, weight_unit)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
         )
-      );
+        .bind(record.id, record.routine_id, record.exercise_id, record.custom_name, record.sort_order, record.group_tag, record.technique, record.notes, record.target_sets, record.target_reps, record.target_rir, record.target_rest_sec, record.target_weight, record.weight_unit)
+        .run();
+
+      const exMeta = await db
+        .prepare('SELECT id, name, primary_muscle, muscle_groups, modality, equipment, description FROM exercises WHERE id = ?')
+        .bind(record.exercise_id)
+        .first<ExerciseRow>();
+
+      return json({ exercise: { ...record, custom_name: record.custom_name || undefined, expandedExercise: exMeta ? formatExercise(exMeta) : undefined, setResults: {} } }, 201);
     }
 
-    return json({ ok: true });
+    if (action === 'reorder' && method === 'PUT') {
+      const body = await request.json<{ exerciseIds?: string[] }>();
+      const ids = Array.isArray(body.exerciseIds) ? body.exerciseIds : [];
+      if (ids.length > 0) {
+        await db.batch(
+          ids.map((id, idx) => db.prepare('UPDATE routine_exercises SET sort_order = ? WHERE id = ? AND routine_id = ?').bind(idx + 1, id, routineId))
+        );
+      }
+      return json({ ok: true });
+    }
   }
 
-  // Update / Delete routine exercise
   const reMatch = path.match(/^\/api\/routine-exercises\/([^/]+)$/);
   if (reMatch) {
-    const reId = decodeURIComponent(reMatch[1]);
-    const owned = await db
-      .prepare(
-        `SELECT re.* FROM routine_exercises re
-         JOIN plan_routines pr ON pr.id = re.routine_id
-         JOIN clients c ON c.id = pr.client_id
-         WHERE re.id = ? AND c.trainer_id = ?`
-      )
-      .bind(reId, user.id)
-      .first<any>();
-
+    const reId = decodeURIComponent(reMatch[1] ?? '');
+    const owned = await findOwnedRoutineEx(db, reId, user.id);
     if (!owned) return json({ message: 'Ejercicio de rutina no encontrado.' }, 404);
 
     if (method === 'PATCH') {
-      const body = await request.json<any>();
+      const body = await request.json<RoutineExerciseBody>();
       await db
         .prepare(
           `UPDATE routine_exercises
-           SET custom_name = ?, target_sets = ?, target_reps = ?, target_rir = ?,
-               target_weight = ?, weight_unit = ?, target_rest_sec = ?, notes = ?
+           SET custom_name = ?, target_sets = ?, target_reps = ?, target_rir = ?, target_weight = ?, weight_unit = ?, target_rest_sec = ?, notes = ?
            WHERE id = ?`
         )
         .bind(
-          body.custom_name !== undefined ? String(body.custom_name).trim() : owned.custom_name,
+          body.custom_name !== undefined ? str(body.custom_name) : owned.custom_name,
           body.target_sets != null ? Number(body.target_sets) : owned.target_sets,
           body.target_reps != null ? String(body.target_reps) : owned.target_reps,
           body.target_rir != null ? parseRir(body.target_rir, owned.target_rir) : owned.target_rir,
           body.target_weight != null ? Number(body.target_weight) : owned.target_weight,
-          body.weight_unit != null ? String(body.weight_unit) : owned.weight_unit,
+          body.weight_unit != null ? toUnit(body.weight_unit) : owned.weight_unit,
           body.target_rest_sec != null ? Number(body.target_rest_sec) : owned.target_rest_sec,
           body.notes != null ? String(body.notes) : owned.notes,
           reId
         )
         .run();
-
       return json({ ok: true });
     }
-
     if (method === 'DELETE') {
       await db.prepare('DELETE FROM routine_exercises WHERE id = ?').bind(reId).run();
       return json({ ok: true });
     }
   }
 
-  // Upsert daily set result
   if (path === '/api/sets' && method === 'PUT') {
-    const body = await request.json<any>();
-    const reId = String(body.routine_exercise_id || '');
-    const owned = await db
-      .prepare(
-        `SELECT re.id FROM routine_exercises re
-         JOIN plan_routines pr ON pr.id = re.routine_id
-         JOIN clients c ON c.id = pr.client_id
-         WHERE re.id = ? AND c.trainer_id = ?`
-      )
-      .bind(reId, user.id)
-      .first();
+    const body = await request.json<SetUpsertBody>();
+    const reId = str(body.routine_exercise_id);
+    if (!(await findOwnedRoutineEx(db, reId, user.id))) return json({ message: 'Ejercicio no encontrado.' }, 404);
 
-    if (!owned) return json({ message: 'Ejercicio no encontrado.' }, 404);
-
-    const setNumber = parseInt(String(body.set_number), 10);
-    const date = String(body.date || '');
-    const reps = body.completed_reps !== '' && body.completed_reps != null ? parseInt(String(body.completed_reps), 10) || 0 : 0;
-    const weight = body.weight_used !== '' && body.weight_used != null ? parseFloat(String(body.weight_used)) || 0 : 0;
-    const unit = body.weight_unit === 'lb' ? 'lb' : 'kg';
-    const rir = parseRir(body.actual_rir, 2);
-    const setType = String(body.set_type || 'normal');
-    const dropDetails = JSON.stringify(Array.isArray(body.drop_details) ? body.drop_details : []);
-    const completed = body.completed === true ? 1 : 0;
-    const now = new Date().toISOString();
-    const id = crypto.randomUUID();
-
+    const setRecord = {
+      id: crypto.randomUUID(),
+      routine_exercise_id: reId,
+      date: str(body.date),
+      set_number: parseInt(String(body.set_number), 10) || 1,
+      set_type: str(body.set_type, 'normal'),
+      completed_reps: body.completed_reps !== '' && body.completed_reps != null ? parseInt(String(body.completed_reps), 10) || 0 : 0,
+      weight_used: body.weight_used !== '' && body.weight_used != null ? parseFloat(String(body.weight_used)) || 0 : 0,
+      weight_unit: toUnit(body.weight_unit),
+      actual_rir: parseRir(body.actual_rir, 2),
+      drop_details: Array.isArray(body.drop_details) ? body.drop_details : [],
+      completed: body.completed === true
+    };
     await db
       .prepare(
-        `INSERT INTO daily_set_results (
-           id, routine_exercise_id, date, set_number, set_type, completed_reps,
-           weight_used, weight_unit, actual_rir, drop_details, completed, updated_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO daily_set_results
+           (id, routine_exercise_id, date, set_number, set_type, completed_reps, weight_used, weight_unit, actual_rir, drop_details, completed, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(routine_exercise_id, date, set_number) DO UPDATE SET
-           set_type = excluded.set_type,
-           completed_reps = excluded.completed_reps,
-           weight_used = excluded.weight_used,
-           weight_unit = excluded.weight_unit,
-           actual_rir = excluded.actual_rir,
-           drop_details = excluded.drop_details,
-           completed = excluded.completed,
-           updated_at = excluded.updated_at`
+           set_type = excluded.set_type, completed_reps = excluded.completed_reps,
+           weight_used = excluded.weight_used, weight_unit = excluded.weight_unit,
+           actual_rir = excluded.actual_rir, drop_details = excluded.drop_details,
+           completed = excluded.completed, updated_at = excluded.updated_at`
       )
-      .bind(id, reId, date, setNumber, setType, reps, weight, unit, rir, dropDetails, completed, now)
+      .bind(
+        setRecord.id, setRecord.routine_exercise_id, setRecord.date, setRecord.set_number, setRecord.set_type,
+        setRecord.completed_reps, setRecord.weight_used, setRecord.weight_unit, setRecord.actual_rir,
+        JSON.stringify(setRecord.drop_details), setRecord.completed ? 1 : 0, new Date().toISOString()
+      )
       .run();
-
-    return json({
-      set: {
-        routine_exercise: reId,
-        routine_exercise_id: reId,
-        date,
-        set_number: setNumber,
-        set_type: setType,
-        completed_reps: reps,
-        reps,
-        weight_used: weight,
-        weight,
-        unit,
-        weight_unit: unit,
-        actual_rir: rir,
-        rir,
-        drop_details: Array.isArray(body.drop_details) ? body.drop_details : [],
-        completed: completed === 1
-      }
-    });
+    return json({ set: setRecord });
   }
 
-  return json({ message: 'Ruta API no encontrada.' }, 404);
+  return null;
+}
+
+async function handleApi(request: Request, env: WorkerEnv): Promise<Response> {
+  const url = new URL(request.url);
+  const publicRes = await handlePublicRoutes(request, env.DB, url);
+  if (publicRes) return publicRes;
+
+  const user = await getAuthenticatedUser(request, env.DB);
+  if (!user) return json({ message: 'Tu sesión expiró. Inicia sesión nuevamente.' }, 401);
+  if (url.pathname === '/api/auth/me' && request.method.toUpperCase() === 'GET') return json({ user });
+
+  return (
+    (await handleClientRoutes(request, env.DB, user, url)) ??
+    (await handleWorkoutRoutes(request, env.DB, user, url)) ??
+    json({ message: 'Ruta API no encontrada.' }, 404)
+  );
 }
 
 export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     try {
       const url = new URL(request.url);
-      if (url.pathname.startsWith('/api/')) {
-        return await handleApi(request, env);
-      }
+      if (url.pathname.startsWith('/api/')) return await handleApi(request, env);
       return new Response('Not Found', { status: 404 });
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      console.error(
-        JSON.stringify({
-          message: 'worker unhandled error',
-          error: message,
-          method: request.method,
-          path: new URL(request.url).pathname
-        })
-      );
+      console.error(JSON.stringify({ message: 'worker unhandled error', error: error instanceof Error ? error.message : String(error), method: request.method, path: new URL(request.url).pathname }));
       return json({ message: 'Ocurrió un problema temporal. Intenta de nuevo.' }, 500);
     }
   }

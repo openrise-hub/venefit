@@ -1,5 +1,3 @@
-import React from 'react';
-
 interface VenefitLogoProps {
   className?: string;
   withBackground?: boolean;

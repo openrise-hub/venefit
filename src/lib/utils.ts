@@ -13,11 +13,10 @@ export function getUpcomingDateISO(daysAhead: number = 28): string {
 
 export function formatDisplayDate(dateStr: string): string {
   if (!dateStr) return '';
-  const parts = dateStr.split('-');
-  if (parts.length !== 3) return dateStr;
-  const date = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-  const options: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' };
-  return date.toLocaleDateString('es-ES', options);
+  const [yearStr, monthStr, dayStr] = dateStr.split('-');
+  if (!yearStr || !monthStr || !dayStr) return dateStr;
+  const date = new Date(parseInt(yearStr, 10), parseInt(monthStr, 10) - 1, parseInt(dayStr, 10));
+  return date.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
 export function getWeekDays(centerDateStr: string): Array<{ dateStr: string; dayName: string; dayNum: number; isToday: boolean }> {
@@ -70,22 +69,20 @@ export function generateReplicatedDates(
   endDateStr: string,
   selectedDaysOfWeek: number[]
 ): Array<{ dateStr: string; dayOfWeek: number }> {
-  const start = new Date(startDateStr + 'T00:00:00');
-  const end = new Date(endDateStr + 'T00:00:00');
-  const result = [];
+  const start = new Date(`${startDateStr}T00:00:00`);
+  const end = new Date(`${endDateStr}T00:00:00`);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return [];
 
-  const current = new Date(start);
-  while (current <= end) {
+  const result: Array<{ dateStr: string; dayOfWeek: number }> = [];
+  const totalDays = Math.min(400, Math.floor((end.getTime() - start.getTime()) / 86_400_000) + 1);
+  for (let offset = 0; offset < totalDays; offset++) {
+    const current = new Date(start);
+    current.setDate(start.getDate() + offset);
     const dayOfWeek = current.getDay();
     if (selectedDaysOfWeek.includes(dayOfWeek)) {
-      result.push({
-        dateStr: formatDateISO(current),
-        dayOfWeek
-      });
+      result.push({ dateStr: formatDateISO(current), dayOfWeek });
     }
-    current.setDate(current.getDate() + 1);
   }
-
   return result;
 }
 

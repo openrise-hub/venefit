@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import {
   Calendar,
   Users,
@@ -11,7 +11,7 @@ import {
   X
 } from 'lucide-react';
 import VenefitLogo from './VenefitLogo';
-import { getCurrentTrainer, logoutTrainer } from '../lib/pocketbase';
+import { getCurrentTrainer, logoutTrainer } from '../lib/auth';
 import { getThemePreference, setThemePreference, ThemePreference } from '../lib/theme';
 import { Client } from '../types';
 
@@ -25,6 +25,12 @@ interface DesktopSidebarProps {
   onOpenPlanBuilder: () => void;
 }
 
+function handleLogout() {
+  if (window.confirm('¿Seguro que deseas cerrar la sesión del entrenador?')) {
+    logoutTrainer();
+  }
+}
+
 export default function DesktopSidebar({
   clients,
   selectedClient,
@@ -35,24 +41,14 @@ export default function DesktopSidebar({
   onOpenPlanBuilder
 }: DesktopSidebarProps) {
   const currentTrainer = getCurrentTrainer();
-  const [themePref, setThemePref] = useState<ThemePreference>('system');
+  const [themePref, setThemePref] = useState<ThemePreference>(() => getThemePreference());
   const [clientFilter, setClientFilter] = useState('');
-
-  useEffect(() => {
-    setThemePref(getThemePreference());
-  }, []);
 
   const cycleTheme = () => {
     const next: ThemePreference =
       themePref === 'system' ? 'dark' : themePref === 'dark' ? 'light' : 'system';
     setThemePref(next);
     setThemePreference(next);
-  };
-
-  const handleLogout = () => {
-    if (window.confirm('¿Seguro que deseas cerrar la sesión del entrenador?')) {
-      logoutTrainer();
-    }
   };
 
   const filteredClients = useMemo(() => {

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   ModalBackdrop,
   ModalContainer,
@@ -46,9 +46,7 @@ export default function EditExerciseTargetModal({
   exItem,
   onSave
 }: EditExerciseTargetModalProps) {
-  const catalogName =
-    exItem.expandedExercise?.name ||
-    (typeof exItem.exercise === 'object' ? (exItem.exercise as any).name : 'Ejercicio');
+  const catalogName = exItem.expandedExercise?.name || 'Ejercicio';
   const defaultName = exItem.custom_name || catalogName;
   const [exerciseName, setExerciseName] = useState(defaultName);
   const [targetSets, setTargetSets] = useState(exItem.target_sets || 3);
@@ -60,19 +58,6 @@ export default function EditExerciseTargetModal({
   const [notes, setNotes] = useState(exItem.notes || '');
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (isOpen) {
-      setExerciseName(exItem.custom_name || catalogName);
-      setTargetSets(exItem.target_sets || 3);
-      setTargetReps(exItem.target_reps || '10-12');
-      setTargetWeight(exItem.target_weight || 0);
-      setWeightUnit(exItem.weight_unit || 'kg');
-      setTargetRir(exItem.target_rir ?? 2);
-      setTargetRestSec(exItem.target_rest_sec || 90);
-      setNotes(exItem.notes || '');
-    }
-  }, [isOpen, exItem, catalogName]);
-
   const rirOptions = useMemo(() => {
     const valStr = String(targetRir);
     if (RIR_OPTIONS.some((o) => o.value === valStr)) return RIR_OPTIONS;
@@ -82,7 +67,7 @@ export default function EditExerciseTargetModal({
   const restTimeOptions = useMemo(() => {
     const valStr = String(targetRestSec);
     if (REST_TIME_OPTIONS.some((o) => o.value === valStr)) return REST_TIME_OPTIONS;
-    return [...REST_TIME_OPTIONS, { value: valStr, label: `${valStr} segundos` }].sort(
+    return [...REST_TIME_OPTIONS, { value: valStr, label: `${valStr} segundos` }].toSorted(
       (a, b) => Number(a.value) - Number(b.value)
     );
   }, [targetRestSec]);

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { AlertTriangle, CheckCircle2, XCircle, X } from 'lucide-react';
 import { useToast } from '../lib/toastStore';
 
@@ -6,12 +6,11 @@ export default function ToastContainer() {
   const { toast, clearToast } = useToast();
 
   useEffect(() => {
-    if (toast) {
-      const timer = setTimeout(() => {
-        clearToast();
-      }, 4000);
-      return () => clearTimeout(timer);
-    }
+    if (!toast) return undefined;
+    const timer = setTimeout(() => {
+      clearToast();
+    }, 4000);
+    return () => clearTimeout(timer);
   }, [toast, clearToast]);
 
   if (!toast) return null;

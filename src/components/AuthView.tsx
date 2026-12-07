@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Button } from '@heroui/react';
 import { LogIn, UserPlus, Eye, EyeOff, RefreshCw, ArrowRight } from 'lucide-react';
 import VenefitLogo from './VenefitLogo';
-import { loginTrainer, registerTrainer, enableDevSession } from '../lib/pocketbase';
+import { loginTrainer, registerTrainer, enablePreviewSession } from '../lib/auth';
 import { showToast } from '../lib/toastStore';
 
 interface AuthViewProps {
@@ -45,14 +45,14 @@ export default function AuthView({ onLoginSuccess }: AuthViewProps) {
       }
 
       onLoginSuccess();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('[AuthView] Auth error:', err);
       const errorMessage =
-        err?.data?.message ||
-        err?.message ||
-        (isRegister
+        err instanceof Error && err.message
+          ? err.message
+          : isRegister
           ? 'No se pudo crear la cuenta. Revisa tu correo e intenta de nuevo.'
-          : 'Correo o contraseña incorrectos. Intenta de nuevo.');
+          : 'Correo o contraseña incorrectos. Intenta de nuevo.';
       showToast(errorMessage, 'error');
     } finally {
       setLoading(false);
@@ -60,7 +60,7 @@ export default function AuthView({ onLoginSuccess }: AuthViewProps) {
   };
 
   const handleStartPreview = () => {
-    enableDevSession('populated');
+    enablePreviewSession('populated');
     showToast('Vista previa activa con clientes de ejemplo', 'info');
     onLoginSuccess();
   };

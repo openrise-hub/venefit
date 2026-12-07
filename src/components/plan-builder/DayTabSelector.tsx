@@ -1,4 +1,4 @@
-import React, { memo, useMemo } from 'react';
+import { memo, useMemo } from 'react';
 
 export const DAYS_OF_WEEK = [
   { id: 1, name: 'Lunes', short: 'Lun' },
@@ -25,9 +25,10 @@ function DayTabSelector({
   onSelectActiveTab,
   hideActiveTabs = false
 }: DayTabSelectorProps) {
-  const sortedDays = useMemo(() => {
-    return [...selectedDaysOfWeek].sort((a, b) => (a === 0 ? 7 : a) - (b === 0 ? 7 : b));
-  }, [selectedDaysOfWeek]);
+  const sortedDays = useMemo(
+    () => selectedDaysOfWeek.toSorted((a, b) => (a === 0 ? 7 : a) - (b === 0 ? 7 : b)),
+    [selectedDaysOfWeek]
+  );
 
   return (
     <div className="space-y-3">

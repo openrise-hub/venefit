@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   ModalBackdrop,
   ModalContainer,
@@ -14,14 +14,13 @@ import {
   CardContent
 } from '@heroui/react';
 import { Calendar, Trash2, Plus, Archive, ArchiveRestore, AlertCircle, Check } from 'lucide-react';
-import { ClientPlan } from '../types';
+import { ClientPlan, PlanStatus } from '../types';
 import { deletePlan, toggleArchivePlan } from '../lib/api';
 import { formatDateISO } from '../lib/utils';
 
 interface PlanManagementModalProps {
   isOpen: boolean;
   onClose: () => void;
-  clientId: string;
   clientName: string;
   plans: ClientPlan[];
   onOpenPlanBuilder: () => void;
@@ -31,7 +30,6 @@ interface PlanManagementModalProps {
 export default function PlanManagementModal({
   isOpen,
   onClose,
-  clientId,
   clientName,
   plans,
   onOpenPlanBuilder,
@@ -39,43 +37,21 @@ export default function PlanManagementModal({
 }: PlanManagementModalProps) {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [busyPlanId, setBusyPlanId] = useState<string | null>(null);
+  const [todayStr] = useState(() => formatDateISO(new Date()));
 
   if (!isOpen) return null;
 
-  const todayStr = formatDateISO(new Date());
-
-  const getPlanStatus = (plan: ClientPlan) => {
-    const isArchived = Boolean(plan.notes && plan.notes.includes('[ARCHIVADO]'));
-    if (isArchived) {
-      return {
-        label: 'Archivado',
-        variant: 'amber' as const,
-        chipClass: 'text-amber-400 border-amber-500/30 bg-amber-500/10',
-        isArchived: true
-      };
+  const getPlanStatus = (plan: ClientPlan): PlanStatus => {
+    if (plan.notes.includes('[ARCHIVADO]')) {
+      return { kind: 'archived', label: 'Archivado', chipClass: 'text-amber-400 border-amber-500/30 bg-amber-500/10' };
     }
     if (plan.end_date && todayStr > plan.end_date) {
-      return {
-        label: 'Finalizado',
-        variant: 'neutral' as const,
-        chipClass: 'text-muted border-border bg-surface-secondary',
-        isArchived: false
-      };
+      return { kind: 'finished', label: 'Finalizado', chipClass: 'text-muted border-border bg-surface-secondary' };
     }
     if (plan.start_date && todayStr < plan.start_date) {
-      return {
-        label: 'Próximo',
-        variant: 'sky' as const,
-        chipClass: 'text-sky-400 border-sky-500/30 bg-sky-500/10',
-        isArchived: false
-      };
+      return { kind: 'upcoming', label: 'Próximo', chipClass: 'text-sky-400 border-sky-500/30 bg-sky-500/10' };
     }
-    return {
-      label: 'Activo',
-      variant: 'emerald' as const,
-      chipClass: 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10 font-bold',
-      isArchived: false
-    };
+    return { kind: 'active', label: 'Activo', chipClass: 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10 font-bold' };
   };
 
   const handleToggleArchive = async (plan: ClientPlan) => {
@@ -160,7 +136,7 @@ export default function PlanManagementModal({
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <h4 className="text-sm font-extrabold text-foreground truncate">
-                              {p.name || p.plan_name || 'Plan de Entrenamiento'}
+                              {p.name || 'Plan de Entrenamiento'}
                             </h4>
                             <Chip
                               size="sm"
@@ -183,10 +159,10 @@ export default function PlanManagementModal({
                             variant="ghost"
                             isDisabled={isBusy}
                             onPress={() => handleToggleArchive(p)}
-                            aria-label={status.isArchived ? `Reactivar ${p.name}` : `Archivar ${p.name}`}
+                            aria-label={status.kind === 'archived' ? `Reactivar ${p.name}` : `Archivar ${p.name}`}
                             className="h-8 px-2.5 text-xs font-semibold text-muted hover:text-foreground rounded-lg"
                           >
-                            {status.isArchived ? (
+                            {status.kind === 'archived' ? (
                               <>
                                 <ArchiveRestore className="w-3.5 h-3.5 mr-1 text-emerald-400" aria-hidden="true" />
                                 <span>Reactivar</span>

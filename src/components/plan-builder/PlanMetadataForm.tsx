@@ -1,4 +1,4 @@
-import React, { memo, useState, useEffect, useMemo } from 'react';
+import { memo, useState, useEffect, useMemo } from 'react';
 import { Calendar, Minus, Plus } from 'lucide-react';
 import { calculatePlanDates } from '../../lib/utils';
 import { DAYS_OF_WEEK } from './DayTabSelector';
@@ -27,6 +27,11 @@ function PlanMetadataForm({
   const [durationWeeks, setDurationWeeks] = useState(3);
   const [startDayId, setStartDayId] = useState(1); // 1 = Lunes
   const [startedBefore, setStartedBefore] = useState(false);
+  const [todayTime] = useState(() => {
+    const t = new Date();
+    t.setHours(0, 0, 0, 0);
+    return t.getTime();
+  });
 
   useEffect(() => {
     const { startDateStr: newStart, endDateStr: newEnd } = calculatePlanDates({
@@ -56,15 +61,13 @@ function PlanMetadataForm({
       year: 'numeric'
     });
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
     const startMidnight = new Date(s);
     startMidnight.setHours(0, 0, 0, 0);
 
     let statusText = '';
     if (startedBefore) {
       statusText = 'Plan en curso (retroactivo)';
-    } else if (startMidnight.getTime() === today.getTime()) {
+    } else if (startMidnight.getTime() === todayTime) {
       statusText = 'Inicia hoy';
     } else {
       const selectedDayObj = DAYS_OF_WEEK.find((d) => d.id === startDayId);
@@ -75,7 +78,7 @@ function PlanMetadataForm({
       formattedText: `${sFormatted} -> ${eFormatted}`,
       statusText
     };
-  }, [startDateStr, endDateStr, startedBefore, startDayId]);
+  }, [startDateStr, endDateStr, startedBefore, startDayId, todayTime]);
 
   const content = (
     <div className="space-y-4">

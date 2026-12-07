@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   ModalBackdrop,
   ModalContainer,
@@ -36,18 +36,6 @@ export default function EditClientModal({
   const [height, setHeight] = useState(client.height != null && client.height > 0 ? String(client.height) : '');
   const [notes, setNotes] = useState(client.notes || '');
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (isOpen) {
-      setName(client.name || '');
-      setEmail(client.email || '');
-      setPhone(client.phone || '');
-      setGoal(client.goal || '');
-      setWeight(client.current_weight != null && client.current_weight > 0 ? String(client.current_weight) : '');
-      setHeight(client.height != null && client.height > 0 ? String(client.height) : '');
-      setNotes(client.notes || '');
-    }
-  }, [isOpen, client]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

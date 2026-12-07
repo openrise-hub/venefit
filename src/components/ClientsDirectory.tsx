@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { Users, Plus, Search, Edit3, ArrowRight, X, Weight, Ruler } from 'lucide-react';
 import { Client } from '../types';
 

@@ -1,11 +1,14 @@
-import React from 'react';
 import { Eye, RotateCcw, UserPlus } from 'lucide-react';
 import { resetDemoDataToPopulated } from '../lib/demoData';
-import { logoutTrainer } from '../lib/pocketbase';
+import { logoutTrainer } from '../lib/auth';
 import { showToast } from '../lib/toastStore';
 
 interface DemoBannerProps {
   onResetData: () => void;
+}
+
+function handleCreateAccount() {
+  logoutTrainer();
 }
 
 export default function DemoBanner({ onResetData }: DemoBannerProps) {
@@ -13,10 +16,6 @@ export default function DemoBanner({ onResetData }: DemoBannerProps) {
     resetDemoDataToPopulated();
     showToast('Datos de ejemplo restaurados', 'success');
     onResetData();
-  };
-
-  const handleCreateAccount = () => {
-    logoutTrainer();
   };
 
   return (

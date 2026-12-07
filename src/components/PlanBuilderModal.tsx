@@ -1,11 +1,21 @@
-import React, { useState, useCallback, useMemo, useEffect } from 'react';
-import { ModalBackdrop, ModalContainer, ModalDialog, ModalHeader, ModalHeading, ModalBody, ModalFooter, ModalCloseTrigger, Button } from '@heroui/react';
+import { useMemo, useState } from 'react';
+import {
+  Button,
+  ModalBackdrop,
+  ModalBody,
+  ModalCloseTrigger,
+  ModalContainer,
+  ModalDialog,
+  ModalFooter,
+  ModalHeader,
+  ModalHeading
+} from '@heroui/react';
 import { Calendar, CheckCircle2, RefreshCw } from 'lucide-react';
 import ExerciseSelectorModal from './ExerciseSelectorModal';
 import PlanMetadataForm from './plan-builder/PlanMetadataForm';
 import DayTabSelector from './plan-builder/DayTabSelector';
 import DayRoutineEditor from './plan-builder/DayRoutineEditor';
-import { formatDateISO } from '../lib/utils';
+import { usePlanDraft } from './plan-builder/usePlanDraft';
 import { createAndReplicatePlan } from '../lib/api';
 import { showToast } from '../lib/toastStore';
 import { Client, ClientPlan } from '../types';
@@ -19,220 +29,59 @@ interface PlanBuilderModalProps {
   onPlanCreated: () => void;
 }
 
+const EMPTY_PLANS: ClientPlan[] = [];
+
 export default function PlanBuilderModal({
   isOpen,
   onClose,
   clientId,
   client,
-  existingPlans = [],
+  existingPlans = EMPTY_PLANS,
   onPlanCreated
 }: PlanBuilderModalProps) {
-  const today = formatDateISO(new Date());
-
   const defaultPlanName = useMemo(() => {
-    const rawName = client?.name?.trim() || '';
-    const firstName = rawName ? rawName.split(/\s+/)[0] : 'Cliente';
-    const baseName = `Plan de ${firstName}`;
-
-    const existingNames = existingPlans.map(p =>
-      (p.name || p.plan_name || '').trim().toLowerCase()
-    );
-
-    if (!existingNames.includes(baseName.toLowerCase())) {
-      return baseName;
-    }
-
+    const firstName = client?.name.trim().split(/\s+/)[0] || 'Cliente';
+    const base = `Plan de ${firstName}`;
+    const existing = new Set(existingPlans.map((p) => p.name.trim().toLowerCase()));
+    if (!existing.has(base.toLowerCase())) return base;
     let counter = 2;
-    while (existingNames.includes(`${baseName} ${counter}`.toLowerCase())) {
-      counter++;
-    }
-    return `${baseName} ${counter}`;
+    while (existing.has(`${base} ${counter}`.toLowerCase())) counter++;
+    return `${base} ${counter}`;
   }, [client, existingPlans]);
 
-  const [planName, setPlanName] = useState(defaultPlanName);
-
-  // Sync planName when modal opens or client changes
-  useEffect(() => {
-    if (isOpen) {
-      setPlanName(defaultPlanName);
-    }
-  }, [isOpen, defaultPlanName]);
-  const [startDateStr, setStartDateStr] = useState(today);
-  const [endDateStr, setEndDateStr] = useState(() => {
-    const end = new Date();
-    end.setDate(end.getDate() + 20);
-    return formatDateISO(end);
-  });
-
-  const [selectedDaysOfWeek, setSelectedDaysOfWeek] = useState([1, 3, 5]);
-  const [activeDayTab, setActiveDayTab] = useState(1);
-
-  const [dayRoutinesConfig, setDayRoutinesConfig] = useState<Record<number, any>>({
-    1: { routineName: 'Empuje (Pecho, Hombro, Tríceps)', muscleGroups: ['Pecho', 'Tríceps'], exercises: [] },
-    3: { routineName: 'Tracción (Espalda, Bíceps)', muscleGroups: ['Espalda', 'Bíceps'], exercises: [] },
-    5: { routineName: 'Pierna (Cuádriceps, Isquios, Glúteos)', muscleGroups: ['Cuádriceps', 'Glúteos', 'Hombros'], exercises: [] }
-  });
-
+  const draft = usePlanDraft(defaultPlanName);
   const [isExerciseSelectorOpen, setIsExerciseSelectorOpen] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const toggleDaySelection = useCallback((dayId: number) => {
-    setSelectedDaysOfWeek(prev => {
-      let updated: number[];
-      if (prev.includes(dayId)) {
-        if (prev.length === 1) {
-          showToast('Selecciona al menos un día de entrenamiento', 'info');
-          return prev;
-        }
-        updated = prev.filter(d => d !== dayId);
-      } else {
-        updated = [...prev, dayId];
-      }
-      const sorted = updated.sort((a, b) => (a === 0 ? 7 : a) - (b === 0 ? 7 : b));
-      if (!sorted.includes(activeDayTab)) {
-        setActiveDayTab(sorted[0]);
-      } else if (!prev.includes(dayId)) {
-        setActiveDayTab(dayId);
-      }
-      return sorted;
-    });
-
-    setDayRoutinesConfig(prev => {
-      if (!prev[dayId]) {
-        return {
-          ...prev,
-          [dayId]: {
-            routineName: 'Empuje (Pecho, Hombro, Tríceps)',
-            muscleGroups: [],
-            exercises: []
-          }
-        };
-      }
-      return prev;
-    });
-  }, [activeDayTab]);
-
-  const handleRoutineNameChange = useCallback((dayId: number, val: string) => {
-    setDayRoutinesConfig(prev => ({
-      ...prev,
-      [dayId]: { ...prev[dayId], routineName: val }
-    }));
-  }, []);
-
-  const handleAddExercisesToCurrentDay = useCallback((newExercises: any[]) => {
-    setDayRoutinesConfig(prev => {
-      const currentConfig = prev[activeDayTab] || { routineName: 'Rutina', muscleGroups: [], exercises: [] };
-      const formattedNew = newExercises.map(ex => ({
-        exercise_id: ex.id,
-        name: ex.name,
-        primary_muscle: ex.primary_muscle,
-        muscle_groups: ex.muscle_groups,
-        modality: ex.modality,
-        group_tag: '',
-        technique: 'straight',
-        notes: '',
-        target_sets: 3,
-        target_reps: '10-12',
-        target_rir: 2,
-        target_rest_sec: 90,
-        target_weight: 0,
-        weight_unit: 'kg'
-      }));
-
-      return {
-        ...prev,
-        [activeDayTab]: {
-          ...currentConfig,
-          exercises: [...currentConfig.exercises, ...formattedNew]
-        }
-      };
-    });
-  }, [activeDayTab]);
-
-  const updateExerciseParam = useCallback((dayId: number, index: number, key: string, value: any) => {
-    setDayRoutinesConfig(prev => {
-      const dayConf = prev[dayId];
-      if (!dayConf) return prev;
-      const updatedEx = [...dayConf.exercises];
-      updatedEx[index] = { ...updatedEx[index], [key]: value };
-      return {
-        ...prev,
-        [dayId]: { ...dayConf, exercises: updatedEx }
-      };
-    });
-  }, []);
-
-  const removeExerciseFromDay = useCallback((dayId: number, index: number) => {
-    setDayRoutinesConfig(prev => {
-      const dayConf = prev[dayId];
-      if (!dayConf) return prev;
-      const updatedEx = dayConf.exercises.filter((_, i) => i !== index);
-      return {
-        ...prev,
-        [dayId]: { ...dayConf, exercises: updatedEx }
-      };
-    });
-  }, []);
-
-  const moveExerciseOrder = useCallback((dayId: number, fromIndex: number, toIndex: number) => {
-    setDayRoutinesConfig(prev => {
-      const dayConf = prev[dayId];
-      if (!dayConf) return prev;
-      const exercises = [...dayConf.exercises];
-      if (toIndex < 0 || toIndex >= exercises.length) return prev;
-      const item = exercises.splice(fromIndex, 1)[0];
-      exercises.splice(toIndex, 0, item);
-      return {
-        ...prev,
-        [dayId]: { ...dayConf, exercises }
-      };
-    });
-  }, []);
-
-  const handleDragStart = useCallback((e: React.DragEvent, index: number) => {
-    e.dataTransfer.setData('text/plain', index.toString());
-  }, []);
-
-  const handleDrop = useCallback((e: React.DragEvent, toIndex: number) => {
-    e.preventDefault();
-    const fromIndex = parseInt(e.dataTransfer.getData('text/plain'), 10);
-    if (!isNaN(fromIndex)) {
-      moveExerciseOrder(activeDayTab, fromIndex, toIndex);
-    }
-  }, [activeDayTab, moveExerciseOrder]);
-
-  const handleSaveAndReplicate = async () => {
-    if (!planName.trim()) {
+  const handleSave = async () => {
+    if (!draft.planName.trim()) {
       showToast('Ingresa un nombre para el plan', 'info');
       return;
     }
-    if (selectedDaysOfWeek.length === 0) {
+    if (draft.selectedDaysOfWeek.length === 0) {
       showToast('Selecciona al menos un día a entrenar', 'info');
       return;
     }
-
     try {
       setSaving(true);
       await createAndReplicatePlan({
         clientId,
-        planName,
-        startDateStr,
-        endDateStr,
-        selectedDaysOfWeek,
-        dayRoutinesConfig
+        planName: draft.planName.trim(),
+        startDateStr: draft.startDateStr,
+        endDateStr: draft.endDateStr,
+        selectedDaysOfWeek: draft.selectedDaysOfWeek,
+        dayRoutinesConfig: draft.dayRoutinesConfig
       });
       onPlanCreated();
       onClose();
     } catch (e) {
-      console.error('[PlanBuilderModal:handleSaveAndReplicate] Error saving plan:', e);
+      console.error('[PlanBuilderModal] Error saving plan:', e);
     } finally {
       setSaving(false);
     }
   };
 
   if (!isOpen) return null;
-
-  const activeConfig = dayRoutinesConfig[activeDayTab] || { routineName: '', exercises: [] };
 
   return (
     <ModalBackdrop isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -253,32 +102,32 @@ export default function PlanBuilderModal({
 
           <ModalBody className="py-4 sm:py-5 space-y-4 max-h-[70vh] overflow-y-auto">
             <PlanMetadataForm
-              planName={planName}
-              onPlanNameChange={setPlanName}
-              startDateStr={startDateStr}
-              onStartDateChange={setStartDateStr}
-              endDateStr={endDateStr}
-              onEndDateChange={setEndDateStr}
+              planName={draft.planName}
+              onPlanNameChange={draft.setPlanName}
+              startDateStr={draft.startDateStr}
+              onStartDateChange={draft.setStartDateStr}
+              endDateStr={draft.endDateStr}
+              onEndDateChange={draft.setEndDateStr}
             />
 
             <DayTabSelector
-              selectedDaysOfWeek={selectedDaysOfWeek}
-              activeDayTab={activeDayTab}
-              onToggleDay={toggleDaySelection}
-              onSelectActiveTab={setActiveDayTab}
+              selectedDaysOfWeek={draft.selectedDaysOfWeek}
+              activeDayTab={draft.activeDayTab}
+              onToggleDay={draft.toggleDay}
+              onSelectActiveTab={draft.setActiveDayTab}
             />
 
-            {selectedDaysOfWeek.length > 0 && (
+            {draft.selectedDaysOfWeek.length > 0 && (
               <DayRoutineEditor
-                activeDayTab={activeDayTab}
-                activeConfig={activeConfig}
-                onRoutineNameChange={handleRoutineNameChange}
+                activeDayTab={draft.activeDayTab}
+                activeConfig={draft.activeConfig}
+                onRoutineNameChange={draft.setRoutineName}
                 onOpenExerciseSelector={() => setIsExerciseSelectorOpen(true)}
-                onUpdateExerciseParam={updateExerciseParam}
-                onRemoveExercise={removeExerciseFromDay}
-                onMoveExercise={moveExerciseOrder}
-                onDragStart={handleDragStart}
-                onDrop={handleDrop}
+                onUpdateExerciseParam={draft.updateExerciseParam}
+                onRemoveExercise={draft.removeExercise}
+                onMoveExercise={draft.moveExercise}
+                onDragStart={draft.handleDragStart}
+                onDrop={draft.handleDrop}
               />
             )}
           </ModalBody>
@@ -287,13 +136,7 @@ export default function PlanBuilderModal({
             <Button variant="ghost" size="sm" onPress={onClose} className="font-bold w-full sm:w-auto">
               Cancelar
             </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              isDisabled={saving}
-              onPress={handleSaveAndReplicate}
-              className="font-bold w-full sm:w-auto min-w-0 shadow-sm"
-            >
+            <Button variant="primary" size="sm" isDisabled={saving} onPress={handleSave} className="font-bold w-full sm:w-auto min-w-0 shadow-sm">
               {saving ? (
                 <>
                   <RefreshCw className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
@@ -313,7 +156,7 @@ export default function PlanBuilderModal({
       <ExerciseSelectorModal
         isOpen={isExerciseSelectorOpen}
         onClose={() => setIsExerciseSelectorOpen(false)}
-        onAddExercises={handleAddExercisesToCurrentDay}
+        onAddExercises={draft.addExercises}
       />
     </ModalBackdrop>
   );

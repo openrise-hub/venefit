@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Target, Weight, Ruler, Trash2, Plus, Check, Edit3, Calendar } from 'lucide-react';
 import { Client, ClientPlan } from '../types';
 import EditClientModal from './EditClientModal';
@@ -13,35 +13,33 @@ interface ClientHeaderProps {
   onPlansChanged?: () => void;
 }
 
+const EMPTY_PLANS: ClientPlan[] = [];
+
 export default function ClientHeader({
   client,
-  plans = [],
+  plans = EMPTY_PLANS,
   onOpenPlanBuilder,
   onDeleteClient,
   onUpdateClient,
   onPlansChanged
 }: ClientHeaderProps) {
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmDeleteForId, setConfirmDeleteForId] = useState<string | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isPlanManagerOpen, setIsPlanManagerOpen] = useState(false);
 
-  // Reset inline delete confirmation whenever active client changes
-  useEffect(() => {
-    setConfirmDelete(false);
-  }, [client?.id]);
-
   if (!client) return null;
 
-  const hasWeight = client.current_weight != null && client.current_weight > 0;
-  const hasHeight = client.height != null && client.height > 0;
+  const confirmDelete = confirmDeleteForId === client.id;
+  const hasWeight = client.current_weight > 0;
+  const hasHeight = client.height > 0;
 
   const handleDelete = () => {
     if (!confirmDelete) {
-      setConfirmDelete(true);
+      setConfirmDeleteForId(client.id);
       return;
     }
     onDeleteClient(client.id);
-    setConfirmDelete(false);
+    setConfirmDeleteForId(null);
   };
 
   return (
@@ -143,7 +141,7 @@ export default function ClientHeader({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setConfirmDelete(false)}
+                  onClick={() => setConfirmDeleteForId(null)}
                   aria-label="Cancelar eliminación"
                   className="h-6 px-1.5 text-[11px] text-muted hover:text-foreground font-semibold cursor-pointer"
                 >
@@ -153,7 +151,7 @@ export default function ClientHeader({
             ) : (
               <button
                 type="button"
-                onClick={() => setConfirmDelete(true)}
+                onClick={() => setConfirmDeleteForId(client.id)}
                 aria-label={`Eliminar cliente ${client.name}`}
                 title="Eliminar cliente"
                 className="w-8 h-8 rounded-lg text-muted hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center transition-colors cursor-pointer"
@@ -180,7 +178,6 @@ export default function ClientHeader({
         <PlanManagementModal
           isOpen={isPlanManagerOpen}
           onClose={() => setIsPlanManagerOpen(false)}
-          clientId={client.id}
           clientName={client.name}
           plans={plans}
           onOpenPlanBuilder={onOpenPlanBuilder}
