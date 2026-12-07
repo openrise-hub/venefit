@@ -2,6 +2,7 @@ import React, { memo, useMemo } from 'react';
 import { Plus } from 'lucide-react';
 import ExerciseParamRow from './ExerciseParamRow';
 import VenefitSelect, { VenefitSelectOption } from '../VenefitSelect';
+import { DayRoutineConfig, PlanExerciseDraft } from '../../types';
 
 export const ROUTINE_SPLIT_OPTIONS = [
   'Empuje (Pecho, Hombro, Tríceps)',
@@ -18,17 +19,19 @@ export const ROUTINE_SPLIT_OPTIONS = [
   'Glúteo y Femoral',
   'Cardio y Core',
   'Personalizada'
-];
+] as const;
 
 interface DayRoutineEditorProps {
   activeDayTab: number;
-  activeConfig: {
-    routineName?: string;
-    exercises?: any[];
-  };
+  activeConfig: DayRoutineConfig;
   onRoutineNameChange: (dayId: number, name: string) => void;
   onOpenExerciseSelector: () => void;
-  onUpdateExerciseParam: (dayId: number, index: number, key: string, val: any) => void;
+  onUpdateExerciseParam: <K extends keyof PlanExerciseDraft>(
+    dayId: number,
+    index: number,
+    key: K,
+    val: PlanExerciseDraft[K]
+  ) => void;
   onRemoveExercise: (dayId: number, index: number) => void;
   onMoveExercise: (dayId: number, from: number, to: number) => void;
   onDragStart: (e: React.DragEvent, index: number) => void;
@@ -46,10 +49,10 @@ function DayRoutineEditor({
   onDragStart,
   onDrop
 }: DayRoutineEditorProps) {
-  const exercises = activeConfig.exercises || [];
+  const { exercises } = activeConfig;
   const currentRoutineName = activeConfig.routineName ?? ROUTINE_SPLIT_OPTIONS[0];
-
-  const isStandardPreset = ROUTINE_SPLIT_OPTIONS.includes(currentRoutineName) && currentRoutineName !== 'Personalizada';
+  const isStandardPreset =
+    (ROUTINE_SPLIT_OPTIONS as readonly string[]).includes(currentRoutineName) && currentRoutineName !== 'Personalizada';
   const selectValue = isStandardPreset ? currentRoutineName : 'Personalizada';
 
   const splitOptions = useMemo<VenefitSelectOption[]>(
@@ -67,13 +70,9 @@ function DayRoutineEditor({
           id="routine-split-select"
           aria-label="Tipo de rutina o split del día"
           value={selectValue}
-          onChange={(val) => {
-            if (val === 'Personalizada') {
-              onRoutineNameChange(activeDayTab, isStandardPreset ? '' : currentRoutineName);
-            } else {
-              onRoutineNameChange(activeDayTab, val);
-            }
-          }}
+          onChange={(val) =>
+            onRoutineNameChange(activeDayTab, val === 'Personalizada' ? (isStandardPreset ? '' : currentRoutineName) : val)
+          }
           options={splitOptions}
           surfaceTone="background"
         />
@@ -96,9 +95,7 @@ function DayRoutineEditor({
       </div>
 
       <div className="flex items-center justify-between pt-1">
-        <span className="text-xs font-bold text-foreground tabular-nums">
-          Ejercicios ({exercises.length})
-        </span>
+        <span className="text-xs font-bold text-foreground tabular-nums">Ejercicios ({exercises.length})</span>
         <button
           type="button"
           onClick={onOpenExerciseSelector}
@@ -113,12 +110,12 @@ function DayRoutineEditor({
       <div className="space-y-2.5">
         {exercises.length === 0 ? (
           <div className="text-center py-6 text-xs border border-dashed border-border rounded-lg text-muted">
-            Presiona "Agregar Ejercicio" para armar la rutina de este día.
+            Presiona &quot;Agregar Ejercicio&quot; para armar la rutina de este día.
           </div>
         ) : (
           exercises.map((ex, idx) => (
             <ExerciseParamRow
-              key={`${ex.exercise_id || 'ex'}-${idx}`}
+              key={ex.draftId}
               ex={ex}
               idx={idx}
               totalExercises={exercises.length}

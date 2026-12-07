@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { ModalBackdrop, ModalContainer, ModalDialog, ModalHeader, ModalHeading, ModalBody, ModalFooter, ModalCloseTrigger, Button } from '@heroui/react';
 import { Check, Dumbbell, X, Search } from 'lucide-react';
 import { getExercises } from '../lib/api';
+import { Exercise } from '../types';
 
 const MUSCLE_GROUPS = [
   'Pectoral',
@@ -23,7 +24,7 @@ const MODALITY_OPTIONS = ['Todos', 'Peso Libre', 'Poleas', 'Máquinas'];
 interface ExerciseSelectorModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onAddExercises: (exercises: any[]) => void;
+  onAddExercises: (exercises: Exercise[]) => void;
 }
 
 export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises }: ExerciseSelectorModalProps) {
@@ -32,58 +33,51 @@ export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises 
   const [includeSecondary, setIncludeSecondary] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [exercisesList, setExercisesList] = useState<any[]>([]);
-  const [selectedExerciseIds, setSelectedExerciseIds] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [exercisesList, setExercisesList] = useState<Exercise[]>([]);
+  const [selectedExercises, setSelectedExercises] = useState<Exercise[]>([]);
+  const [loadedKey, setLoadedKey] = useState('');
+
+  const queryKey = `${selectedMuscleGroups.join(',')}|${selectedModality}|${debouncedQuery}|${includeSecondary}`;
+  const loading = isOpen && loadedKey !== queryKey;
 
   useEffect(() => {
-    const handler = setTimeout(() => {
-      setDebouncedQuery(searchQuery);
-    }, 300);
+    const handler = setTimeout(() => setDebouncedQuery(searchQuery), 300);
     return () => clearTimeout(handler);
   }, [searchQuery]);
 
   useEffect(() => {
-    if (isOpen) {
-      loadExercises();
-    }
-  }, [isOpen, selectedMuscleGroups, selectedModality, debouncedQuery, includeSecondary]);
-
-  const loadExercises = async () => {
-    try {
-      setLoading(true);
-      const data = await getExercises(selectedMuscleGroups, selectedModality, debouncedQuery, includeSecondary);
-      setExercisesList(data);
-    } catch (e) {
-      console.error('[ExerciseSelectorModal] Failed to load exercises:', e);
-    } finally {
-      setLoading(false);
-    }
-  };
+    if (!isOpen) return undefined;
+    let active = true;
+    getExercises(selectedMuscleGroups, selectedModality, debouncedQuery, includeSecondary)
+      .then((data) => {
+        if (!active) return;
+        setExercisesList(data);
+        setLoadedKey(queryKey);
+      })
+      .catch((e: unknown) => {
+        console.error('[ExerciseSelectorModal] Failed to load exercises:', e);
+        if (active) setLoadedKey(queryKey);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, selectedMuscleGroups, selectedModality, debouncedQuery, includeSecondary, queryKey]);
 
   const toggleMuscleGroup = (group: string) => {
-    setSelectedMuscleGroups(prev =>
-      prev.includes(group) ? prev.filter(g => g !== group) : [...prev, group]
+    setSelectedMuscleGroups((prev) => (prev.includes(group) ? prev.filter((g) => g !== group) : [...prev, group]));
+  };
+
+  const toggleSelectExercise = (exercise: Exercise) => {
+    setSelectedExercises((prev) =>
+      prev.some((item) => item.id === exercise.id) ? prev.filter((item) => item.id !== exercise.id) : [...prev, exercise]
     );
   };
 
-  const toggleSelectExercise = (exercise: any) => {
-    setSelectedExerciseIds(prev => {
-      const exists = prev.some(item => item.id === exercise.id);
-      if (exists) {
-        return prev.filter(item => item.id !== exercise.id);
-      } else {
-        return [...prev, exercise];
-      }
-    });
-  };
-
   const handleConfirm = () => {
-    if (selectedExerciseIds.length > 0) {
-      onAddExercises(selectedExerciseIds);
-      setSelectedExerciseIds([]);
-      onClose();
-    }
+    if (selectedExercises.length === 0) return;
+    onAddExercises(selectedExercises);
+    setSelectedExercises([]);
+    onClose();
   };
 
   if (!isOpen) return null;
@@ -238,7 +232,7 @@ export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises 
                 </p>
               ) : (
                 exercisesList.map((exercise) => {
-                  const isSelected = selectedExerciseIds.some(item => item.id === exercise.id);
+                  const isSelected = selectedExercises.some((item) => item.id === exercise.id);
                   return (
                     <button
                       key={exercise.id}
@@ -296,7 +290,7 @@ export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises 
 
           <ModalFooter className="border-t border-border pt-3.5 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-2.5">
             <span className="text-xs font-bold text-foreground/80 text-center sm:text-left tabular-nums" role="status" aria-live="polite">
-              {selectedExerciseIds.length}&nbsp;ejercicio{selectedExerciseIds.length !== 1 ? 's' : ''} seleccionado{selectedExerciseIds.length !== 1 ? 's' : ''}
+              {selectedExercises.length}&nbsp;ejercicio{selectedExercises.length !== 1 ? 's' : ''} seleccionado{selectedExercises.length !== 1 ? 's' : ''}
             </span>
             <div className="flex gap-2">
               <Button variant="ghost" size="sm" onPress={onClose} className="font-bold flex-1 sm:flex-initial">
@@ -304,15 +298,15 @@ export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises 
               </Button>
               <button
                 type="button"
-                disabled={selectedExerciseIds.length === 0}
+                disabled={selectedExercises.length === 0}
                 onClick={handleConfirm}
                 className={`h-9 px-4 rounded-lg text-xs font-black flex-1 sm:flex-initial transition-colors cursor-pointer ${
-                  selectedExerciseIds.length === 0
+                  selectedExercises.length === 0
                     ? 'bg-surface-secondary text-muted border border-border cursor-not-allowed'
                     : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
                 }`}
               >
-                Agregar ({selectedExerciseIds.length})
+                Agregar ({selectedExercises.length})
               </button>
             </div>
           </ModalFooter>
