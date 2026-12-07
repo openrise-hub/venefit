@@ -97,6 +97,15 @@ export interface SetInputPayload {
   completed?: boolean;
 }
 
+export interface PreviousSetSnapshot {
+  date: string;
+  set_number: number;
+  completed_reps: number;
+  weight_used: number;
+  weight_unit: WeightUnit;
+  actual_rir: number;
+}
+
 export interface RoutineExercise {
   id: string;
   routine_id: string;
@@ -114,6 +123,7 @@ export interface RoutineExercise {
   weight_unit: WeightUnit;
   expandedExercise?: Exercise;
   setResults?: Record<number, ExerciseSetResult>;
+  previousSets?: Record<number, PreviousSetSnapshot>;
 }
 
 export interface ClientPlan {
@@ -169,7 +179,8 @@ export type SetFieldUpdate =
   | { field: 'weight'; value: string }
   | { field: 'reps'; value: string }
   | { field: 'rir'; value: number }
-  | { field: 'completed'; value: boolean };
+  | { field: 'completed'; value: boolean }
+  | { field: 'prefill'; weight: string; reps: string; unit: WeightUnit; rir: number };
 
 export type DayWorkoutState =
   | { status: 'loading' }

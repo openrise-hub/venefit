@@ -188,6 +188,12 @@ export function generateDemoSeedData() {
       routineExercises.push(...buildRoutineExercises(rId, specs));
       if (offset === 0 && isPush) {
         setResults.push(...buildSets(`re_${rId}_1`, todayStr, [[10, 80, 2], [9, 80, 1]]));
+      } else if (offset < 0 && isPush) {
+        setResults.push(
+          ...buildSets(`re_${rId}_1`, dateStr, [[10, 77.5, 2], [10, 77.5, 2], [9, 77.5, 1], [8, 77.5, 1]]),
+          ...buildSets(`re_${rId}_2`, dateStr, [[12, 28, 2], [11, 28, 1], [10, 28, 1]]),
+          ...buildSets(`re_${rId}_5`, dateStr, [[15, 22.5, 2], [14, 22.5, 1], [13, 22.5, 1]])
+        );
       }
     }
 

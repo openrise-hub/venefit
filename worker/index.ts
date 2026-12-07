@@ -239,7 +239,58 @@ const findOwnedRoutineEx = (db: D1Database, reId: string, trainerId: string) =>
     .bind(reId, trainerId)
     .first<RoutineExerciseRow>();
 
-async function loadWorkoutsForDates(db: D1Database, clientId: string, dates: string[]) {
+interface PreviousSetRow {
+  exercise_id: string;
+  date: string;
+  set_number: number;
+  completed_reps: number;
+  weight_used: number;
+  weight_unit: 'kg' | 'lb';
+  actual_rir: number;
+}
+
+async function loadPreviousSets(
+  db: D1Database,
+  clientId: string,
+  beforeDate: string,
+  exerciseIds: string[]
+): Promise<Map<string, Record<number, Omit<PreviousSetRow, 'exercise_id'>>>> {
+  const result = new Map<string, Record<number, Omit<PreviousSetRow, 'exercise_id'>>>();
+  const uniqueIds = Array.from(new Set(exerciseIds));
+  if (uniqueIds.length === 0) return result;
+
+  const rows = await db
+    .prepare(
+      `SELECT re.exercise_id, dsr.date, dsr.set_number, dsr.completed_reps, dsr.weight_used, dsr.weight_unit, dsr.actual_rir
+       FROM daily_set_results dsr
+       JOIN routine_exercises re ON re.id = dsr.routine_exercise_id
+       JOIN plan_routines pr ON pr.id = re.routine_id
+       WHERE pr.client_id = ? AND re.exercise_id IN (${placeholders(uniqueIds.length)}) AND dsr.date < ? AND dsr.completed = 1
+       ORDER BY dsr.date DESC, dsr.set_number ASC`
+    )
+    .bind(clientId, ...uniqueIds, beforeDate)
+    .all<PreviousSetRow>();
+
+  const latestDateByEx = new Map<string, string>();
+  for (const row of rows.results ?? []) {
+    const latest = latestDateByEx.get(row.exercise_id);
+    if (latest && latest !== row.date) continue;
+    if (!latest) latestDateByEx.set(row.exercise_id, row.date);
+    const bucket = result.get(row.exercise_id) ?? {};
+    bucket[row.set_number] = {
+      date: row.date,
+      set_number: row.set_number,
+      completed_reps: row.completed_reps,
+      weight_used: row.weight_used,
+      weight_unit: row.weight_unit || 'kg',
+      actual_rir: row.actual_rir
+    };
+    result.set(row.exercise_id, bucket);
+  }
+  return result;
+}
+
+async function loadWorkoutsForDates(db: D1Database, clientId: string, dates: string[], includePrevious = false) {
   const result: Record<string, { routine: ReturnType<typeof formatRoutine>; exercises: unknown[] } | null> = {};
   for (const d of dates) result[d] = null;
   if (dates.length === 0) return result;
@@ -288,6 +339,11 @@ async function loadWorkoutsForDates(db: D1Database, clientId: string, dates: str
     }
   }
 
+  const previousByEx =
+    includePrevious && dates.length === 1 && dates[0] && exRows.length > 0
+      ? await loadPreviousSets(db, clientId, dates[0], exRows.map((re) => re.exercise_id))
+      : new Map<string, Record<number, Omit<PreviousSetRow, 'exercise_id'>>>();
+
   const exByRoutine = new Map<string, unknown[]>();
   for (const re of exRows) {
     const list = exByRoutine.get(re.routine_id) ?? [];
@@ -317,7 +373,8 @@ async function loadWorkoutsForDates(db: D1Database, clientId: string, dates: str
             description: re.ex_description ?? ''
           }
         : undefined,
-      setResults: setsByEx.get(re.id) ?? {}
+      setResults: setsByEx.get(re.id) ?? {},
+      previousSets: previousByEx.get(re.exercise_id) ?? {}
     });
     exByRoutine.set(re.routine_id, list);
   }
@@ -501,7 +558,7 @@ async function handleClientRoutes(request: Request, db: D1Database, user: AuthUs
   if (sub === 'routines' && method === 'GET') {
     const singleDate = url.searchParams.get('date');
     if (singleDate) {
-      const map = await loadWorkoutsForDates(db, clientId, [singleDate]);
+      const map = await loadWorkoutsForDates(db, clientId, [singleDate], true);
       return json({ data: map[singleDate] ?? null });
     }
     const dates = (url.searchParams.get('dates') ?? '').split(',').map((d) => d.trim()).filter(Boolean).slice(0, 14);
@@ -618,6 +675,17 @@ async function handleWorkoutRoutes(request: Request, db: D1Database, user: AuthU
       .bind(id, body.clientId, body.dateStr, dayOfWeek, routineName)
       .run();
     return json({ routine: { id, plan_id: null, client_id: body.clientId, date: body.dateStr, day_of_week: dayOfWeek, routine_name: routineName, muscle_groups: [] } }, 201);
+  }
+
+  const routineMatch = path.match(/^\/api\/routines\/([^/]+)$/);
+  if (routineMatch && method === 'PATCH') {
+    const routineId = decodeURIComponent(routineMatch[1] ?? '');
+    if (!(await ownsRoutine(db, routineId, user.id))) return json({ message: 'Rutina no encontrada.' }, 404);
+    const body = await request.json<{ routine_name?: string }>();
+    const routineName = str(body.routine_name);
+    if (!routineName) return json({ message: 'Ingresa un nombre válido.' }, 400);
+    await db.prepare('UPDATE plan_routines SET routine_name = ? WHERE id = ?').bind(routineName, routineId).run();
+    return json({ ok: true, routine_name: routineName });
   }
 
   const routineActionMatch = path.match(/^\/api\/routines\/([^/]+)\/(exercises|reorder)$/);

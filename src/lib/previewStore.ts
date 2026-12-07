@@ -6,6 +6,7 @@ import {
   DayRoutineConfig,
   DayWorkout,
   ExerciseSetResult,
+  PreviousSetSnapshot,
   RoutineExercise,
   SetInputPayload
 } from '../types';
@@ -77,21 +78,58 @@ export const previewStore = {
 
   getWorkoutForDay(clientId: string, dateStr: string): DayWorkout | null {
     initDemoStorage(false);
-    const routine = readStore<DayRoutine[]>(DEMO_STORAGE_KEYS.ROUTINES, []).find(
-      (r) => r.client_id === clientId && r.date === dateStr
-    );
+    const allRoutines = readStore<DayRoutine[]>(DEMO_STORAGE_KEYS.ROUTINES, []);
+    const routine = allRoutines.find((r) => r.client_id === clientId && r.date === dateStr);
     if (!routine) return null;
 
-    const exercises = readStore<RoutineExercise[]>(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, [])
+    const allRoutineExercises = readStore<RoutineExercise[]>(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, []);
+    const exercises = allRoutineExercises
       .filter((re) => re.routine_id === routine.id)
       .toSorted((a, b) => a.sort_order - b.sort_order);
 
+    const allSets = readStore<ExerciseSetResult[]>(DEMO_STORAGE_KEYS.SET_RESULTS, []);
     const setsByEx = new Map<string, Record<number, ExerciseSetResult>>();
-    for (const sr of readStore<ExerciseSetResult[]>(DEMO_STORAGE_KEYS.SET_RESULTS, [])) {
+    for (const sr of allSets) {
       if (sr.date !== dateStr) continue;
       const bucket = setsByEx.get(sr.routine_exercise_id) ?? {};
       bucket[sr.set_number] = sr;
       setsByEx.set(sr.routine_exercise_id, bucket);
+    }
+
+    const clientRoutineIds = new Set(allRoutines.filter((r) => r.client_id === clientId).map((r) => r.id));
+    const exIdByReId = new Map(
+      allRoutineExercises.filter((re) => clientRoutineIds.has(re.routine_id)).map((re) => [re.id, re.exercise_id])
+    );
+    const priorByEx = new Map<string, { date: string; sets: Record<number, PreviousSetSnapshot> }>();
+    for (const sr of allSets) {
+      if (!sr.completed || sr.date >= dateStr) continue;
+      const exId = exIdByReId.get(sr.routine_exercise_id);
+      if (!exId) continue;
+      const entry = priorByEx.get(exId);
+      if (!entry || sr.date > entry.date) {
+        priorByEx.set(exId, {
+          date: sr.date,
+          sets: {
+            [sr.set_number]: {
+              date: sr.date,
+              set_number: sr.set_number,
+              completed_reps: sr.completed_reps,
+              weight_used: sr.weight_used,
+              weight_unit: sr.weight_unit,
+              actual_rir: sr.actual_rir
+            }
+          }
+        });
+      } else if (sr.date === entry.date) {
+        entry.sets[sr.set_number] = {
+          date: sr.date,
+          set_number: sr.set_number,
+          completed_reps: sr.completed_reps,
+          weight_used: sr.weight_used,
+          weight_unit: sr.weight_unit,
+          actual_rir: sr.actual_rir
+        };
+      }
     }
 
     return {
@@ -99,7 +137,8 @@ export const previewStore = {
       exercises: exercises.map((re) => ({
         ...re,
         expandedExercise: re.expandedExercise ?? EXERCISE_BY_ID.get(re.exercise_id),
-        setResults: setsByEx.get(re.id) ?? {}
+        setResults: setsByEx.get(re.id) ?? {},
+        previousSets: priorByEx.get(re.exercise_id)?.sets ?? {}
       }))
     };
   },
@@ -182,6 +221,14 @@ export const previewStore = {
       return order !== undefined ? { ...re, sort_order: order } : re;
     });
     writeStore(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, next);
+    return true;
+  },
+
+  renameRoutine(routineId: string, routineName: string): boolean {
+    const next = readStore<DayRoutine[]>(DEMO_STORAGE_KEYS.ROUTINES, []).map((r) =>
+      r.id === routineId ? { ...r, routine_name: routineName } : r
+    );
+    writeStore(DEMO_STORAGE_KEYS.ROUTINES, next);
     return true;
   },
 
