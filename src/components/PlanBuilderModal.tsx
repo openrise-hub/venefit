@@ -18,7 +18,7 @@ import DayRoutineEditor from './plan-builder/DayRoutineEditor';
 import { usePlanDraft } from './plan-builder/usePlanDraft';
 import { createAndReplicatePlan } from '../lib/api';
 import { showToast } from '../lib/toastStore';
-import { Client, ClientPlan } from '../types';
+import type { Client, ClientPlan } from '../types';
 
 interface PlanBuilderModalProps {
   isOpen: boolean;

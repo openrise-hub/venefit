@@ -1,8 +1,9 @@
-import React, { memo, useMemo } from 'react';
+import type React from 'react';
+import { memo, useMemo } from 'react';
 import { Plus } from 'lucide-react';
 import ExerciseParamRow from './ExerciseParamRow';
-import VenefitSelect, { VenefitSelectOption } from '../VenefitSelect';
-import { DayRoutineConfig, PlanExerciseDraft } from '../../types';
+import VenefitSelect, { type VenefitSelectOption } from '../VenefitSelect';
+import type { DayRoutineConfig, PlanExerciseDraft } from '../../types';
 
 export const ROUTINE_SPLIT_OPTIONS = [
   'Empuje (Pecho, Hombro, Tríceps)',
@@ -70,9 +71,13 @@ function DayRoutineEditor({
           id="routine-split-select"
           aria-label="Tipo de rutina o split del día"
           value={selectValue}
-          onChange={(val) =>
-            onRoutineNameChange(activeDayTab, val === 'Personalizada' ? (isStandardPreset ? '' : currentRoutineName) : val)
-          }
+          onChange={(val) => {
+            if (val !== 'Personalizada') {
+              onRoutineNameChange(activeDayTab, val);
+              return;
+            }
+            onRoutineNameChange(activeDayTab, isStandardPreset ? '' : currentRoutineName);
+          }}
           options={splitOptions}
           surfaceTone="background"
         />

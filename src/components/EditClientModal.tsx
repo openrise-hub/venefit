@@ -1,19 +1,20 @@
-import React, { useState } from 'react';
+import type React from 'react';
+import { useState } from 'react';
 import {
+  Button,
   ModalBackdrop,
+  ModalBody,
+  ModalCloseTrigger,
   ModalContainer,
   ModalDialog,
-  ModalHeader,
-  ModalHeading,
-  ModalBody,
   ModalFooter,
-  ModalCloseTrigger,
-  Button
+  ModalHeader,
+  ModalHeading
 } from '@heroui/react';
-import { UserCheck, RefreshCw } from 'lucide-react';
-import { Client } from '../types';
+import { RefreshCw, UserCheck } from 'lucide-react';
 import { updateClient } from '../lib/api';
 import { showToast } from '../lib/toastStore';
+import type { Client } from '../types';
 
 interface EditClientModalProps {
   isOpen: boolean;
@@ -22,24 +23,47 @@ interface EditClientModalProps {
   onClientUpdated: (updatedClient: Client) => void;
 }
 
+interface ClientFormState {
+  name: string;
+  email: string;
+  phone: string;
+  goal: string;
+  weight: string;
+  height: string;
+  notes: string;
+}
+
+function buildInitialForm(client: Client): ClientFormState {
+  return {
+    name: client.name || '',
+    email: client.email || '',
+    phone: client.phone || '',
+    goal: client.goal || '',
+    weight: client.current_weight > 0 ? String(client.current_weight) : '',
+    height: client.height > 0 ? String(client.height) : '',
+    notes: client.notes || ''
+  };
+}
+
+const INPUT_CLASS =
+  'w-full h-10 px-3.5 rounded-xl border border-border bg-surface text-foreground font-medium text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-background transition-colors shadow-2xs';
+
 export default function EditClientModal({
   isOpen,
   onClose,
   client,
   onClientUpdated
 }: EditClientModalProps) {
-  const [name, setName] = useState(client.name || '');
-  const [email, setEmail] = useState(client.email || '');
-  const [phone, setPhone] = useState(client.phone || '');
-  const [goal, setGoal] = useState(client.goal || '');
-  const [weight, setWeight] = useState(client.current_weight != null && client.current_weight > 0 ? String(client.current_weight) : '');
-  const [height, setHeight] = useState(client.height != null && client.height > 0 ? String(client.height) : '');
-  const [notes, setNotes] = useState(client.notes || '');
+  const [form, setForm] = useState<ClientFormState>(() => buildInitialForm(client));
   const [saving, setSaving] = useState(false);
+
+  const setField = <K extends keyof ClientFormState>(key: K, value: ClientFormState[K]) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) {
+    if (!form.name.trim()) {
       showToast('El nombre del cliente es obligatorio', 'info');
       return;
     }
@@ -47,21 +71,19 @@ export default function EditClientModal({
     try {
       setSaving(true);
       const updated = await updateClient(client.id, {
-        name: name.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
-        goal: goal.trim(),
-        current_weight: weight ? parseFloat(weight) : 0,
-        height: height ? parseFloat(height) : 0,
-        notes: notes.trim()
+        name: form.name.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim(),
+        goal: form.goal.trim(),
+        current_weight: form.weight ? Number.parseFloat(form.weight) : 0,
+        height: form.height ? Number.parseFloat(form.height) : 0,
+        notes: form.notes.trim()
       });
 
       if (updated) {
         onClientUpdated(updated);
         onClose();
       }
-    } catch (err) {
-      console.error('[EditClientModal] Error saving client details:', err);
     } finally {
       setSaving(false);
     }
@@ -92,7 +114,6 @@ export default function EditClientModal({
 
           <form onSubmit={handleSubmit}>
             <ModalBody className="py-4 sm:py-5 space-y-4 max-h-[70vh] overflow-y-auto">
-              {/* Name */}
               <div className="space-y-1.5 min-w-0">
                 <label htmlFor="edit-client-name" className="text-xs font-bold text-foreground block">
                   Nombre <span className="text-emerald-500">*</span>
@@ -102,13 +123,12 @@ export default function EditClientModal({
                   type="text"
                   required
                   placeholder="Ej. Juan Pérez"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full h-10 px-3.5 rounded-xl border border-border bg-surface text-foreground font-medium text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-background transition-colors shadow-2xs"
+                  value={form.name}
+                  onChange={(e) => setField('name', e.target.value)}
+                  className={INPUT_CLASS}
                 />
               </div>
 
-              {/* Email & Phone */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                 <div className="space-y-1.5 min-w-0">
                   <label htmlFor="edit-client-email" className="text-xs font-bold text-foreground block">
@@ -118,9 +138,9 @@ export default function EditClientModal({
                     id="edit-client-email"
                     type="email"
                     placeholder="juan@email.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full h-10 px-3.5 rounded-xl border border-border bg-surface text-foreground font-medium text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-background transition-colors shadow-2xs"
+                    value={form.email}
+                    onChange={(e) => setField('email', e.target.value)}
+                    className={INPUT_CLASS}
                   />
                 </div>
 
@@ -132,14 +152,13 @@ export default function EditClientModal({
                     id="edit-client-phone"
                     type="tel"
                     placeholder="+56 9 1234 5678"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full h-10 px-3.5 rounded-xl border border-border bg-surface text-foreground font-medium text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-background transition-colors shadow-2xs"
+                    value={form.phone}
+                    onChange={(e) => setField('phone', e.target.value)}
+                    className={INPUT_CLASS}
                   />
                 </div>
               </div>
 
-              {/* Goal */}
               <div className="space-y-1.5 min-w-0">
                 <label htmlFor="edit-client-goal" className="text-xs font-bold text-foreground block">
                   Objetivo Principal
@@ -148,13 +167,12 @@ export default function EditClientModal({
                   id="edit-client-goal"
                   type="text"
                   placeholder="Ej. Hipertrofia y Ganancia de Fuerza"
-                  value={goal}
-                  onChange={(e) => setGoal(e.target.value)}
-                  className="w-full h-10 px-3.5 rounded-xl border border-border bg-surface text-foreground font-medium text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-background transition-colors shadow-2xs"
+                  value={form.goal}
+                  onChange={(e) => setField('goal', e.target.value)}
+                  className={INPUT_CLASS}
                 />
               </div>
 
-              {/* Weight & Height */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                 <div className="space-y-1.5 min-w-0">
                   <label htmlFor="edit-client-weight" className="text-xs font-bold text-foreground block">
@@ -165,9 +183,9 @@ export default function EditClientModal({
                     type="number"
                     step="0.1"
                     placeholder="75.0"
-                    value={weight}
-                    onChange={(e) => setWeight(e.target.value)}
-                    className="w-full h-10 px-3.5 rounded-xl border border-border bg-surface text-foreground font-medium text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-background transition-colors shadow-2xs tabular-nums"
+                    value={form.weight}
+                    onChange={(e) => setField('weight', e.target.value)}
+                    className={`${INPUT_CLASS} tabular-nums`}
                   />
                 </div>
 
@@ -180,14 +198,13 @@ export default function EditClientModal({
                     type="number"
                     step="0.5"
                     placeholder="175"
-                    value={height}
-                    onChange={(e) => setHeight(e.target.value)}
-                    className="w-full h-10 px-3.5 rounded-xl border border-border bg-surface text-foreground font-medium text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-background transition-colors shadow-2xs tabular-nums"
+                    value={form.height}
+                    onChange={(e) => setField('height', e.target.value)}
+                    className={`${INPUT_CLASS} tabular-nums`}
                   />
                 </div>
               </div>
 
-              {/* Notes */}
               <div className="space-y-1.5 min-w-0">
                 <label htmlFor="edit-client-notes" className="text-xs font-bold text-foreground block">
                   Notas de Coaching & Consideraciones Médicas
@@ -196,29 +213,18 @@ export default function EditClientModal({
                   id="edit-client-notes"
                   rows={3}
                   placeholder="Antecedentes de lesiones, preferencias, disponibilidad horaria o indicaciones específicas…"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
+                  value={form.notes}
+                  onChange={(e) => setField('notes', e.target.value)}
                   className="w-full p-3 rounded-xl border border-border bg-surface text-foreground font-medium text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-background transition-colors shadow-2xs resize-none"
                 />
               </div>
             </ModalBody>
 
             <ModalFooter className="border-t border-border pt-3.5 flex items-center justify-end gap-2.5">
-              <Button
-                type="button"
-                variant="ghost"
-                onPress={onClose}
-                isDisabled={saving}
-                className="font-bold text-xs h-9 sm:h-10 px-4"
-              >
+              <Button type="button" variant="ghost" onPress={onClose} isDisabled={saving} className="font-bold text-xs h-9 sm:h-10 px-4">
                 Cancelar
               </Button>
-              <Button
-                type="submit"
-                variant="primary"
-                isDisabled={saving}
-                className="font-bold text-xs sm:text-sm h-9 sm:h-10 px-5 shadow-xs"
-              >
+              <Button type="submit" variant="primary" isDisabled={saving} className="font-bold text-xs sm:text-sm h-9 sm:h-10 px-5 shadow-xs">
                 {saving ? (
                   <>
                     <RefreshCw className="w-3.5 h-3.5 mr-1.5 animate-spin" aria-hidden="true" />

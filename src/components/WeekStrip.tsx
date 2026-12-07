@@ -1,12 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
-import {
-  ChevronLeft,
-  ChevronRight,
-  RotateCcw,
-  CalendarDays,
-  LayoutGrid
-} from 'lucide-react';
-import { getWeekDates, formatDateISO } from '../lib/utils';
+import { useCallback, useEffect, useState } from 'react';
+import { CalendarDays, ChevronLeft, ChevronRight, LayoutGrid, RotateCcw } from 'lucide-react';
+import { formatDateISO, getWeekDates } from '../lib/utils';
 
 interface WeekStripProps {
   selectedDateStr: string;
@@ -17,6 +11,36 @@ interface WeekStripProps {
 }
 
 const EMPTY_ACTIVE_DATES: Record<string, boolean> = {};
+const EDITABLE_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
+
+function isEditableElement(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return EDITABLE_TAGS.has(target.tagName) || target.isContentEditable;
+}
+
+const DIRECT_SHORTCUTS: Record<string, 'prev' | 'next' | 'today'> = {
+  '[': 'prev',
+  ']': 'next',
+  t: 'today',
+  T: 'today'
+};
+
+const ALT_SHORTCUTS: Record<string, 'prev' | 'next'> = {
+  ArrowLeft: 'prev',
+  ArrowRight: 'next'
+};
+
+function resolveDateShortcut(e: KeyboardEvent): 'prev' | 'next' | 'today' | null {
+  if (e.metaKey || e.ctrlKey) return null;
+  if (e.altKey) return ALT_SHORTCUTS[e.key] ?? null;
+  return DIRECT_SHORTCUTS[e.key] ?? null;
+}
+
+function resolveDayButtonClass(isSelected: boolean, isToday: boolean): string {
+  if (isSelected) return 'bg-emerald-500 border-emerald-500 text-slate-950 font-black';
+  if (isToday) return 'bg-emerald-500/10 border-emerald-500/45 text-emerald-500 font-bold hover:bg-emerald-500/18';
+  return 'bg-surface-secondary/50 border-transparent hover:border-border hover:bg-surface-secondary text-foreground/85';
+}
 
 export default function WeekStrip({
   selectedDateStr,
@@ -30,57 +54,36 @@ export default function WeekStrip({
 
   const shiftDate = useCallback(
     (daysDelta: number) => {
-      const current = new Date(selectedDateStr + 'T00:00:00');
+      const current = new Date(`${selectedDateStr}T00:00:00`);
       current.setDate(current.getDate() + daysDelta);
       onSelectDate(formatDateISO(current));
     },
     [selectedDateStr, onSelectDate]
   );
 
-  // Unobtrusive PC keyboard shortcuts: [ / ] or Alt+Arrows to step days, T for today
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-      if (e.metaKey || e.ctrlKey) return;
-
-      if (e.key === '[' || (e.altKey && e.key === 'ArrowLeft')) {
-        e.preventDefault();
-        shiftDate(-1);
-      } else if (e.key === ']' || (e.altKey && e.key === 'ArrowRight')) {
-        e.preventDefault();
-        shiftDate(1);
-      } else if ((e.key === 't' || e.key === 'T') && !e.altKey) {
-        e.preventDefault();
-        onSelectDate(formatDateISO(new Date()));
-      }
+      if (isEditableElement(e.target)) return;
+      const action = resolveDateShortcut(e);
+      if (!action) return;
+      e.preventDefault();
+      if (action === 'prev') shiftDate(-1);
+      else if (action === 'next') shiftDate(1);
+      else onSelectDate(formatDateISO(new Date()));
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [shiftDate, onSelectDate]);
 
-  const selectedDateObj = new Date(selectedDateStr + 'T00:00:00');
-  const rawMonthName = selectedDateObj.toLocaleDateString('es-ES', {
+  const rawMonthName = new Date(`${selectedDateStr}T00:00:00`).toLocaleDateString('es-ES', {
     month: 'long',
     year: 'numeric'
   });
   const monthName = rawMonthName.charAt(0).toUpperCase() + rawMonthName.slice(1);
 
   return (
-    <section
-      aria-label="Selector de fecha y semana"
-      className="mb-3 rounded-xl border border-border bg-surface p-2.5 sm:p-3 space-y-2.5"
-    >
-      {/* Row 1: Month + Quick Navigation + Inline View Switcher */}
+    <section aria-label="Selector de fecha y semana" className="mb-3 rounded-xl border border-border bg-surface p-2.5 sm:p-3 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <span className="text-xs sm:text-sm font-black tracking-tight text-foreground truncate font-heading">
@@ -138,19 +141,13 @@ export default function WeekStrip({
           </div>
 
           {onToggleViewMode && (
-            <div
-              role="group"
-              aria-label="Modo de vista"
-              className="inline-flex items-center rounded-lg border border-border bg-background p-0.5 h-8"
-            >
+            <div role="group" aria-label="Modo de vista" className="inline-flex items-center rounded-lg border border-border bg-background p-0.5 h-8">
               <button
                 type="button"
                 onClick={() => onToggleViewMode('daily')}
                 aria-pressed={viewMode === 'daily'}
                 className={`h-full px-2.5 rounded-md text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  viewMode === 'daily'
-                    ? 'bg-emerald-500 text-slate-950 font-black'
-                    : 'text-muted hover:text-foreground'
+                  viewMode === 'daily' ? 'bg-emerald-500 text-slate-950 font-black' : 'text-muted hover:text-foreground'
                 }`}
               >
                 <CalendarDays className="w-3.5 h-3.5" aria-hidden="true" />
@@ -161,9 +158,7 @@ export default function WeekStrip({
                 onClick={() => onToggleViewMode('weekly')}
                 aria-pressed={viewMode === 'weekly'}
                 className={`h-full px-2.5 rounded-md text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  viewMode === 'weekly'
-                    ? 'bg-emerald-500 text-slate-950 font-black'
-                    : 'text-muted hover:text-foreground'
+                  viewMode === 'weekly' ? 'bg-emerald-500 text-slate-950 font-black' : 'text-muted hover:text-foreground'
                 }`}
               >
                 <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
@@ -174,12 +169,7 @@ export default function WeekStrip({
         </div>
       </div>
 
-      {/* Row 2: 7-Day Strip with crisp workout dot indicators (zero glow) */}
-      <div
-        role="region"
-        aria-label="Días de la semana"
-        className="grid grid-cols-7 gap-1"
-      >
+      <div role="region" aria-label="Días de la semana" className="grid grid-cols-7 gap-1">
         {currentWeek.map((day) => {
           const isSelected = day.dateStr === selectedDateStr;
           const isToday = day.dateStr === todayStr;
@@ -192,28 +182,12 @@ export default function WeekStrip({
               onClick={() => onSelectDate(day.dateStr)}
               aria-current={isSelected ? 'date' : undefined}
               aria-label={`${day.dayName} ${day.dayNum} de ${monthName}${isToday ? ', Hoy' : ''}${hasWorkout ? ', con rutina programada' : ''}${isSelected ? ', seleccionado' : ''}`}
-              className={`w-full min-h-[54px] flex flex-col items-center justify-center py-1.5 px-0.5 rounded-lg border transition-colors active:scale-95 cursor-pointer text-center ${
-                isSelected
-                  ? 'bg-emerald-500 border-emerald-500 text-slate-950 font-black'
-                  : isToday
-                  ? 'bg-emerald-500/10 border-emerald-500/45 text-emerald-500 font-bold hover:bg-emerald-500/18'
-                  : 'bg-surface-secondary/50 border-transparent hover:border-border hover:bg-surface-secondary text-foreground/85'
-              }`}
+              className={`w-full min-h-[54px] flex flex-col items-center justify-center py-1.5 px-0.5 rounded-lg border transition-colors active:scale-95 cursor-pointer text-center ${resolveDayButtonClass(isSelected, isToday)}`}
             >
-              <span className="text-[10px] font-bold uppercase tracking-wider opacity-80 leading-none">
-                {day.dayName}
-              </span>
-              <span className="text-sm font-black mt-1 leading-none tabular-nums">
-                {day.dayNum}
-              </span>
+              <span className="text-[10px] font-bold uppercase tracking-wider opacity-80 leading-none">{day.dayName}</span>
+              <span className="text-sm font-black mt-1 leading-none tabular-nums">{day.dayNum}</span>
               <span className="mt-1.5 h-1.5 flex items-center justify-center" aria-hidden="true">
-                {hasWorkout && (
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      isSelected ? 'bg-slate-950' : 'bg-emerald-500'
-                    }`}
-                  />
-                )}
+                {hasWorkout && <span className={`w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-slate-950' : 'bg-emerald-500'}`} />}
               </span>
             </button>
           );

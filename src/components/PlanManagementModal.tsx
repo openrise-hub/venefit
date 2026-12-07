@@ -14,7 +14,7 @@ import {
   CardContent
 } from '@heroui/react';
 import { Calendar, Trash2, Plus, Archive, ArchiveRestore, AlertCircle, Check } from 'lucide-react';
-import { ClientPlan, PlanStatus } from '../types';
+import type { ClientPlan, PlanStatus } from '../types';
 import { deletePlan, toggleArchivePlan } from '../lib/api';
 import { formatDateISO } from '../lib/utils';
 

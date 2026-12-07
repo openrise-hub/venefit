@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pause, Play, RotateCcw, Timer, X } from 'lucide-react';
 import { formatTime } from '../lib/utils';
 
@@ -8,6 +8,69 @@ interface RestTimerProps {
   onClose: () => void;
 }
 
+type TimerPhase = 'running' | 'paused' | 'finished';
+
+const PHASE_ACTION: Record<TimerPhase, { label: string; Icon: typeof Play; iconClass: string; btnClass: string }> = {
+  finished: {
+    label: 'Reiniciar temporizador',
+    Icon: RotateCcw,
+    iconClass: 'w-4 h-4',
+    btnClass: 'bg-emerald-500 text-slate-950 font-bold'
+  },
+  running: {
+    label: 'Pausar temporizador',
+    Icon: Pause,
+    iconClass: 'w-4 h-4',
+    btnClass: 'bg-surface-secondary border border-border text-foreground hover:border-foreground/30'
+  },
+  paused: {
+    label: 'Reanudar temporizador',
+    Icon: Play,
+    iconClass: 'w-4 h-4 fill-current',
+    btnClass: 'bg-emerald-500 text-slate-950 font-bold'
+  }
+};
+
+function playBeep(audioCtxRef: React.RefObject<AudioContext | null>): void {
+  try {
+    const win = window as Window & { webkitAudioContext?: typeof AudioContext };
+    const AudioCtx = window.AudioContext || win.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+      audioCtxRef.current = new AudioCtx();
+    }
+    const ctx = audioCtxRef.current;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    gain.gain.setValueAtTime(0.25, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.65);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.65);
+  } catch (e) {
+    console.warn('[RestTimer] Audio notification error:', e);
+  }
+}
+
+function vibrateDone(): void {
+  if (typeof navigator === 'undefined' || !('vibrate' in navigator)) return;
+  try {
+    navigator.vibrate([180, 90, 180]);
+  } catch {
+    // Ignore unsupported vibration
+  }
+}
+
+function resolvePhase(timeLeft: number, isRunning: boolean): TimerPhase {
+  if (timeLeft === 0) return 'finished';
+  return isRunning ? 'running' : 'paused';
+}
+
 export default function RestTimer({ initialSeconds = 90, exerciseLabel, onClose }: RestTimerProps) {
   const [totalSeconds, setTotalSeconds] = useState(initialSeconds);
   const [timeLeft, setTimeLeft] = useState(initialSeconds);
@@ -15,72 +78,44 @@ export default function RestTimer({ initialSeconds = 90, exerciseLabel, onClose 
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const alertedRef = useRef(false);
-  const isFinished = timeLeft === 0;
+  const phase = resolvePhase(timeLeft, isRunning);
+  const isFinished = phase === 'finished';
+  const action = PHASE_ACTION[phase];
+  const ActionIcon = action.Icon;
 
   useEffect(() => {
+    const ref = audioCtxRef;
     return () => {
-      if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
-        audioCtxRef.current.close().catch(() => {});
+      const ctx = ref.current;
+      if (ctx && ctx.state !== 'closed') {
+        ctx.close().catch(() => {});
       }
     };
   }, []);
 
-  const playAlertBeep = useCallback(() => {
-    try {
-      const win = window as Window & { webkitAudioContext?: typeof AudioContext };
-      const AudioCtx = window.AudioContext || win.webkitAudioContext;
-      if (!AudioCtx) return;
-      if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
-        audioCtxRef.current = new AudioCtx();
-      }
-      const ctx = audioCtxRef.current;
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(880, ctx.currentTime);
-      gain.gain.setValueAtTime(0.25, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.65);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.65);
-    } catch (e) {
-      console.warn('[RestTimer] Audio notification error:', e);
-    }
-  }, []);
-
   useEffect(() => {
-    if (!isRunning || isFinished) return undefined;
+    if (phase !== 'running') return undefined;
     const interval = setInterval(() => {
       setTimeLeft((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => clearInterval(interval);
-  }, [isRunning, isFinished]);
+  }, [phase]);
 
   useEffect(() => {
     if (!isFinished || alertedRef.current) return;
     alertedRef.current = true;
-    playAlertBeep();
-    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-      try {
-        navigator.vibrate([180, 90, 180]);
-      } catch {
-        // Ignore unsupported vibration
-      }
-    }
-  }, [isFinished, playAlertBeep]);
+    playBeep(audioCtxRef);
+    vibrateDone();
+  }, [isFinished]);
 
   const handleAdjustSeconds = (delta: number) => {
     const next = Math.max(0, timeLeft + delta);
     setTimeLeft(next);
-    if (next > 0) {
-      setTotalSeconds((tot) => Math.max(tot, next));
-      if (isFinished) {
-        alertedRef.current = false;
-        setIsRunning(true);
-      }
+    if (next <= 0) return;
+    setTotalSeconds((tot) => Math.max(tot, next));
+    if (isFinished) {
+      alertedRef.current = false;
+      setIsRunning(true);
     }
   };
 
@@ -142,12 +177,10 @@ export default function RestTimer({ initialSeconds = 90, exerciseLabel, onClose 
           <button
             type="button"
             onClick={() => (isFinished ? handleRestart() : setIsRunning((r) => !r))}
-            aria-label={isFinished ? 'Reiniciar temporizador' : isRunning ? 'Pausar temporizador' : 'Reanudar temporizador'}
-            className={`w-9 h-9 rounded-lg flex items-center justify-center active:scale-95 transition-transform cursor-pointer ${
-              isRunning && !isFinished ? 'bg-surface-secondary border border-border text-foreground hover:border-foreground/30' : 'bg-emerald-500 text-slate-950 font-bold'
-            }`}
+            aria-label={action.label}
+            className={`w-9 h-9 rounded-lg flex items-center justify-center active:scale-95 transition-transform cursor-pointer ${action.btnClass}`}
           >
-            {isFinished ? <RotateCcw className="w-4 h-4" aria-hidden="true" /> : isRunning ? <Pause className="w-4 h-4" aria-hidden="true" /> : <Play className="w-4 h-4 fill-current" aria-hidden="true" />}
+            <ActionIcon className={action.iconClass} aria-hidden="true" />
           </button>
 
           {!isFinished && (
