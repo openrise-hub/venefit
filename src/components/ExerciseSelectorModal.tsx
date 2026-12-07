@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { ModalBackdrop, ModalContainer, ModalDialog, ModalHeader, ModalHeading, ModalBody, ModalFooter, ModalCloseTrigger, Button } from '@heroui/react';
 import { Check, Dumbbell, X, Search } from 'lucide-react';
-import { getExercises } from '../lib/api';
+import { filterExercisesCatalog, getExercises } from '../lib/api';
+import { DEFAULT_EXERCISES } from '../lib/exerciseCatalog';
 import { Exercise } from '../types';
 
 const MUSCLE_GROUPS = [
@@ -32,36 +33,28 @@ export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises 
   const [selectedModality, setSelectedModality] = useState<string>('Todos');
   const [includeSecondary, setIncludeSecondary] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [exercisesList, setExercisesList] = useState<Exercise[]>([]);
+  const [catalog, setCatalog] = useState<Exercise[]>(DEFAULT_EXERCISES);
   const [selectedExercises, setSelectedExercises] = useState<Exercise[]>([]);
-  const [loadedKey, setLoadedKey] = useState('');
-
-  const queryKey = `${selectedMuscleGroups.join(',')}|${selectedModality}|${debouncedQuery}|${includeSecondary}`;
-  const loading = isOpen && loadedKey !== queryKey;
-
-  useEffect(() => {
-    const handler = setTimeout(() => setDebouncedQuery(searchQuery), 300);
-    return () => clearTimeout(handler);
-  }, [searchQuery]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
     let active = true;
-    getExercises(selectedMuscleGroups, selectedModality, debouncedQuery, includeSecondary)
+    getExercises()
       .then((data) => {
-        if (!active) return;
-        setExercisesList(data);
-        setLoadedKey(queryKey);
+        if (active && data.length > 0) setCatalog(data);
       })
       .catch((e: unknown) => {
-        console.error('[ExerciseSelectorModal] Failed to load exercises:', e);
-        if (active) setLoadedKey(queryKey);
+        console.error('[ExerciseSelectorModal] Failed to hydrate exercises:', e);
       });
     return () => {
       active = false;
     };
-  }, [isOpen, selectedMuscleGroups, selectedModality, debouncedQuery, includeSecondary, queryKey]);
+  }, [isOpen]);
+
+  const exercisesList = useMemo(
+    () => filterExercisesCatalog(catalog, selectedMuscleGroups, selectedModality, searchQuery, includeSecondary),
+    [catalog, selectedMuscleGroups, selectedModality, searchQuery, includeSecondary]
+  );
 
   const toggleMuscleGroup = (group: string) => {
     setSelectedMuscleGroups((prev) => (prev.includes(group) ? prev.filter((g) => g !== group) : [...prev, group]));
@@ -222,11 +215,7 @@ export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises 
             </div>
 
             <div className="space-y-1.5 max-h-[42vh] overflow-y-auto scroll-contain pr-1">
-              {loading ? (
-                <p className="text-center py-6 text-xs font-medium text-muted" role="status" aria-live="polite">
-                  Cargando catálogo de ejercicios...
-                </p>
-              ) : exercisesList.length === 0 ? (
+              {exercisesList.length === 0 ? (
                 <p className="text-center py-6 text-xs font-medium text-muted">
                   No se encontraron ejercicios con los filtros seleccionados.
                 </p>

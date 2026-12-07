@@ -113,6 +113,9 @@ export default function PlanBuilderModal({
             <DayTabSelector
               selectedDaysOfWeek={draft.selectedDaysOfWeek}
               activeDayTab={draft.activeDayTab}
+              exerciseCounts={Object.fromEntries(
+                draft.selectedDaysOfWeek.map((d) => [d, draft.dayRoutinesConfig[d]?.exercises.length ?? 0])
+              )}
               onToggleDay={draft.toggleDay}
               onSelectActiveTab={draft.setActiveDayTab}
             />

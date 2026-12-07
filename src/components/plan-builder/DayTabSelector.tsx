@@ -13,6 +13,7 @@ export const DAYS_OF_WEEK = [
 interface DayTabSelectorProps {
   selectedDaysOfWeek: number[];
   activeDayTab?: number;
+  exerciseCounts?: Record<number, number>;
   onToggleDay: (dayId: number) => void;
   onSelectActiveTab?: (dayId: number) => void;
   hideActiveTabs?: boolean;
@@ -21,6 +22,7 @@ interface DayTabSelectorProps {
 function DayTabSelector({
   selectedDaysOfWeek,
   activeDayTab,
+  exerciseCounts,
   onToggleDay,
   onSelectActiveTab,
   hideActiveTabs = false
@@ -72,6 +74,7 @@ function DayTabSelector({
           {sortedDays.map((dayId) => {
             const dayObj = DAYS_OF_WEEK.find((d) => d.id === dayId);
             const isActive = activeDayTab === dayId;
+            const count = exerciseCounts?.[dayId];
             return (
               <button
                 key={dayId}
@@ -86,6 +89,15 @@ function DayTabSelector({
                 }`}
               >
                 <span>{dayObj ? dayObj.name : `Día ${dayId}`}</span>
+                {count !== undefined && (
+                  <span
+                    className={`text-[10px] font-black px-1.5 py-0.5 rounded tabular-nums leading-none ${
+                      isActive ? 'bg-slate-950/15 text-slate-950' : 'bg-background text-muted'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                )}
               </button>
             );
           })}
