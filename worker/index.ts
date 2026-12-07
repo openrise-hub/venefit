@@ -188,8 +188,9 @@ function generateDates(startStr: string, endStr: string, days: number[]): Array<
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return [];
 
   const out: Array<{ dateStr: string; dayOfWeek: number }> = [];
-  const cur = new Date(start);
-  for (let i = 0; cur <= end && i < 400; i++, cur.setUTCDate(cur.getUTCDate() + 1)) {
+  const totalDays = Math.min(400, Math.floor((end.getTime() - start.getTime()) / 86_400_000) + 1);
+  for (let i = 0; i < totalDays; i++) {
+    const cur = new Date(start.getTime() + i * 86_400_000);
     const dayOfWeek = cur.getUTCDay();
     if (days.includes(dayOfWeek)) {
       out.push({ dateStr: cur.toISOString().slice(0, 10), dayOfWeek });
@@ -564,7 +565,9 @@ async function handleWorkoutRoutes(request: Request, db: D1Database, user: AuthU
       }
     }
 
-    for (let i = 0; i < stmts.length; i += 80) await db.batch(stmts.slice(i, i + 80));
+    const chunks: D1PreparedStatement[][] = [];
+    for (let i = 0; i < stmts.length; i += 80) chunks.push(stmts.slice(i, i + 80));
+    await Promise.all(chunks.map((chunk) => db.batch(chunk)));
     return json(
       {
         plan: { id: planId, client_id: body.clientId, name: body.planName.trim(), start_date: body.startDateStr, end_date: body.endDateStr, notes: '', created: now },

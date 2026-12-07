@@ -12,6 +12,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "lint": "oxlint -c .oxlintrc.json src worker",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.worker.json --noEmit",
+    "check": "npm run lint && npm run typecheck && npm run build",
     "cf:types": "cf workers types",
     "cf:build": "cf build",
     "cf:deploy": "cf deploy"

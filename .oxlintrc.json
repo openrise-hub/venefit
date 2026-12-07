@@ -1,0 +1,34 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "oxc", "unicorn"],
+  "ignorePatterns": [
+    ".agents/**",
+    ".cloudflare/**",
+    ".vite/**",
+    ".wrangler/**",
+    "dist/**",
+    "node_modules/**",
+    "public/sw.js"
+  ],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error"
+  },
+  "rules": {
+    "typescript/no-explicit-any": "error",
+    "typescript/no-non-null-assertion": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/consistent-type-assertions": ["error", { "assertionStyle": "as" }],
+    "eslint/eqeqeq": ["error", "always", { "null": "ignore" }],
+    "eslint/max-depth": ["error", { "max": 3 }],
+    "eslint/no-var": "error",
+    "eslint/prefer-const": "error",
+    "eslint/no-unused-vars": ["error", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
+    "oxc/no-accumulating-spread": "error",
+    "oxc/no-map-spread": "off",
+    "react/exhaustive-deps": "warn",
+    "react/react-in-jsx-scope": "off",
+    "unicorn/no-abusive-eslint-disable": "error"
+  }
+}
