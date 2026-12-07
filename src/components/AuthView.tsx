@@ -154,7 +154,6 @@ export default function AuthView({ onLoginSuccess }: AuthViewProps) {
               variant="primary"
               className="w-full h-11 mt-1 font-black text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl flex items-center justify-center gap-2"
               isDisabled={loading}
-              onPress={() => handleSubmit()}
             >
               {loading ? (
                 <>
