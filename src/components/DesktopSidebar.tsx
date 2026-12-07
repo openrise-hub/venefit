@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import VenefitLogo from './VenefitLogo';
 import { getCurrentTrainer, logoutTrainer } from '../lib/auth';
+import { showToast } from '../lib/toastStore';
 import { getThemePreference, setThemePreference, ThemePreference } from '../lib/theme';
 import { Client } from '../types';
 
@@ -25,10 +26,9 @@ interface DesktopSidebarProps {
   onOpenPlanBuilder: () => void;
 }
 
-function handleLogout() {
-  if (window.confirm('¿Seguro que deseas cerrar la sesión del entrenador?')) {
-    logoutTrainer();
-  }
+function confirmSignOut() {
+  logoutTrainer();
+  showToast('Sesión cerrada', 'info');
 }
 
 export default function DesktopSidebar({
@@ -43,6 +43,7 @@ export default function DesktopSidebar({
   const currentTrainer = getCurrentTrainer();
   const [themePref, setThemePref] = useState<ThemePreference>(() => getThemePreference());
   const [clientFilter, setClientFilter] = useState('');
+  const [confirmingLogout, setConfirmingLogout] = useState(false);
 
   const cycleTheme = () => {
     const next: ThemePreference =
@@ -258,15 +259,36 @@ export default function DesktopSidebar({
               {currentTrainer.email}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            title="Cerrar sesión"
-            aria-label={`Cerrar sesión de ${currentTrainer.name || currentTrainer.email}`}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-muted hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer shrink-0"
-          >
-            <LogOut className="w-4 h-4" aria-hidden="true" />
-          </button>
+          {confirmingLogout ? (
+            <div className="flex items-center gap-1 h-8 px-1.5 rounded-lg border border-rose-500/35 bg-rose-500/12 shrink-0">
+              <button
+                type="button"
+                onClick={confirmSignOut}
+                aria-label="Confirmar cerrar sesión"
+                className="h-6 px-2 rounded bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-bold cursor-pointer"
+              >
+                Salir
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmingLogout(false)}
+                aria-label="Cancelar cerrar sesión"
+                className="w-6 h-6 rounded flex items-center justify-center text-muted hover:text-foreground cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmingLogout(true)}
+              title="Cerrar sesión"
+              aria-label={`Cerrar sesión de ${currentTrainer.name || currentTrainer.email}`}
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-muted hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer shrink-0"
+            >
+              <LogOut className="w-4 h-4" aria-hidden="true" />
+            </button>
+          )}
         </div>
       )}
     </aside>
