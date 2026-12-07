@@ -14,146 +14,176 @@ export type MuscleGroupCategory =
   | 'Gemelos'
   | 'Antebrazo';
 
-export type EquipmentModality =
-  | 'Peso Libre'
-  | 'Poleas'
-  | 'Máquinas';
+export type EquipmentModality = 'Peso Libre' | 'Poleas' | 'Máquinas';
+export type WeightUnit = 'kg' | 'lb';
 
 export type TrainingTechnique =
-  | 'straight'     // Serie Normal / Estandar
-  | 'superset'     // Superserie
-  | 'multiseries'  // Triserie / Serie Gigante
-  | 'dropset'      // Serie Descendente / Drop Set
-  | 'rest_pause'   // Rest-Pause
-  | 'myo_reps'     // Myo-Reps
-  | 'top_backoff'; // Top Set / Back-off
-
-export type SetType =
-  | 'normal'
-  | 'warmup'
+  | 'straight'
+  | 'superset'
+  | 'multiseries'
   | 'dropset'
   | 'rest_pause'
-  | 'myo_rep';
+  | 'myo_reps'
+  | 'top_backoff';
+
+export type SetType = 'normal' | 'warmup' | 'dropset' | 'rest_pause' | 'myo_rep';
 
 export interface DropDetail {
   weight: number;
   reps: number;
-  unit?: 'kg' | 'lb';
-}
-
-export interface Client {
-  id: string;
-  name: string;
-  email?: string;
-  phone?: string;
-  goal?: string;
-  current_weight?: number;
-  height?: number;
-  notes?: string;
-  trainer?: string;
-  created?: string;
-  updated?: string;
-}
-
-export interface Exercise {
-  id: string;
-  name: string;
-  primary_muscle?: string;
-  muscle_groups?: string[];
-  modality?: EquipmentModality | string;
-  equipment?: string;
-  category?: string;
-  description?: string;
-}
-
-export interface RoutineExercise {
-  id: string;
-  routine: string;
-  routine_id?: string;
-  exercise: string;
-  exercise_id?: string;
-  custom_name?: string;
-  sort_order: number;
-  group_tag?: string; // e.g. "A", "B", "C" para enlazar A1, A2
-  technique?: TrainingTechnique | string;
-  notes?: string;
-  target_sets: number;
-  target_reps: string;
-  target_rir: number;
-  target_rest_sec: number;
-  target_weight: number;
-  weight_unit: 'kg' | 'lb';
-  expandedExercise?: Exercise;
-  setResults?: Record<number, ExerciseSetResult>;
-}
-
-export interface ExerciseSetResult {
-  id?: string;
-  routine_exercise: string;
-  routine_exercise_id?: string;
-  date: string;
-  set_number: number;
-  set_type?: SetType | string;
-  completed_reps?: number | string;
-  reps?: number | string;
-  weight_used?: number | string;
-  weight?: number | string;
-  unit?: 'kg' | 'lb';
-  weight_unit?: 'kg' | 'lb';
-  actual_rir?: number;
-  rir?: number;
-  drop_details?: DropDetail[];
-  completed: boolean;
-}
-
-export interface ClientPlan {
-  id: string;
-  client: string;
-  client_id?: string;
-  name: string;
-  plan_name?: string;
-  start_date: string;
-  end_date: string;
-  notes?: string;
-  created?: string;
-}
-
-export interface DayRoutine {
-  id: string;
-  plan?: string;
-  plan_id?: string;
-  client: string;
-  client_id?: string;
-  date: string;
-  date_iso?: string;
-  day_of_week?: number;
-  routine_name: string;
-  muscle_groups?: string[];
-}
-
-export interface DayRoutineConfig {
-  routineName: string;
-  muscleGroups?: string[];
-  exercises: Array<{
-    exercise_id: string;
-    name: string;
-    primary_muscle?: string;
-    muscle_groups?: string[];
-    modality?: string;
-    group_tag?: string;
-    technique?: TrainingTechnique | string;
-    notes?: string;
-    target_sets: number;
-    target_reps: string;
-    target_rir: number;
-    target_rest_sec: number;
-    target_weight: number;
-    weight_unit: 'kg' | 'lb';
-  }>;
+  unit?: WeightUnit;
 }
 
 export interface TrainerUser {
   id: string;
   email: string;
-  name?: string;
+  name: string;
 }
+
+export type AuthSession =
+  | { kind: 'anonymous' }
+  | { kind: 'preview'; trainer: TrainerUser }
+  | { kind: 'cloud'; token: string; trainer: TrainerUser };
+
+export interface Client {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  goal: string;
+  current_weight: number;
+  height: number;
+  notes: string;
+  created: string;
+  updated?: string;
+}
+
+export type ClientInput = Partial<Omit<Client, 'id' | 'created' | 'updated'>> & { name: string };
+
+export interface Exercise {
+  id: string;
+  name: string;
+  primary_muscle: MuscleGroupCategory;
+  muscle_groups: string[];
+  modality: EquipmentModality;
+  equipment: string;
+  description: string;
+}
+
+export interface ExerciseSetResult {
+  id?: string;
+  routine_exercise_id: string;
+  date: string;
+  set_number: number;
+  set_type: SetType;
+  completed_reps: number;
+  weight_used: number;
+  weight_unit: WeightUnit;
+  actual_rir: number;
+  drop_details: DropDetail[];
+  completed: boolean;
+}
+
+export interface SetInputPayload {
+  routine_exercise_id: string;
+  date: string;
+  set_number: number;
+  set_type?: SetType;
+  completed_reps?: number | string;
+  weight_used?: number | string;
+  weight_unit?: WeightUnit;
+  actual_rir?: number;
+  drop_details?: DropDetail[];
+  completed?: boolean;
+}
+
+export interface RoutineExercise {
+  id: string;
+  routine_id: string;
+  exercise_id: string;
+  custom_name?: string;
+  sort_order: number;
+  group_tag: string;
+  technique: TrainingTechnique;
+  notes: string;
+  target_sets: number;
+  target_reps: string;
+  target_rir: number;
+  target_rest_sec: number;
+  target_weight: number;
+  weight_unit: WeightUnit;
+  expandedExercise?: Exercise;
+  setResults?: Record<number, ExerciseSetResult>;
+}
+
+export interface ClientPlan {
+  id: string;
+  client_id: string;
+  name: string;
+  start_date: string;
+  end_date: string;
+  notes: string;
+  created: string;
+}
+
+export interface DayRoutine {
+  id: string;
+  plan_id?: string | null;
+  client_id: string;
+  date: string;
+  day_of_week: number;
+  routine_name: string;
+  muscle_groups: string[];
+}
+
+export interface DayWorkout {
+  routine: DayRoutine;
+  exercises: RoutineExercise[];
+}
+
+export interface PlanExerciseDraft {
+  draftId: string;
+  exercise_id: string;
+  name: string;
+  primary_muscle?: MuscleGroupCategory;
+  muscle_groups: string[];
+  modality?: EquipmentModality;
+  group_tag: string;
+  technique: TrainingTechnique;
+  notes: string;
+  target_sets: number;
+  target_reps: string;
+  target_rir: number;
+  target_rest_sec: number;
+  target_weight: number;
+  weight_unit: WeightUnit;
+}
+
+export interface DayRoutineConfig {
+  routineName: string;
+  muscleGroups: string[];
+  exercises: PlanExerciseDraft[];
+}
+
+export type SetFieldUpdate =
+  | { field: 'weight'; value: string }
+  | { field: 'reps'; value: string }
+  | { field: 'rir'; value: number }
+  | { field: 'completed'; value: boolean };
+
+export type DayWorkoutState =
+  | { status: 'loading' }
+  | { status: 'empty'; routine: DayRoutine | null }
+  | { status: 'active'; routine: DayRoutine; exercises: RoutineExercise[] };
+
+export type AppModal =
+  | { kind: 'none' }
+  | { kind: 'new_client' }
+  | { kind: 'edit_client'; client: Client }
+  | { kind: 'plan_builder' };
+
+export type PlanStatus =
+  | { kind: 'archived'; label: 'Archivado'; chipClass: string }
+  | { kind: 'finished'; label: 'Finalizado'; chipClass: string }
+  | { kind: 'upcoming'; label: 'Próximo'; chipClass: string }
+  | { kind: 'active'; label: 'Activo'; chipClass: string };
