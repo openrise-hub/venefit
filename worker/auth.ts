@@ -7,10 +7,12 @@ export interface AuthUser {
   name: string;
 }
 
+interface SessionUserRow extends AuthUser {
+  expires_at: string;
+}
+
 function bytesToHex(bytes: Uint8Array): string {
-  return Array.from(bytes)
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 function hexToBytes(hex: string): Uint8Array {
@@ -22,92 +24,49 @@ function hexToBytes(hex: string): Uint8Array {
   return out;
 }
 
+async function derivePbkdf2(password: string, salt: Uint8Array, iterations: number, bits: number): Promise<Uint8Array> {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const derived = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, key, bits);
+  return new Uint8Array(derived);
+}
+
 export async function sha256Hex(input: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
   return bytesToHex(new Uint8Array(digest));
 }
 
 export async function hashPassword(password: string): Promise<string> {
-  const salt = new Uint8Array(16);
-  crypto.getRandomValues(salt);
-
-  const keyMaterial = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(password),
-    'PBKDF2',
-    false,
-    ['deriveBits']
-  );
-
-  const derivedBits = await crypto.subtle.deriveBits(
-    {
-      name: 'PBKDF2',
-      salt,
-      iterations: PBKDF2_ITERATIONS,
-      hash: 'SHA-256'
-    },
-    keyMaterial,
-    256
-  );
-
-  return `pbkdf2$${PBKDF2_ITERATIONS}$${bytesToHex(salt)}$${bytesToHex(new Uint8Array(derivedBits))}`;
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const derived = await derivePbkdf2(password, salt, PBKDF2_ITERATIONS, 256);
+  return `pbkdf2$${PBKDF2_ITERATIONS}$${bytesToHex(salt)}$${bytesToHex(derived)}`;
 }
 
 export async function verifyPassword(password: string, storedHash: string): Promise<boolean> {
-  const parts = storedHash.split('$');
-  if (parts.length !== 4 || parts[0] !== 'pbkdf2') return false;
+  const [algo, iterStr, saltHex, expectedHex] = storedHash.split('$');
+  if (algo !== 'pbkdf2' || !iterStr || !saltHex || !expectedHex) return false;
 
-  const iterations = parseInt(parts[1], 10);
+  const iterations = parseInt(iterStr, 10);
   if (!Number.isFinite(iterations) || iterations < 10_000) return false;
 
-  const salt = hexToBytes(parts[2]);
-  const expected = hexToBytes(parts[3]);
-
-  const keyMaterial = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(password),
-    'PBKDF2',
-    false,
-    ['deriveBits']
-  );
-
-  const derivedBits = await crypto.subtle.deriveBits(
-    {
-      name: 'PBKDF2',
-      salt,
-      iterations,
-      hash: 'SHA-256'
-    },
-    keyMaterial,
-    expected.byteLength * 8
-  );
-
-  const actual = new Uint8Array(derivedBits);
-  if (actual.byteLength !== expected.byteLength) return false;
-
-  // Constant-time comparison via Web Crypto
-  return crypto.subtle.timingSafeEqual(actual, expected);
+  const expected = hexToBytes(expectedHex);
+  const actual = await derivePbkdf2(password, hexToBytes(saltHex), iterations, expected.byteLength * 8);
+  return actual.byteLength === expected.byteLength && crypto.subtle.timingSafeEqual(actual, expected);
 }
 
 export async function createSession(db: D1Database, userId: string): Promise<string> {
-  const tokenBytes = new Uint8Array(32);
-  crypto.getRandomValues(tokenBytes);
-  const rawToken = bytesToHex(tokenBytes);
-  const tokenHash = await sha256Hex(rawToken);
+  const rawToken = bytesToHex(crypto.getRandomValues(new Uint8Array(32)));
   const expiresAt = new Date(Date.now() + SESSION_TTL_DAYS * 86_400_000).toISOString();
-
   await db
     .prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)')
-    .bind(tokenHash, userId, expiresAt)
+    .bind(await sha256Hex(rawToken), userId, expiresAt)
     .run();
-
   return rawToken;
 }
 
 export function extractBearerToken(request: Request): string | null {
-  const authHeader = request.headers.get('Authorization') || '';
-  if (!authHeader.startsWith('Bearer ')) return null;
-  const token = authHeader.slice(7).trim();
+  const header = request.headers.get('Authorization') ?? '';
+  if (!header.startsWith('Bearer ')) return null;
+  const token = header.slice(7).trim();
   return token.length >= 16 ? token : null;
 }
 
@@ -119,12 +78,11 @@ export async function getAuthenticatedUser(request: Request, db: D1Database): Pr
   const row = await db
     .prepare(
       `SELECT u.id, u.email, u.name, s.expires_at
-       FROM sessions s
-       JOIN users u ON u.id = s.user_id
+       FROM sessions s JOIN users u ON u.id = s.user_id
        WHERE s.token_hash = ?`
     )
     .bind(tokenHash)
-    .first<{ id: string; email: string; name: string; expires_at: string }>();
+    .first<SessionUserRow>();
 
   if (!row) return null;
   if (new Date(row.expires_at).getTime() <= Date.now()) {
@@ -138,6 +96,5 @@ export async function getAuthenticatedUser(request: Request, db: D1Database): Pr
 export async function revokeSession(request: Request, db: D1Database): Promise<void> {
   const rawToken = extractBearerToken(request);
   if (!rawToken) return;
-  const tokenHash = await sha256Hex(rawToken);
-  await db.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(tokenHash).run();
+  await db.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(await sha256Hex(rawToken)).run();
 }
