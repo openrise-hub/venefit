@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Users, Plus, LogOut, Sun, Moon, Laptop, X } from 'lucide-react';
 import VenefitLogo from './VenefitLogo';
 import { getCurrentTrainer, logoutTrainer } from '../lib/auth';
@@ -30,6 +30,12 @@ export default function Header({
   const currentTrainer = getCurrentTrainer();
   const [themePref, setThemePref] = useState<ThemePreference>(() => getThemePreference());
   const [confirmingLogout, setConfirmingLogout] = useState(false);
+
+  useEffect(() => {
+    if (!confirmingLogout) return undefined;
+    const t = setTimeout(() => setConfirmingLogout(false), 4000);
+    return () => clearTimeout(t);
+  }, [confirmingLogout]);
 
   const clientOptions = useMemo(
     () => clients.map((c) => ({ value: c.id, label: c.name })),

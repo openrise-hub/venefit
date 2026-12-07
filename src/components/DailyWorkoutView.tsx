@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarX, CheckCircle2, Play, Plus, Timer } from 'lucide-react';
+import { CalendarX, Check, CheckCircle2, Edit3, Play, Plus, Timer, X } from 'lucide-react';
 import {
   addExerciseToRoutine,
   createAdHocDayRoutine,
   deleteRoutineExercise,
+  renameRoutine,
   saveSetResult,
   updateExerciseSortOrder,
   updateRoutineExercise
@@ -76,6 +77,8 @@ export default function DailyWorkoutView({
   const [activeTimer, setActiveTimer] = useState<{ seconds: number; label?: string; triggerId: number } | null>(null);
   const [isSelectorOpen, setIsSelectorOpen] = useState(false);
   const [startingSession, setStartingSession] = useState(false);
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [titleDraft, setTitleDraft] = useState('');
   const [autoRestEnabled, setAutoRestEnabled] = useState<boolean>(() => {
     try {
       return localStorage.getItem(AUTO_REST_KEY) === 'true';
@@ -193,12 +196,21 @@ export default function DailyWorkoutView({
           nextRow = { ...current, reps, completed: update.value };
           break;
         }
+        case 'prefill':
+          nextRow = {
+            ...current,
+            weight: update.weight,
+            reps: update.reps,
+            unit: update.unit,
+            rir: update.rir
+          };
+          break;
       }
 
       commitSetRow(routineExId, setNum, nextRow);
       const timerKey = `${routineExId}_${setNum}`;
 
-      if (update.field === 'completed' || update.field === 'rir') {
+      if (update.field === 'completed' || update.field === 'rir' || update.field === 'prefill') {
         clearDebounce(timerKey);
         void persistSet(routineExId, setNum, nextRow);
         if (update.field === 'completed' && update.value && autoRestEnabled && exMeta) {
@@ -289,6 +301,16 @@ export default function DailyWorkoutView({
     },
     [routineData, clientId, dateStr, mutate, onRoutineMutated]
   );
+
+  const handleSaveTitle = useCallback(async () => {
+    if (!routineData) return;
+    const clean = titleDraft.trim();
+    setEditingTitle(false);
+    if (!clean || clean === routineData.routine_name) return;
+    await renameRoutine(routineData.id, clean);
+    void mutate();
+    onRoutineMutated?.();
+  }, [routineData, titleDraft, mutate, onRoutineMutated]);
 
   const handleRemoveExercise = useCallback(
     async (routineExId: string) => {
@@ -420,9 +442,60 @@ export default function DailyWorkoutView({
         <div className="px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-base sm:text-lg font-black tracking-tight font-heading text-foreground truncate">
-                {viewState.routine.routine_name}
-              </h2>
+              {editingTitle ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void handleSaveTitle();
+                  }}
+                  className="flex items-center gap-1.5 min-w-0"
+                >
+                  <input
+                    type="text"
+                    autoFocus
+                    value={titleDraft}
+                    onChange={(e) => setTitleDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') setEditingTitle(false);
+                    }}
+                    aria-label="Nombre de la sesión"
+                    className="h-8 px-2.5 rounded-lg border border-emerald-500 bg-background text-sm font-bold text-foreground focus:outline-none w-52 sm:w-64"
+                  />
+                  <button
+                    type="submit"
+                    aria-label="Guardar nombre de sesión"
+                    className="w-8 h-8 rounded-lg bg-emerald-500 text-slate-950 flex items-center justify-center cursor-pointer"
+                  >
+                    <Check className="w-4 h-4 stroke-[2.75]" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditingTitle(false)}
+                    aria-label="Cancelar edición de nombre"
+                    className="w-8 h-8 rounded-lg border border-border bg-surface-secondary text-muted hover:text-foreground flex items-center justify-center cursor-pointer"
+                  >
+                    <X className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </form>
+              ) : (
+                <>
+                  <h2 className="text-base sm:text-lg font-black tracking-tight font-heading text-foreground truncate">
+                    {viewState.routine.routine_name}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTitleDraft(viewState.routine.routine_name);
+                      setEditingTitle(true);
+                    }}
+                    aria-label="Renombrar esta sesión"
+                    title="Renombrar sesión"
+                    className="w-6 h-6 rounded-md text-muted hover:text-foreground hover:bg-surface-secondary flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                </>
+              )}
               {isSessionComplete && (
                 <span className="inline-flex items-center gap-1 h-5 px-2 rounded-md bg-emerald-500 text-slate-950 text-[10px] font-black uppercase tracking-wider">
                   <CheckCircle2 className="w-3 h-3 stroke-[2.75]" aria-hidden="true" />

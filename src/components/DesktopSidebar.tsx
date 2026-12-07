@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   Calendar,
   Users,
@@ -44,6 +44,12 @@ export default function DesktopSidebar({
   const [themePref, setThemePref] = useState<ThemePreference>(() => getThemePreference());
   const [clientFilter, setClientFilter] = useState('');
   const [confirmingLogout, setConfirmingLogout] = useState(false);
+
+  useEffect(() => {
+    if (!confirmingLogout) return undefined;
+    const t = setTimeout(() => setConfirmingLogout(false), 4000);
+    return () => clearTimeout(t);
+  }, [confirmingLogout]);
 
   const cycleTheme = () => {
     const next: ThemePreference =

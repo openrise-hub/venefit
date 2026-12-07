@@ -37,6 +37,13 @@ function toDraft(ex: Exercise): PlanExerciseDraft {
   };
 }
 
+function deriveMuscles(exercises: PlanExerciseDraft[], fallback: string[]): string[] {
+  const unique = Array.from(
+    new Set(exercises.map((e) => e.primary_muscle).filter((m): m is NonNullable<typeof m> => Boolean(m)))
+  );
+  return unique.length > 0 ? unique : fallback;
+}
+
 export function usePlanDraft(initialName = 'Plan de Entrenamiento') {
   const [planName, setPlanName] = useState(initialName);
   const [startDateStr, setStartDateStr] = useState(() => formatDateISO(new Date()));
@@ -82,9 +89,10 @@ export function usePlanDraft(initialName = 'Plan de Entrenamiento') {
     (selected: Exercise[]) => {
       setDayRoutinesConfig((prev) => {
         const current = prev[activeDayTab] ?? { routineName: DEFAULT_ROUTINE_NAME, muscleGroups: [], exercises: [] };
+        const exercises = [...current.exercises, ...selected.map(toDraft)];
         return {
           ...prev,
-          [activeDayTab]: { ...current, exercises: [...current.exercises, ...selected.map(toDraft)] }
+          [activeDayTab]: { ...current, exercises, muscleGroups: deriveMuscles(exercises, current.muscleGroups) }
         };
       });
     },
@@ -109,7 +117,8 @@ export function usePlanDraft(initialName = 'Plan de Entrenamiento') {
     setDayRoutinesConfig((prev) => {
       const current = prev[dayId];
       if (!current) return prev;
-      return { ...prev, [dayId]: { ...current, exercises: current.exercises.filter((_, i) => i !== index) } };
+      const exercises = current.exercises.filter((_, i) => i !== index);
+      return { ...prev, [dayId]: { ...current, exercises, muscleGroups: deriveMuscles(exercises, []) } };
     });
   }, []);
 

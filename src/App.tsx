@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { useSWRConfig } from 'swr';
 import { Plus, Users } from 'lucide-react';
 import Header from './components/Header';
 import Navigation from './components/Navigation';
@@ -23,7 +24,27 @@ import { AppModal, AuthSession, Client, ClientPlan } from './types';
 const PlanBuilderModal = lazy(() => import('./components/PlanBuilderModal'));
 const ClientOnboardingModal = lazy(() => import('./components/ClientOnboardingModal'));
 
+const LAST_CLIENT_KEY = 'venefit_last_client_id';
+
+function getStoredClientId(): string | undefined {
+  try {
+    return localStorage.getItem(LAST_CLIENT_KEY) || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function storeClientId(clientId: string | null): void {
+  try {
+    if (clientId) localStorage.setItem(LAST_CLIENT_KEY, clientId);
+    else localStorage.removeItem(LAST_CLIENT_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export default function App() {
+  const { mutate: mutateGlobal } = useSWRConfig();
   const [session, setSession] = useState<AuthSession>(() => getAuthSession());
   const [activeTab, setActiveTab] = useState('workout');
   const [selectedDateStr, setSelectedDateStr] = useState(() => formatDateISO(new Date()));
@@ -67,8 +88,10 @@ export default function App() {
         setLoadingClients(true);
         const data = await getClients();
         setClients(data);
-        const nextClient = (targetClientId ? data.find((c) => c.id === targetClientId) : undefined) ?? data[0] ?? null;
+        const preferredId = targetClientId ?? getStoredClientId();
+        const nextClient = (preferredId ? data.find((c) => c.id === preferredId) : undefined) ?? data[0] ?? null;
         setSelectedClient(nextClient);
+        storeClientId(nextClient?.id ?? null);
         if (nextClient) void fetchClientPlans(nextClient.id);
         else setClientPlans([]);
       } finally {
@@ -84,20 +107,23 @@ export default function App() {
     };
     void init();
     return subscribeAuthChange((nextSession) => {
+      void mutateGlobal(() => true, undefined, { revalidate: false });
       setSession(nextSession);
       if (nextSession.kind !== 'anonymous') {
         void loadClientsData();
       } else {
+        storeClientId(null);
         setClients([]);
         setSelectedClient(null);
         setClientPlans([]);
       }
     });
-  }, [loadClientsData]);
+  }, [loadClientsData, mutateGlobal]);
 
   const handleSelectClient = useCallback(
     (client: Client) => {
       setSelectedClient(client);
+      storeClientId(client.id);
       void fetchClientPlans(client.id);
     },
     [fetchClientPlans]

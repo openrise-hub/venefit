@@ -190,6 +190,7 @@ export default function ClientOnboardingModal({ isOpen, onClose, onClientCreated
                       {draft.selectedDaysOfWeek.map((dayId) => {
                         const dayObj = DAYS_OF_WEEK.find((d) => d.id === dayId);
                         const isActive = draft.activeDayTab === dayId;
+                        const count = draft.dayRoutinesConfig[dayId]?.exercises.length ?? 0;
                         return (
                           <button
                             key={dayId}
@@ -202,6 +203,13 @@ export default function ClientOnboardingModal({ isOpen, onClose, onClientCreated
                             }`}
                           >
                             <span>{dayObj ? dayObj.name : `Día ${dayId}`}</span>
+                            <span
+                              className={`text-[10px] font-black px-1.5 py-0.5 rounded tabular-nums leading-none ${
+                                isActive ? 'bg-slate-950/15 text-slate-950' : 'bg-surface-secondary text-muted'
+                              }`}
+                            >
+                              {count}
+                            </span>
                           </button>
                         );
                       })}

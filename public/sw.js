@@ -1,4 +1,4 @@
-const CACHE_NAME = 'venefit-v3';
+const CACHE_NAME = 'venefit-v4';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

@@ -1,7 +1,7 @@
 import React, { memo, useState } from 'react';
 import { Button, ModalBackdrop, ModalContainer, ModalDialog, ModalHeading } from '@heroui/react';
-import { ArrowDown, ArrowUp, Check, Edit3, GripVertical, Info, Minus, Plus, Timer, Trash2 } from 'lucide-react';
-import { RoutineExercise, SetFieldUpdate, SetType, TrainingTechnique, WeightUnit } from '../types';
+import { ArrowDown, ArrowUp, Check, Edit3, GripVertical, Info, Minus, Plus, Timer, Trash2, TrendingUp } from 'lucide-react';
+import { PreviousSetSnapshot, RoutineExercise, SetFieldUpdate, SetType, TrainingTechnique, WeightUnit } from '../types';
 import EditExerciseTargetModal from './EditExerciseTargetModal';
 import VenefitSelect, { VenefitSelectOption } from './VenefitSelect';
 
@@ -49,6 +49,17 @@ interface ExerciseCardProps {
   onRemoveExercise?: (routineExId: string) => Promise<void> | void;
 }
 
+function toKg(weight: number, unit: WeightUnit): number {
+  return unit === 'lb' ? weight / 2.20462 : weight;
+}
+
+function isProgressionOverPrev(row: SetRowDraft | undefined, prev: PreviousSetSnapshot | undefined): boolean {
+  if (!row?.completed || !prev) return false;
+  const curVol = toKg(parseFloat(row.weight) || 0, row.unit) * (parseInt(row.reps, 10) || 0);
+  const prevVol = toKg(prev.weight_used, prev.weight_unit) * prev.completed_reps;
+  return curVol > prevVol && prevVol > 0;
+}
+
 function ExerciseCard({
   exItem,
   exIdx,
@@ -73,6 +84,16 @@ function ExerciseCard({
   const modality = exercise?.modality ?? null;
   const numSets = exItem.target_sets || 3;
   const isSpecialTechnique = exItem.technique !== 'straight';
+  const previousSets = exItem.previousSets ?? {};
+  const hasPrevious = Object.keys(previousSets).length > 0;
+
+  const focusField = (field: 'weight' | 'reps', setNum: number) => {
+    const el = document.getElementById(`set-${exItem.id}-${setNum}-${field}`);
+    if (el instanceof HTMLInputElement) {
+      el.focus();
+      el.select();
+    }
+  };
 
   let completedCount = 0;
   for (let s = 1; s <= numSets; s++) {
@@ -197,7 +218,10 @@ function ExerciseCard({
           <table className="w-full text-xs text-left border-collapse" aria-label={`Tabla de series para ${displayName}`}>
             <thead>
               <tr className="text-[10px] font-bold uppercase tracking-wider text-muted border-b border-border bg-surface-secondary/40">
-                <th scope="col" className="py-2 pl-3 pr-1.5 sm:pl-4 w-12">Set</th>
+                <th scope="col" className="py-2 pl-3 pr-1.5 sm:pl-4 w-10">Set</th>
+                {hasPrevious && (
+                  <th scope="col" className="hidden sm:table-cell py-2 px-1.5 w-24">Anterior</th>
+                )}
                 <th scope="col" className="py-2 px-1.5 sm:px-2.5">Peso</th>
                 <th scope="col" className="py-2 px-1.5 sm:px-2.5">Reps</th>
                 <th scope="col" className="py-2 px-1.5 sm:px-2.5">RIR</th>
@@ -207,12 +231,25 @@ function ExerciseCard({
             <tbody className="divide-y divide-border/70">
               {Array.from({ length: numSets }, (_, i) => i + 1).map((setNum) => {
                 const row = exSets[setNum];
+                const prev = previousSets[setNum];
                 const weightVal = row ? row.weight : exItem.target_weight > 0 ? String(exItem.target_weight) : '';
                 const repsVal = row?.reps ?? '';
                 const unitVal = row?.unit ?? exItem.weight_unit;
                 const rirVal = row?.rir ?? exItem.target_rir;
                 const isCompleted = row?.completed ?? false;
                 const isDropSet = exItem.technique === 'dropset' && setNum === numSets;
+                const beatPrevious = isProgressionOverPrev(row, prev);
+
+                const applyPrevious = () => {
+                  if (!prev) return;
+                  onSetChange(exItem.id, setNum, {
+                    field: 'prefill',
+                    weight: String(prev.weight_used),
+                    reps: String(prev.completed_reps),
+                    unit: prev.weight_unit,
+                    rir: prev.actual_rir
+                  });
+                };
 
                 return (
                   <tr
@@ -220,15 +257,50 @@ function ExerciseCard({
                     className={`transition-colors ${isCompleted ? 'bg-emerald-500/[0.07]' : isDropSet ? 'bg-amber-500/[0.04]' : ''}`}
                   >
                     <td className="py-2 pl-3 pr-1.5 sm:pl-4 font-bold tabular-nums">
-                      <div className="flex items-center gap-1">
-                        <span className={`text-xs font-black ${isCompleted ? 'text-emerald-500' : 'text-muted'}`}>{setNum}</span>
-                        {isDropSet && <span className="text-[9px] font-black uppercase px-1 rounded bg-amber-500/15 text-amber-500">D</span>}
+                      <div className="flex flex-col items-start gap-0.5">
+                        <div className="flex items-center gap-1">
+                          <span className={`text-xs font-black ${isCompleted ? 'text-emerald-500' : 'text-muted'}`}>{setNum}</span>
+                          {isDropSet && <span className="text-[9px] font-black uppercase px-1 rounded bg-amber-500/15 text-amber-500">D</span>}
+                          {beatPrevious && (
+                            <TrendingUp className="w-3 h-3 text-emerald-500" aria-label="Superaste la sesión anterior" />
+                          )}
+                        </div>
+                        {prev && (
+                          <button
+                            type="button"
+                            onClick={applyPrevious}
+                            title={`Copiar sesión anterior (${prev.weight_used} ${prev.weight_unit} × ${prev.completed_reps})`}
+                            aria-label={`Copiar anterior: ${prev.weight_used} ${prev.weight_unit} por ${prev.completed_reps} reps`}
+                            className="sm:hidden text-[10px] font-semibold text-muted hover:text-emerald-500 tabular-nums leading-none cursor-pointer"
+                          >
+                            {prev.weight_used}×{prev.completed_reps}
+                          </button>
+                        )}
                       </div>
                     </td>
+
+                    {hasPrevious && (
+                      <td className="hidden sm:table-cell py-2 px-1.5">
+                        {prev ? (
+                          <button
+                            type="button"
+                            onClick={applyPrevious}
+                            title="Clic para copiar peso y reps de la sesión anterior"
+                            aria-label={`Copiar anterior serie ${setNum}: ${prev.weight_used} ${prev.weight_unit} por ${prev.completed_reps} reps`}
+                            className="h-7 px-2 rounded-md bg-surface-secondary/70 hover:bg-emerald-500/15 hover:text-emerald-500 text-[11px] font-semibold text-muted tabular-nums transition-colors cursor-pointer"
+                          >
+                            {prev.weight_used}{prev.weight_unit} × {prev.completed_reps}
+                          </button>
+                        ) : (
+                          <span className="text-[11px] text-muted/40">--</span>
+                        )}
+                      </td>
+                    )}
 
                     <td className="py-2 px-1.5 sm:px-2.5">
                       <div className="flex items-center gap-1">
                         <input
+                          id={`set-${exItem.id}-${setNum}-weight`}
                           type="number"
                           inputMode="decimal"
                           step="0.5"
@@ -236,6 +308,12 @@ function ExerciseCard({
                           value={weightVal}
                           onFocus={(e) => e.currentTarget.select()}
                           onChange={(e) => onSetChange(exItem.id, setNum, { field: 'weight', value: e.target.value })}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              focusField('reps', setNum);
+                            }
+                          }}
                           onBlur={() => onSetBlur?.(exItem.id, setNum)}
                           aria-label={`Peso en ${unitVal} para serie ${setNum} de ${displayName}`}
                           className="w-16 sm:w-20 h-10 sm:h-9 rounded-lg border border-border px-2 text-center text-sm sm:text-xs font-bold bg-background text-foreground placeholder:text-muted/60 focus:outline-none focus:border-emerald-500 tabular-nums"
@@ -254,12 +332,23 @@ function ExerciseCard({
 
                     <td className="py-2 px-1 sm:px-2.5">
                       <input
+                        id={`set-${exItem.id}-${setNum}-reps`}
                         type="number"
                         inputMode="numeric"
                         placeholder={exItem.target_reps || '0'}
                         value={repsVal}
                         onFocus={(e) => e.currentTarget.select()}
                         onChange={(e) => onSetChange(exItem.id, setNum, { field: 'reps', value: e.target.value })}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            if (!isCompleted) {
+                              onSetChange(exItem.id, setNum, { field: 'completed', value: true });
+                            }
+                            if (setNum < numSets) focusField('weight', setNum + 1);
+                            else e.currentTarget.blur();
+                          }
+                        }}
                         onBlur={() => onSetBlur?.(exItem.id, setNum)}
                         aria-label={`Repeticiones para serie ${setNum} de ${displayName}`}
                         className="w-16 sm:w-20 h-10 sm:h-9 rounded-lg border border-border px-1.5 text-center text-sm sm:text-xs font-bold bg-background text-foreground placeholder:text-muted/70 focus:outline-none focus:border-emerald-500 tabular-nums"

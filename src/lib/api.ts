@@ -310,6 +310,28 @@ export async function updateExerciseSortOrder(routineId: string, exercises: Rout
   }
 }
 
+export async function renameRoutine(routineId: string, routineName: string): Promise<boolean> {
+  const clean = routineName.trim();
+  if (!clean) return false;
+  if (isPreviewSession()) {
+    previewStore.renameRoutine(routineId, clean);
+    showToast('Nombre de sesión actualizado', 'success');
+    return true;
+  }
+  try {
+    await apiRequest(`/api/routines/${encodeURIComponent(routineId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ routine_name: clean })
+    });
+    showToast('Nombre de sesión actualizado', 'success');
+    return true;
+  } catch (e) {
+    console.error('[API:renameRoutine]', e);
+    showToast('No se pudo actualizar el nombre', 'error');
+    return false;
+  }
+}
+
 export async function createAdHocDayRoutine(clientId: string, dateStr: string, routineName = 'Sesión Libre'): Promise<DayRoutine | null> {
   if (isPreviewSession()) return previewStore.createAdHocRoutine(clientId, dateStr, routineName);
   try {
