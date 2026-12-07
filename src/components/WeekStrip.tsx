@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -16,14 +16,16 @@ interface WeekStripProps {
   activeDates?: Record<string, boolean>;
 }
 
+const EMPTY_ACTIVE_DATES: Record<string, boolean> = {};
+
 export default function WeekStrip({
   selectedDateStr,
   onSelectDate,
   viewMode = 'daily',
   onToggleViewMode,
-  activeDates = {}
+  activeDates = EMPTY_ACTIVE_DATES
 }: WeekStripProps) {
-  const todayStr = formatDateISO(new Date());
+  const [todayStr] = useState(() => formatDateISO(new Date()));
   const currentWeek = getWeekDates(selectedDateStr);
 
   const shiftDate = useCallback(

@@ -1,4 +1,4 @@
-import React from 'react';
+import { useState } from 'react';
 import { Calendar, Coffee, ArrowRight, Plus, CheckCircle2 } from 'lucide-react';
 import { useWeekRoutinesList } from '../lib/useWorkoutData';
 import { getWeekDates, formatDateISO } from '../lib/utils';
@@ -21,7 +21,7 @@ export default function WeeklyOverviewView({
   const currentWeekDays = getWeekDates(selectedDateStr);
   const weekDateStrings = currentWeekDays.map((d) => d.dateStr);
   const { weekData } = useWeekRoutinesList(clientId, weekDateStrings);
-  const todayStr = formatDateISO(new Date());
+  const [todayStr] = useState(() => formatDateISO(new Date()));
 
   const totalRoutinesInWeek = Object.values(weekData).filter((d) => d && d.routine).length;
   const monthName = new Date(selectedDateStr + 'T00:00:00').toLocaleDateString('es-ES', {
@@ -148,10 +148,7 @@ export default function WeeklyOverviewView({
                   {/* Exercise Preview List */}
                   <div className="space-y-1 pt-1">
                     {exercises.slice(0, 4).map((ex, i) => {
-                      const exName =
-                        ex.custom_name ||
-                        ex.expandedExercise?.name ||
-                        (typeof ex.exercise === 'object' ? (ex.exercise as any).name : 'Ejercicio');
+                      const exName = ex.custom_name || ex.expandedExercise?.name || 'Ejercicio';
                       return (
                         <div
                           key={ex.id || i}

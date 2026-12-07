@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { Users, Plus, LogOut, Sun, Moon, Laptop } from 'lucide-react';
 import VenefitLogo from './VenefitLogo';
-import { getCurrentTrainer, logoutTrainer } from '../lib/pocketbase';
+import { getCurrentTrainer, logoutTrainer } from '../lib/auth';
 import { getThemePreference, setThemePreference, ThemePreference } from '../lib/theme';
 import { Client } from '../types';
 import VenefitSelect from './VenefitSelect';
@@ -13,35 +13,33 @@ interface HeaderProps {
   onOpenNewClientModal: () => void;
 }
 
+const EMPTY_CLIENTS: Client[] = [];
+
+function handleLogout() {
+  if (window.confirm('¿Seguro que deseas cerrar la sesión del entrenador?')) {
+    logoutTrainer();
+  }
+}
+
 export default function Header({
-  clients = [],
+  clients = EMPTY_CLIENTS,
   selectedClient,
   onSelectClient,
   onOpenNewClientModal
 }: HeaderProps) {
   const currentTrainer = getCurrentTrainer();
-  const [themePref, setThemePref] = useState<ThemePreference>('system');
+  const [themePref, setThemePref] = useState<ThemePreference>(() => getThemePreference());
 
   const clientOptions = useMemo(
     () => clients.map((c) => ({ value: c.id, label: c.name })),
     [clients]
   );
 
-  useEffect(() => {
-    setThemePref(getThemePreference());
-  }, []);
-
   const cycleTheme = () => {
     const next: ThemePreference =
       themePref === 'system' ? 'dark' : themePref === 'dark' ? 'light' : 'system';
     setThemePref(next);
     setThemePreference(next);
-  };
-
-  const handleLogout = () => {
-    if (window.confirm('¿Seguro que deseas cerrar la sesión del entrenador?')) {
-      logoutTrainer();
-    }
   };
 
   const themeLabel =

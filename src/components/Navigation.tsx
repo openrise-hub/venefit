@@ -1,4 +1,3 @@
-import React from 'react';
 import { Calendar, Plus, Users } from 'lucide-react';
 
 interface NavigationProps {

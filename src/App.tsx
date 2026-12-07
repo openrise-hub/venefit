@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { Plus, Users } from 'lucide-react';
 import Header from './components/Header';
 import Navigation from './components/Navigation';
 import DesktopSidebar from './components/DesktopSidebar';
@@ -12,37 +13,30 @@ import PwaPrompt from './components/PwaPrompt';
 import ToastContainer from './components/ToastContainer';
 import DemoBanner from './components/DemoBanner';
 import EditClientModal from './components/EditClientModal';
-import { getClients, deleteClient, getClientPlans } from './lib/api';
+import { deleteClient, getClientPlans, getClients } from './lib/api';
 import { useWeekRoutinesList } from './lib/useWorkoutData';
 import { formatDateISO, getWeekDates } from './lib/utils';
-import { subscribeAuthChange, isTrainerAuthenticated, isDevSession } from './lib/pocketbase';
+import { getAuthSession, subscribeAuthChange } from './lib/auth';
 import { showToast } from './lib/toastStore';
-import { Users, Plus } from 'lucide-react';
-import { Client, ClientPlan } from './types';
+import { AppModal, AuthSession, Client, ClientPlan } from './types';
 
 const PlanBuilderModal = lazy(() => import('./components/PlanBuilderModal'));
 const ClientOnboardingModal = lazy(() => import('./components/ClientOnboardingModal'));
 
 export default function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(() => isTrainerAuthenticated());
+  const [session, setSession] = useState<AuthSession>(() => getAuthSession());
   const [activeTab, setActiveTab] = useState('workout');
   const [selectedDateStr, setSelectedDateStr] = useState(() => formatDateISO(new Date()));
   const [viewMode, setViewMode] = useState<'daily' | 'weekly'>('daily');
-
   const [clients, setClients] = useState<Client[]>([]);
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [clientPlans, setClientPlans] = useState<ClientPlan[]>([]);
   const [loadingClients, setLoadingClients] = useState(true);
+  const [modal, setModal] = useState<AppModal>({ kind: 'none' });
 
-  const [isPlanBuilderOpen, setIsPlanBuilderOpen] = useState(false);
-  const [isNewClientOpen, setIsNewClientOpen] = useState(false);
-  const [editingClient, setEditingClient] = useState<Client | null>(null);
+  const isAuthenticated = session.kind !== 'anonymous';
 
-  const weekDateStrings = useMemo(
-    () => getWeekDates(selectedDateStr).map((d) => d.dateStr),
-    [selectedDateStr]
-  );
-
+  const weekDateStrings = useMemo(() => getWeekDates(selectedDateStr).map((d) => d.dateStr), [selectedDateStr]);
   const { weekData, mutateWeek } = useWeekRoutinesList(
     isAuthenticated && selectedClient ? selectedClient.id : undefined,
     weekDateStrings
@@ -50,49 +44,33 @@ export default function App() {
 
   const weekActiveDates = useMemo(() => {
     const map: Record<string, boolean> = {};
-    Object.entries(weekData).forEach(([dateKey, entry]) => {
-      if (entry && entry.routine) {
-        map[dateKey] = true;
-      }
-    });
+    for (const [dateKey, entry] of Object.entries(weekData)) {
+      if (entry?.routine) map[dateKey] = true;
+    }
     return map;
   }, [weekData]);
 
   const fetchClientPlans = useCallback(async (clientId: string) => {
-    try {
-      const plans = await getClientPlans(clientId);
-      setClientPlans(plans);
-    } catch (e) {
-      console.error('[App:fetchClientPlans] Failed to load client plans:', e);
-    }
+    setClientPlans(await getClientPlans(clientId));
   }, []);
 
   const loadClientsData = useCallback(
     async (targetClientId?: string) => {
-      if (!isTrainerAuthenticated()) {
+      if (getAuthSession().kind === 'anonymous') {
         setClients([]);
         setSelectedClient(null);
         setClientPlans([]);
         setLoadingClients(false);
         return;
       }
-
       try {
         setLoadingClients(true);
         const data = await getClients();
         setClients(data);
-
-        if (data && data.length > 0) {
-          const found = targetClientId ? data.find((c) => c.id === targetClientId) : null;
-          const toSelect = found || data[0];
-          setSelectedClient(toSelect);
-          fetchClientPlans(toSelect.id);
-        } else {
-          setSelectedClient(null);
-          setClientPlans([]);
-        }
-      } catch (err) {
-        console.error('[App:loadClientsData] Failed to load clients:', err);
+        const nextClient = (targetClientId ? data.find((c) => c.id === targetClientId) : undefined) ?? data[0] ?? null;
+        setSelectedClient(nextClient);
+        if (nextClient) void fetchClientPlans(nextClient.id);
+        else setClientPlans([]);
       } finally {
         setLoadingClients(false);
       }
@@ -101,91 +79,76 @@ export default function App() {
   );
 
   useEffect(() => {
-    loadClientsData();
-
-    const unsubscribe = subscribeAuthChange(() => {
-      const auth = isTrainerAuthenticated();
-      setIsAuthenticated(auth);
-      if (auth) {
-        loadClientsData();
+    const init = async () => {
+      await loadClientsData();
+    };
+    void init();
+    return subscribeAuthChange((nextSession) => {
+      setSession(nextSession);
+      if (nextSession.kind !== 'anonymous') {
+        void loadClientsData();
       } else {
         setClients([]);
         setSelectedClient(null);
         setClientPlans([]);
       }
     });
-
-    return () => unsubscribe();
   }, [loadClientsData]);
 
   const handleSelectClient = useCallback(
     (client: Client) => {
       setSelectedClient(client);
-      fetchClientPlans(client.id);
+      void fetchClientPlans(client.id);
     },
     [fetchClientPlans]
   );
 
   const handleDeleteClient = useCallback(
     async (clientId: string) => {
-      try {
-        await deleteClient(clientId);
-        await loadClientsData();
-      } catch (e) {
-        console.error('[App:handleDeleteClient] Failed to delete client:', e);
-      }
+      await deleteClient(clientId);
+      await loadClientsData();
     },
     [loadClientsData]
   );
 
-  const handleUpdateClient = useCallback((updatedClient: Client) => {
-    setClients((prev) => prev.map((c) => (c.id === updatedClient.id ? updatedClient : c)));
-    setSelectedClient((prev) => (prev && prev.id === updatedClient.id ? updatedClient : prev));
+  const handleUpdateClient = useCallback((updated: Client) => {
+    setClients((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+    setSelectedClient((prev) => (prev?.id === updated.id ? updated : prev));
   }, []);
 
-  const handleOpenNewClient = useCallback(() => {
-    setIsNewClientOpen(true);
-  }, []);
+  const openNewClient = useCallback(() => setModal({ kind: 'new_client' }), []);
 
-  const handleOpenPlanBuilder = useCallback(() => {
+  const openPlanBuilder = useCallback(() => {
     if (!selectedClient) {
       showToast('Por favor selecciona o crea un cliente primero', 'info');
-      setIsNewClientOpen(true);
+      setModal({ kind: 'new_client' });
       return;
     }
-    setIsPlanBuilderOpen(true);
+    setModal({ kind: 'plan_builder' });
   }, [selectedClient]);
 
   const handlePlansMutated = useCallback(() => {
-    if (selectedClient) {
-      fetchClientPlans(selectedClient.id);
-    }
-    mutateWeek();
+    if (selectedClient) void fetchClientPlans(selectedClient.id);
+    void mutateWeek();
   }, [selectedClient, fetchClientPlans, mutateWeek]);
 
-  if (!isAuthenticated) {
+  if (session.kind === 'anonymous') {
     return (
       <div className="min-h-dvh font-sans antialiased bg-background text-foreground">
         <ToastContainer />
-        <AuthView onLoginSuccess={() => setIsAuthenticated(true)} />
+        <AuthView onLoginSuccess={() => setSession(getAuthSession())} />
       </div>
     );
   }
 
-  const isDemo = isDevSession();
-
   return (
     <div className="min-h-dvh flex flex-col font-sans antialiased bg-background text-foreground transition-colors">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-emerald-500 focus:text-slate-950 focus:font-black focus:rounded-lg"
-      >
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-emerald-500 focus:text-slate-950 focus:font-black focus:rounded-lg">
         Saltar al contenido principal
       </a>
 
       <ToastContainer />
 
-      {/* Unified Responsive Shell: Persistent Sidebar on PC (lg+) + Fluid Main Column */}
       <div className="flex-1 flex min-w-0">
         <DesktopSidebar
           clients={clients}
@@ -193,135 +156,117 @@ export default function App() {
           activeTab={activeTab}
           onSelectClient={handleSelectClient}
           onSelectTab={setActiveTab}
-          onOpenNewClient={handleOpenNewClient}
-          onOpenPlanBuilder={handleOpenPlanBuilder}
+          onOpenNewClient={openNewClient}
+          onOpenPlanBuilder={openPlanBuilder}
         />
 
         <div className="flex-1 flex flex-col min-w-0">
-          {isDemo && (
+          {session.kind === 'preview' && (
             <DemoBanner
               onResetData={() => {
-                loadClientsData();
-                mutateWeek();
+                void loadClientsData();
+                void mutateWeek();
               }}
             />
           )}
 
-          {/* Mobile / Tablet Single-Row Sticky Header */}
           <Header
             clients={clients}
             selectedClient={selectedClient}
             onSelectClient={handleSelectClient}
-            onOpenNewClientModal={handleOpenNewClient}
+            onOpenNewClientModal={openNewClient}
           />
 
-          <main
-            id="main-content"
-            className="flex-1 min-w-0 pb-24 lg:pb-10 px-3 sm:px-5 lg:px-7 py-3 sm:py-5"
-          >
-          <div className="max-w-5xl mx-auto">
-            {loadingClients && clients.length === 0 ? (
-              <div
-                role="status"
-                aria-busy="true"
-                aria-label="Cargando clientes"
-                className="space-y-3"
-              >
-                <div className="h-16 rounded-xl bg-surface border border-border animate-pulse" />
-                <div className="h-24 rounded-xl bg-surface border border-border animate-pulse" />
-                <div className="h-48 rounded-xl bg-surface border border-border animate-pulse" />
-              </div>
-            ) : !loadingClients && clients.length === 0 ? (
-              <div className="my-6 rounded-xl border border-border bg-surface p-8 flex flex-col items-center justify-center text-center">
-                <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-500 mb-3">
-                  <Users className="w-6 h-6" aria-hidden="true" />
+          <main id="main-content" className="flex-1 min-w-0 pb-24 lg:pb-10 px-3 sm:px-5 lg:px-7 py-3 sm:py-5">
+            <div className="max-w-5xl mx-auto">
+              {loadingClients && clients.length === 0 ? (
+                <div role="status" aria-busy="true" aria-label="Cargando clientes" className="space-y-3">
+                  <div className="h-16 rounded-xl bg-surface border border-border animate-pulse" />
+                  <div className="h-24 rounded-xl bg-surface border border-border animate-pulse" />
+                  <div className="h-48 rounded-xl bg-surface border border-border animate-pulse" />
                 </div>
-                <h1 className="text-lg font-black mb-1 text-foreground font-heading">
-                  Bienvenido a Venefit
-                </h1>
-                <p className="text-xs text-muted max-w-sm mb-4 leading-relaxed">
-                  Agrega un cliente para comenzar a crear mesociclos de entrenamiento y registrar rutinas diarias.
-                </p>
-                <button
-                  type="button"
-                  onClick={handleOpenNewClient}
-                  aria-label="Agregar primer cliente"
-                  className="h-10 px-4 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-xs inline-flex items-center gap-1.5 transition-transform cursor-pointer"
-                >
-                  <Plus className="w-4 h-4 stroke-[2.75]" aria-hidden="true" />
-                  <span>Agregar Primer Cliente</span>
-                </button>
-              </div>
-            ) : null}
+              ) : !loadingClients && clients.length === 0 ? (
+                <div className="my-6 rounded-xl border border-border bg-surface p-8 flex flex-col items-center justify-center text-center">
+                  <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-500 mb-3">
+                    <Users className="w-6 h-6" aria-hidden="true" />
+                  </div>
+                  <h1 className="text-lg font-black mb-1 text-foreground font-heading">Bienvenido a Venefit</h1>
+                  <p className="text-xs text-muted max-w-sm mb-4 leading-relaxed">
+                    Agrega un cliente para comenzar a crear mesociclos de entrenamiento y registrar rutinas diarias.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={openNewClient}
+                    aria-label="Agregar primer cliente"
+                    className="h-10 px-4 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-xs inline-flex items-center gap-1.5 transition-transform cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4 stroke-[2.75]" aria-hidden="true" />
+                    <span>Agregar Primer Cliente</span>
+                  </button>
+                </div>
+              ) : null}
 
-            {selectedClient && activeTab === 'workout' && (
-              <div>
-                <ClientHeader
-                  client={selectedClient}
-                  plans={clientPlans}
-                  onOpenPlanBuilder={handleOpenPlanBuilder}
-                  onDeleteClient={handleDeleteClient}
-                  onUpdateClient={handleUpdateClient}
-                  onPlansChanged={handlePlansMutated}
-                />
-
-                <WeekStrip
-                  selectedDateStr={selectedDateStr}
-                  onSelectDate={setSelectedDateStr}
-                  viewMode={viewMode}
-                  onToggleViewMode={setViewMode}
-                  activeDates={weekActiveDates}
-                />
-
-                {viewMode === 'daily' ? (
-                  <DailyWorkoutView
-                    key={`${selectedClient.id}-${selectedDateStr}`}
-                    clientId={selectedClient.id}
-                    dateStr={selectedDateStr}
-                    onOpenPlanBuilder={handleOpenPlanBuilder}
-                    onRoutineMutated={mutateWeek}
+              {selectedClient && activeTab === 'workout' && (
+                <div>
+                  <ClientHeader
+                    client={selectedClient}
+                    plans={clientPlans}
+                    onOpenPlanBuilder={openPlanBuilder}
+                    onDeleteClient={(id) => void handleDeleteClient(id)}
+                    onUpdateClient={handleUpdateClient}
+                    onPlansChanged={handlePlansMutated}
                   />
-                ) : (
-                  <WeeklyOverviewView
-                    clientId={selectedClient.id}
+                  <WeekStrip
                     selectedDateStr={selectedDateStr}
                     onSelectDate={setSelectedDateStr}
-                    onSwitchToDailyView={() => setViewMode('daily')}
-                    onOpenPlanBuilder={handleOpenPlanBuilder}
+                    viewMode={viewMode}
+                    onToggleViewMode={setViewMode}
+                    activeDates={weekActiveDates}
                   />
-                )}
-              </div>
-            )}
+                  {viewMode === 'daily' ? (
+                    <DailyWorkoutView
+                      key={`${selectedClient.id}-${selectedDateStr}`}
+                      clientId={selectedClient.id}
+                      dateStr={selectedDateStr}
+                      onOpenPlanBuilder={openPlanBuilder}
+                      onRoutineMutated={() => void mutateWeek()}
+                    />
+                  ) : (
+                    <WeeklyOverviewView
+                      clientId={selectedClient.id}
+                      selectedDateStr={selectedDateStr}
+                      onSelectDate={setSelectedDateStr}
+                      onSwitchToDailyView={() => setViewMode('daily')}
+                      onOpenPlanBuilder={openPlanBuilder}
+                    />
+                  )}
+                </div>
+              )}
 
-            {activeTab === 'clients' && (
-              <ClientsDirectory
-                clients={clients}
-                selectedClientId={selectedClient?.id}
-                onSelectClient={(c) => {
-                  handleSelectClient(c);
-                  setActiveTab('workout');
-                }}
-                onEditClient={(c) => setEditingClient(c)}
-                onOpenNewClient={handleOpenNewClient}
-              />
-            )}
-          </div>
-        </main>
+              {activeTab === 'clients' && (
+                <ClientsDirectory
+                  clients={clients}
+                  selectedClientId={selectedClient?.id}
+                  onSelectClient={(c) => {
+                    handleSelectClient(c);
+                    setActiveTab('workout');
+                  }}
+                  onEditClient={(c) => setModal({ kind: 'edit_client', client: c })}
+                  onOpenNewClient={openNewClient}
+                />
+              )}
+            </div>
+          </main>
         </div>
       </div>
 
-      {/* Mobile / Tablet Bottom Navigation Bar */}
-      <Navigation
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        onOpenPlanBuilder={handleOpenPlanBuilder}
-      />
+      <Navigation activeTab={activeTab} setActiveTab={setActiveTab} onOpenPlanBuilder={openPlanBuilder} />
 
       <Suspense fallback={null}>
-        {selectedClient && isPlanBuilderOpen && (
+        {modal.kind === 'plan_builder' && selectedClient && (
           <PlanBuilderModal
-            isOpen={isPlanBuilderOpen}
-            onClose={() => setIsPlanBuilderOpen(false)}
+            isOpen
+            onClose={() => setModal({ kind: 'none' })}
             clientId={selectedClient.id}
             client={selectedClient}
             existingPlans={clientPlans}
@@ -329,23 +274,23 @@ export default function App() {
           />
         )}
 
-        {isNewClientOpen && (
+        {modal.kind === 'new_client' && (
           <ClientOnboardingModal
-            isOpen={isNewClientOpen}
-            onClose={() => setIsNewClientOpen(false)}
+            isOpen
+            onClose={() => setModal({ kind: 'none' })}
             onClientCreated={(newClient) => {
-              loadClientsData(newClient.id);
+              void loadClientsData(newClient.id);
               setActiveTab('workout');
             }}
           />
         )}
       </Suspense>
 
-      {editingClient && (
+      {modal.kind === 'edit_client' && (
         <EditClientModal
-          isOpen={Boolean(editingClient)}
-          onClose={() => setEditingClient(null)}
-          client={editingClient}
+          isOpen
+          onClose={() => setModal({ kind: 'none' })}
+          client={modal.client}
           onClientUpdated={handleUpdateClient}
         />
       )}
