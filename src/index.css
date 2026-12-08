@@ -49,6 +49,7 @@
   html {
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
+    overflow-x: clip;
     overscroll-behavior: none;
   }
 
@@ -56,7 +57,7 @@
     font-family: var(--font-body);
     background-color: var(--background);
     color: var(--foreground);
-    overflow-x: hidden;
+    overflow-x: clip;
     overscroll-behavior: none;
   }
 
