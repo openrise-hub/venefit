@@ -260,6 +260,7 @@ export default function App() {
       setClientsState((prev) => (prev.status === 'ready' ? { ...prev, selected: client } : prev));
       writeString(LAST_CLIENT_KEY, client.id);
       void fetchClientPlans(client.id);
+      window.scrollTo({ top: 0, behavior: 'instant' });
     },
     [fetchClientPlans]
   );
@@ -327,6 +328,13 @@ export default function App() {
         />
 
         <div className="flex-1 flex flex-col min-w-0">
+          <Header
+            clients={clients}
+            selectedClient={selectedClient}
+            onSelectClient={handleSelectClient}
+            onOpenNewClientModal={openNewClient}
+          />
+
           {session.kind === 'preview' && (
             <DemoBanner
               onResetData={() => {
@@ -335,13 +343,6 @@ export default function App() {
               }}
             />
           )}
-
-          <Header
-            clients={clients}
-            selectedClient={selectedClient}
-            onSelectClient={handleSelectClient}
-            onOpenNewClientModal={openNewClient}
-          />
 
           <main id="main-content" className="flex-1 min-w-0 pb-24 lg:pb-10 px-3 sm:px-5 lg:px-7 py-3 sm:py-5">
             <div className="max-w-5xl mx-auto">
@@ -392,6 +393,7 @@ export default function App() {
         onClientCreated={(newClient) => {
           void loadClientsData(newClient.id);
           setActiveTab('workout');
+          window.scrollTo({ top: 0, behavior: 'instant' });
         }}
         onClientUpdated={handleUpdateClient}
       />

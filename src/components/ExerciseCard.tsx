@@ -3,9 +3,10 @@ import { memo, useState } from 'react';
 import { Button, ModalBackdrop, ModalContainer, ModalDialog, ModalHeading } from '@heroui/react';
 import { ArrowDown, ArrowUp, Check, Edit3, GripVertical, Info, Minus, Plus, Timer, Trash2, TrendingUp } from 'lucide-react';
 import { isProgressionOverPrev, type SetRowDraft } from '../lib/workoutSets';
-import type { PreviousSetSnapshot, RoutineExercise, SetFieldUpdate, TrainingTechnique } from '../types';
+import type { PreviousSetSnapshot, RoutineExercise, SetFieldUpdate, TrainingTechnique, WeightUnit } from '../types';
 import EditExerciseTargetModal from './EditExerciseTargetModal';
 import VenefitSelect, { type VenefitSelectOption } from './VenefitSelect';
+import WeightUnitSwitch from './WeightUnitSwitch';
 
 export type { SetRowDraft };
 
@@ -35,7 +36,7 @@ interface ExerciseCardProps {
   groupLabel?: string;
   onSetChange: (routineExId: string, setNum: number, update: SetFieldUpdate) => void;
   onSetBlur?: (routineExId: string, setNum: number) => void;
-  onToggleUnit: (routineExId: string, setNum: number) => void;
+  onChangeUnit: (routineExId: string, setNum: number, nextUnit: WeightUnit) => void;
   onStartRestTimer: (seconds: number, label?: string) => void;
   onMoveExercise: (fromIndex: number, toIndex: number) => void;
   onDragStart: (e: React.DragEvent, index: number) => void;
@@ -159,7 +160,7 @@ function SetTableRow({
   hasPrevious,
   onSetChange,
   onSetBlur,
-  onToggleUnit
+  onChangeUnit
 }: {
   exItem: RoutineExercise;
   displayName: string;
@@ -170,7 +171,7 @@ function SetTableRow({
   hasPrevious: boolean;
   onSetChange: ExerciseCardProps['onSetChange'];
   onSetBlur: ExerciseCardProps['onSetBlur'];
-  onToggleUnit: ExerciseCardProps['onToggleUnit'];
+  onChangeUnit: ExerciseCardProps['onChangeUnit'];
 }) {
   const view = resolveRowView(exItem, setNum, numSets, row, prev);
 
@@ -218,13 +219,14 @@ function SetTableRow({
 
       {hasPrevious && <PreviousSetCell setNum={setNum} prev={prev} onApply={applyPrevious} />}
 
-      <td className="py-2 px-1.5 sm:px-2.5">
+      <td className="py-2 px-1 sm:px-2.5">
         <div className="flex items-center gap-1">
           <input
             id={`set-${exItem.id}-${setNum}-weight`}
             type="number"
             inputMode="decimal"
             step="0.5"
+            min="0"
             placeholder={exItem.target_weight ? String(exItem.target_weight) : '0'}
             value={view.weightVal}
             onFocus={(e) => e.currentTarget.select()}
@@ -237,17 +239,13 @@ function SetTableRow({
             }}
             onBlur={() => onSetBlur?.(exItem.id, setNum)}
             aria-label={`Peso en ${view.unitVal} para serie ${setNum} de ${displayName}`}
-            className="w-16 sm:w-20 h-10 sm:h-9 rounded-lg border border-border px-2 text-center text-sm sm:text-xs font-bold bg-background text-foreground placeholder:text-muted/60 focus:outline-none focus:border-emerald-500 tabular-nums"
+            className="w-14 sm:w-20 h-10 sm:h-9 rounded-lg border border-border px-1.5 sm:px-2 text-center text-sm sm:text-xs font-bold bg-background text-foreground placeholder:text-muted/60 focus:outline-none focus:border-emerald-500 tabular-nums"
           />
-          <button
-            type="button"
-            onClick={() => onToggleUnit(exItem.id, setNum)}
-            aria-label={`Cambiar unidad de peso serie ${setNum}. Actual: ${view.unitVal}`}
-            title="Cambiar kg / lb"
-            className="h-10 sm:h-9 px-2 text-[11px] font-bold uppercase rounded-lg border border-border bg-surface-secondary hover:border-foreground/30 text-muted hover:text-emerald-500 shrink-0 transition-colors cursor-pointer"
-          >
-            {view.unitVal}
-          </button>
+          <WeightUnitSwitch
+            value={view.unitVal}
+            onChange={(nextUnit) => onChangeUnit(exItem.id, setNum, nextUnit)}
+            ariaLabel={`Unidad de peso serie ${setNum} de ${displayName}`}
+          />
         </div>
       </td>
 
@@ -256,14 +254,16 @@ function SetTableRow({
           id={`set-${exItem.id}-${setNum}-reps`}
           type="number"
           inputMode="numeric"
-          placeholder={exItem.target_reps || '0'}
+          min="0"
+          max="99"
+          placeholder="0"
           value={view.repsVal}
           onFocus={(e) => e.currentTarget.select()}
           onChange={(e) => onSetChange(exItem.id, setNum, { field: 'reps', value: e.target.value })}
           onKeyDown={handleRepsKeyDown}
           onBlur={() => onSetBlur?.(exItem.id, setNum)}
           aria-label={`Repeticiones para serie ${setNum} de ${displayName}`}
-          className="w-16 sm:w-20 h-10 sm:h-9 rounded-lg border border-border px-1.5 text-center text-sm sm:text-xs font-bold bg-background text-foreground placeholder:text-muted/70 focus:outline-none focus:border-emerald-500 tabular-nums"
+          className="w-11 sm:w-14 h-10 sm:h-9 rounded-lg border border-border px-1 text-center text-sm sm:text-xs font-bold bg-background text-foreground placeholder:text-muted/60 focus:outline-none focus:border-emerald-500 tabular-nums"
         />
       </td>
 
@@ -555,7 +555,7 @@ function ExerciseCard({
   groupLabel,
   onSetChange,
   onSetBlur,
-  onToggleUnit,
+  onChangeUnit,
   onStartRestTimer,
   onMoveExercise,
   onDragStart,
@@ -627,7 +627,7 @@ function ExerciseCard({
                   hasPrevious={hasPrevious}
                   onSetChange={onSetChange}
                   onSetBlur={onSetBlur}
-                  onToggleUnit={onToggleUnit}
+                  onChangeUnit={onChangeUnit}
                 />
               ))}
             </tbody>

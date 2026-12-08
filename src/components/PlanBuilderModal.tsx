@@ -84,7 +84,8 @@ export default function PlanBuilderModal({
   if (!isOpen) return null;
 
   return (
-    <ModalBackdrop isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
+    <>
+      <ModalBackdrop isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
       <ModalContainer size="lg" placement="center" className="p-2 sm:p-4">
         <ModalDialog className="w-full max-w-2xl mx-auto overflow-hidden border border-border bg-surface rounded-xl">
           <ModalHeader className="flex items-start sm:items-center justify-between border-b border-border pb-3.5 gap-2">
@@ -153,14 +154,17 @@ export default function PlanBuilderModal({
               )}
             </Button>
           </ModalFooter>
-        </ModalDialog>
-      </ModalContainer>
+          </ModalDialog>
+        </ModalContainer>
+      </ModalBackdrop>
 
-      <ExerciseSelectorModal
-        isOpen={isExerciseSelectorOpen}
-        onClose={() => setIsExerciseSelectorOpen(false)}
-        onAddExercises={draft.addExercises}
-      />
-    </ModalBackdrop>
+      {isExerciseSelectorOpen && (
+        <ExerciseSelectorModal
+          isOpen={isExerciseSelectorOpen}
+          onClose={() => setIsExerciseSelectorOpen(false)}
+          onAddExercises={draft.addExercises}
+        />
+      )}
+    </>
   );
 }

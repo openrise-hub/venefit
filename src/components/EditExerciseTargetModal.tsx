@@ -14,6 +14,7 @@ import {
 import { RefreshCw, Save, Settings2, Timer } from 'lucide-react';
 import type { RoutineExercise, WeightUnit } from '../types';
 import VenefitSelect, { type VenefitSelectOption } from './VenefitSelect';
+import WeightUnitSwitch from './WeightUnitSwitch';
 
 const RIR_OPTIONS: VenefitSelectOption[] = [
   { value: '0', label: 'RIR 0 (Fallo muscular)', triggerLabel: 'RIR 0 (Fallo)' },
@@ -201,14 +202,12 @@ export default function EditExerciseTargetModal({
                       className="w-full h-10 rounded-xl border border-border px-3 text-xs font-bold bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-400 tabular-nums shadow-2xs"
                       placeholder="0"
                     />
-                    <button
-                      type="button"
-                      onClick={() => setField('unit', form.unit === 'kg' ? 'lb' : 'kg')}
-                      aria-label={`Cambiar unidad entre kg y lb. Actual: ${form.unit}`}
-                      className="h-10 px-2.5 text-xs font-bold rounded-xl border border-border hover:bg-surface-secondary text-emerald-400 shrink-0 cursor-pointer shadow-2xs"
-                    >
-                      {form.unit}
-                    </button>
+                    <WeightUnitSwitch
+                      value={form.unit}
+                      onChange={(unit) => setField('unit', unit)}
+                      ariaLabel="Unidad de peso de referencia"
+                      compact={false}
+                    />
                   </div>
                 </div>
 
