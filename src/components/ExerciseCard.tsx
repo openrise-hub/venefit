@@ -1,8 +1,8 @@
 import type React from 'react';
 import { memo, useState } from 'react';
 import { Button, ModalBackdrop, ModalContainer, ModalDialog, ModalHeading } from '@heroui/react';
-import { ArrowDown, ArrowUp, Check, Edit3, GripVertical, Info, Minus, Plus, Timer, Trash2, TrendingUp } from 'lucide-react';
-import { isProgressionOverPrev, type SetRowDraft } from '../lib/workoutSets';
+import { ArrowDown, ArrowUp, Check, Copy, Edit3, GripVertical, Info, Minus, Plus, Timer, Trash2, TrendingUp } from 'lucide-react';
+import { isProgressionOverPrev, parseFirstRepTarget, type SetRowDraft } from '../lib/workoutSets';
 import type { PreviousSetSnapshot, RoutineExercise, SetFieldUpdate, TrainingTechnique, WeightUnit } from '../types';
 import EditExerciseTargetModal from './EditExerciseTargetModal';
 import VenefitSelect, { type VenefitSelectOption } from './VenefitSelect';
@@ -110,9 +110,10 @@ function PreviousSetCell({
           onClick={onApply}
           title="Clic para copiar peso y reps de la sesión anterior"
           aria-label={`Copiar anterior serie ${setNum}: ${prev.weight_used} ${prev.weight_unit} por ${prev.completed_reps} reps`}
-          className="h-7 px-2 rounded-md bg-surface-secondary/70 hover:bg-emerald-500/15 hover:text-emerald-500 text-[11px] font-semibold text-muted tabular-nums transition-colors cursor-pointer"
+          className="h-7 px-2 rounded-md border border-border/70 bg-surface-secondary/70 hover:border-emerald-500/50 hover:bg-emerald-500/15 hover:text-emerald-500 text-[11px] font-semibold text-muted tabular-nums inline-flex items-center gap-1 transition-colors cursor-pointer"
         >
-          {prev.weight_used}{prev.weight_unit} × {prev.completed_reps}
+          <Copy className="w-3 h-3 text-emerald-500/80 shrink-0" aria-hidden="true" />
+          <span>{prev.weight_used}{prev.weight_unit} × {prev.completed_reps}</span>
         </button>
       ) : (
         <span className="text-[11px] text-muted/40">--</span>
@@ -124,15 +125,18 @@ function PreviousSetCell({
 function SetCheckButton({
   setNum,
   isCompleted,
+  autoFillReps,
   onToggle
 }: {
   setNum: number;
   isCompleted: boolean;
+  autoFillReps: string;
   onToggle: () => void;
 }) {
+  const autoHint = !isCompleted && autoFillReps ? ` (autocompleta ${autoFillReps} reps)` : '';
   const statusText = isCompleted
     ? 'completada. Haz clic para desmarcar'
-    : 'pendiente. Haz clic para marcar como completada';
+    : `pendiente${autoHint}. Haz clic para completar`;
   return (
     <button
       type="button"
@@ -140,12 +144,14 @@ function SetCheckButton({
       aria-checked={isCompleted}
       aria-label={`Serie ${setNum} ${statusText}`}
       onClick={onToggle}
-      title={isCompleted ? 'Desmarcar serie' : 'Completar serie'}
+      title={isCompleted ? 'Desmarcar serie' : `Completar serie${autoHint}`}
       className={`inline-flex items-center justify-center h-10 w-10 sm:h-9 sm:w-9 rounded-lg border active:scale-90 transition-all cursor-pointer ${
-        isCompleted ? 'bg-emerald-500 border-emerald-500 text-slate-950' : 'bg-background border-border text-muted hover:border-emerald-500/60'
+        isCompleted
+          ? 'bg-emerald-500 border-emerald-500 text-slate-950'
+          : 'bg-surface-secondary/70 border-border text-foreground/70 hover:border-emerald-500 hover:bg-emerald-500/12 hover:text-emerald-500'
       }`}
     >
-      <Check className={`w-4 h-4 ${isCompleted ? 'stroke-[3]' : 'stroke-[2] opacity-35'}`} aria-hidden="true" />
+      <Check className={`w-4 h-4 ${isCompleted ? 'stroke-[3]' : 'stroke-[2.25] opacity-70'}`} aria-hidden="true" />
     </button>
   );
 }
@@ -156,6 +162,7 @@ function SetTableRow({
   setNum,
   numSets,
   row,
+  prevRowReps,
   prev,
   hasPrevious,
   onSetChange,
@@ -167,6 +174,7 @@ function SetTableRow({
   setNum: number;
   numSets: number;
   row: SetRowDraft | undefined;
+  prevRowReps: string | undefined;
   prev: PreviousSetSnapshot | undefined;
   hasPrevious: boolean;
   onSetChange: ExerciseCardProps['onSetChange'];
@@ -174,6 +182,7 @@ function SetTableRow({
   onChangeUnit: ExerciseCardProps['onChangeUnit'];
 }) {
   const view = resolveRowView(exItem, setNum, numSets, row, prev);
+  const autoFillReps = view.repsVal ? '' : prevRowReps || parseFirstRepTarget(exItem.target_reps);
 
   const applyPrevious = () => {
     if (!prev) return;
@@ -209,9 +218,10 @@ function SetTableRow({
               onClick={applyPrevious}
               title={`Copiar sesión anterior (${prev.weight_used} ${prev.weight_unit} × ${prev.completed_reps})`}
               aria-label={`Copiar anterior: ${prev.weight_used} ${prev.weight_unit} por ${prev.completed_reps} reps`}
-              className="sm:hidden text-[10px] font-semibold text-muted hover:text-emerald-500 tabular-nums leading-none cursor-pointer"
+              className="sm:hidden inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-border bg-surface-secondary hover:border-emerald-500/50 hover:text-emerald-500 active:scale-95 text-[10px] font-bold text-foreground/80 tabular-nums leading-none cursor-pointer transition-colors"
             >
-              {prev.weight_used}×{prev.completed_reps}
+              <Copy className="w-2.5 h-2.5 text-emerald-500 shrink-0" aria-hidden="true" />
+              <span>{prev.weight_used}×{prev.completed_reps}</span>
             </button>
           )}
         </div>
@@ -286,6 +296,7 @@ function SetTableRow({
         <SetCheckButton
           setNum={setNum}
           isCompleted={view.isCompleted}
+          autoFillReps={autoFillReps}
           onToggle={() => onSetChange(exItem.id, setNum, { field: 'completed', value: !view.isCompleted })}
         />
       </td>
@@ -391,11 +402,11 @@ function ExerciseHeaderActions({
         </button>
       )}
 
-      <div className="hidden xs:flex items-center border border-border rounded-lg bg-background overflow-hidden">
-        <button type="button" disabled={exIdx === 0} onClick={() => onMoveExercise(exIdx, exIdx - 1)} aria-label={`Mover ${displayName} hacia arriba`} title="Subir" className="w-7 h-8 flex items-center justify-center text-muted hover:text-foreground hover:bg-surface-secondary disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer">
+      <div className="flex items-center border border-border rounded-lg bg-background overflow-hidden">
+        <button type="button" disabled={exIdx === 0} onClick={() => onMoveExercise(exIdx, exIdx - 1)} aria-label={`Mover ${displayName} hacia arriba`} title="Subir ejercicio" className="w-7 h-8 flex items-center justify-center text-muted hover:text-foreground hover:bg-surface-secondary disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer">
           <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
-        <button type="button" disabled={exIdx === totalExercises - 1} onClick={() => onMoveExercise(exIdx, exIdx + 1)} aria-label={`Mover ${displayName} hacia abajo`} title="Bajar" className="w-7 h-8 flex items-center justify-center border-l border-border text-muted hover:text-foreground hover:bg-surface-secondary disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer">
+        <button type="button" disabled={exIdx === totalExercises - 1} onClick={() => onMoveExercise(exIdx, exIdx + 1)} aria-label={`Mover ${displayName} hacia abajo`} title="Bajar ejercicio" className="w-7 h-8 flex items-center justify-center border-l border-border text-muted hover:text-foreground hover:bg-surface-secondary disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer">
           <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
       </div>
@@ -576,7 +587,7 @@ function ExerciseCard({
         onDrop={(e) => onDrop(e, exIdx)}
         className={`rounded-xl border bg-surface overflow-hidden transition-colors ${resolveCardBorder(groupLabel, allCompleted)}`}
       >
-        <div className="px-3 py-2.5 sm:px-4 sm:py-3 border-b border-border flex items-start justify-between gap-2">
+        <div className="px-3 py-2.5 sm:px-4 sm:py-3 border-b border-border flex flex-wrap sm:flex-nowrap items-start justify-between gap-2">
           <div className="flex items-start gap-2 min-w-0 flex-1">
             <span className="hidden sm:flex cursor-grab text-muted/60 hover:text-foreground pt-0.5 shrink-0" title="Arrastrar para reordenar" aria-hidden="true">
               <GripVertical className="w-4 h-4" />
@@ -623,6 +634,7 @@ function ExerciseCard({
                   setNum={setNum}
                   numSets={numSets}
                   row={exSets[setNum]}
+                  prevRowReps={setNum > 1 ? exSets[setNum - 1]?.reps : undefined}
                   prev={previousSets[setNum]}
                   hasPrevious={hasPrevious}
                   onSetChange={onSetChange}

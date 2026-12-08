@@ -10,14 +10,20 @@ export const THEME_LABELS: Record<ThemePreference, string> = {
   light: 'Claro'
 };
 
-const NEXT_THEME: Record<ThemePreference, ThemePreference> = {
-  system: 'dark',
-  dark: 'light',
-  light: 'system'
-};
+function isSystemDark(): boolean {
+  return window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
 
 export function cycleThemePreference(current: ThemePreference): ThemePreference {
-  const next = NEXT_THEME[current];
+  const sysDark = isSystemDark();
+  let next: ThemePreference;
+  if (current === 'system') {
+    next = sysDark ? 'light' : 'dark';
+  } else if (current === 'light') {
+    next = sysDark ? 'dark' : 'system';
+  } else {
+    next = sysDark ? 'system' : 'light';
+  }
   setThemePreference(next);
   return next;
 }

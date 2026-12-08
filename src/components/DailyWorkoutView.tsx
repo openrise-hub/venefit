@@ -173,20 +173,23 @@ function SessionSummaryHeader({
                 </button>
               </form>
             ) : (
-              <>
+              <button
+                type="button"
+                onClick={() => setTitleEdit({ kind: 'editing', draft: routine.routine_name })}
+                aria-label={`Renombrar sesión: ${routine.routine_name}`}
+                title="Toca para renombrar esta sesión"
+                className="group inline-flex items-center gap-1.5 min-w-0 max-w-full min-h-[36px] -ml-1.5 px-1.5 py-1 rounded-lg hover:bg-surface-secondary active:bg-surface-secondary transition-colors cursor-pointer text-left"
+              >
                 <h2 className="text-base sm:text-lg font-black tracking-tight font-heading text-foreground truncate">
                   {routine.routine_name}
                 </h2>
-                <button
-                  type="button"
-                  onClick={() => setTitleEdit({ kind: 'editing', draft: routine.routine_name })}
-                  aria-label="Renombrar esta sesión"
-                  title="Renombrar sesión"
-                  className="w-6 h-6 rounded-md text-muted hover:text-foreground hover:bg-surface-secondary flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                <span
+                  className="w-6 h-6 rounded-md border border-border/80 bg-surface-secondary/70 group-hover:border-emerald-500/50 group-hover:text-emerald-500 text-muted flex items-center justify-center transition-colors shrink-0"
+                  aria-hidden="true"
                 >
-                  <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
-              </>
+                  <Edit3 className="w-3 h-3" />
+                </span>
+              </button>
             )}
             {isSessionComplete && (
               <span className="inline-flex items-center gap-1 h-5 px-2 rounded-md bg-emerald-500 text-slate-950 text-[10px] font-black uppercase tracking-wider">
