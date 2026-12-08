@@ -160,9 +160,9 @@ function PlanMetadataForm({
                 aria-checked={isSelected}
                 aria-label={`Iniciar los ${d.name}s`}
                 onClick={() => setStartDayId(d.id)}
-                className={`w-full h-9 rounded-lg text-xs font-black border transition-colors cursor-pointer flex items-center justify-center active:scale-95 ${
+                className={`w-full h-9 rounded-lg text-xs font-bold border transition-colors cursor-pointer flex items-center justify-center active:scale-95 ${
                   isSelected
-                    ? 'bg-emerald-500 border-emerald-500 text-slate-950'
+                    ? 'bg-surface-secondary border-emerald-500 text-emerald-500 font-black ring-1 ring-emerald-500/30'
                     : 'bg-background border-border text-muted hover:text-foreground hover:border-foreground/30'
                 }`}
               >
