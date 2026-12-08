@@ -28,7 +28,11 @@ export function ThemeToggleButton({ variant = 'sidebar' }: { variant?: 'sidebar'
   return (
     <button
       type="button"
-      onClick={() => setThemePref(cycleThemePreference(themePref))}
+      onClick={() => {
+        const next = cycleThemePreference(themePref);
+        setThemePref(next);
+        showToast(`Tema: ${THEME_LABELS[next]}`, 'info');
+      }}
       aria-label={`Cambiar tema visual (actual: ${label})`}
       title={`Tema: ${label}`}
       className={className}

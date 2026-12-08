@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Calendar, Check, Edit3, Plus, Ruler, Target, Trash2, Weight } from 'lucide-react';
+import { Calendar, Check, ChevronRight, Edit3, Plus, Ruler, Target, Trash2, Weight } from 'lucide-react';
 import type { Client, ClientPlan } from '../types';
 import EditClientModal from './EditClientModal';
 import PlanManagementModal from './PlanManagementModal';
@@ -66,22 +66,14 @@ function ClientDeleteControl({
   );
 }
 
-function ClientMetricsStrip({
-  client,
-  onEdit
-}: {
-  client: Client;
-  onEdit?: () => void;
-}) {
+function ClientMetricsStrip({ client }: { client: Client }) {
   const weightLabel = client.current_weight > 0 ? `${client.current_weight} kg` : '--';
   const heightLabel = client.height > 0 ? `${client.height} cm` : '--';
   return (
-    <button
-      type="button"
-      onClick={onEdit}
-      title="Editar peso, altura y perfil"
-      aria-label={`Métricas: ${weightLabel}, ${heightLabel}. Haz clic para editar`}
-      className="h-8 px-2.5 rounded-lg border border-border bg-surface-secondary hover:border-foreground/25 flex items-center gap-2.5 text-xs transition-colors cursor-pointer"
+    <div
+      role="group"
+      aria-label={`Métricas corporales: ${weightLabel}, ${heightLabel}`}
+      className="h-8 px-2.5 rounded-lg border border-border/70 bg-surface-secondary/60 flex items-center gap-2.5 text-xs"
     >
       <span className="inline-flex items-center gap-1 tabular-nums">
         <Weight className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
@@ -92,7 +84,7 @@ function ClientMetricsStrip({
         <Ruler className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
         <strong className="font-bold text-foreground">{heightLabel}</strong>
       </span>
-    </button>
+    </div>
   );
 }
 
@@ -162,10 +154,11 @@ export default function ClientHeader({
                 onClick={() => setOverlay('plan_manager')}
                 aria-label={`Gestionar planes de ${client.name}. ${planCountLabel}`}
                 title="Ver y gestionar mesociclos"
-                className="inline-flex items-center gap-1 h-6 px-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/18 text-emerald-500 text-[11px] font-bold shrink-0 transition-colors cursor-pointer tabular-nums"
+                className="inline-flex items-center gap-1 h-6 pl-2 pr-1.5 rounded-md border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 hover:border-emerald-500/60 active:scale-95 text-emerald-500 text-[11px] font-bold shrink-0 transition-all cursor-pointer tabular-nums"
               >
                 <Calendar className="w-3 h-3" aria-hidden="true" />
                 <span>{planCountLabel}</span>
+                <ChevronRight className="w-3 h-3 opacity-80" aria-hidden="true" />
               </button>
             </div>
 
@@ -179,7 +172,7 @@ export default function ClientHeader({
         </div>
 
         <div className="flex items-center justify-between sm:justify-end gap-1.5 flex-wrap pt-2 sm:pt-0 border-t sm:border-t-0 border-border/60">
-          <ClientMetricsStrip client={client} onEdit={onUpdateClient ? () => setOverlay('edit_client') : undefined} />
+          <ClientMetricsStrip client={client} />
 
           <div className="flex items-center gap-1 shrink-0">
             <button
@@ -197,11 +190,11 @@ export default function ClientHeader({
                 type="button"
                 onClick={() => setOverlay('edit_client')}
                 aria-label={`Editar datos de ${client.name}`}
-                title="Editar perfil"
-                className="h-8 px-2 rounded-lg border border-border bg-surface-secondary hover:border-foreground/25 text-muted hover:text-foreground text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                title="Editar perfil y métricas"
+                className="h-8 px-2.5 rounded-lg border border-border bg-surface-secondary hover:border-foreground/30 text-foreground/85 hover:text-foreground text-xs font-semibold flex items-center gap-1 active:scale-95 transition-all cursor-pointer"
               >
                 <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
-                <span className="hidden md:inline">Editar</span>
+                <span>Editar</span>
               </button>
             )}
 
