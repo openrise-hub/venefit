@@ -22,7 +22,7 @@ import {
   type SetRowDraft,
   type SetsMap
 } from '../lib/workoutSets';
-import type { DayRoutine, DayWorkoutState, Exercise, RoutineExercise, SetFieldUpdate, TitleEditState } from '../types';
+import type { DayRoutine, DayWorkoutState, Exercise, RoutineExercise, SetFieldUpdate, TitleEditState, WeightUnit } from '../types';
 import ExerciseCard from './ExerciseCard';
 import ExerciseSelectorModal from './ExerciseSelectorModal';
 import RestTimer from './RestTimer';
@@ -379,11 +379,10 @@ export default function DailyWorkoutView({
     [clearDebounce, persistSet]
   );
 
-  const handleToggleUnit = useCallback(
-    (routineExId: string, setNum: number) => {
+  const handleChangeUnit = useCallback(
+    (routineExId: string, setNum: number, nextUnit: WeightUnit) => {
       const row = setsRef.current[routineExId]?.[setNum];
-      if (!row) return;
-      const nextUnit = row.unit === 'kg' ? 'lb' : 'kg';
+      if (!row || row.unit === nextUnit) return;
       const updated: SetRowDraft = { ...row, unit: nextUnit, weight: convertWeight(row.weight, row.unit, nextUnit) };
       commitSetRow(routineExId, setNum, updated);
       scheduleOrPersist(routineExId, setNum, updated, true);
@@ -527,7 +526,7 @@ export default function DailyWorkoutView({
             groupLabel={groupLabels[exItem.id]}
             onSetChange={handleSetChange}
             onSetBlur={handleSetBlur}
-            onToggleUnit={handleToggleUnit}
+            onChangeUnit={handleChangeUnit}
             onStartRestTimer={startRest}
             onMoveExercise={moveExercise}
             onDragStart={handleDragStart}
