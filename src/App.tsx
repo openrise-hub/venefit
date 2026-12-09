@@ -15,7 +15,7 @@ import ToastContainer from './components/ToastContainer';
 import DemoBanner from './components/DemoBanner';
 import EditClientModal from './components/EditClientModal';
 import { deleteClient, getClientPlans, getClients } from './lib/api';
-import { getAuthSession, restoreCloudSession, subscribeAuthChange } from './lib/auth';
+import { enablePreviewSession, getAuthSession, restoreCloudSession, subscribeAuthChange } from './lib/auth';
 import { readString, writeString } from './lib/storage';
 import { showToast } from './lib/toastStore';
 import { useWeekRoutinesList } from './lib/useWorkoutData';
@@ -24,6 +24,57 @@ import type { AppModal, AuthSession, Client, ClientPlan, ClientsState } from './
 
 const PlanBuilderModal = lazy(() => import('./components/PlanBuilderModal'));
 const ClientOnboardingModal = lazy(() => import('./components/ClientOnboardingModal'));
+const LandingPage = lazy(() => import('./components/landing/LandingPage'));
+
+type AnonymousView = 'landing' | 'login' | 'register';
+
+function shouldForceLanding(): boolean {
+  if (typeof window === 'undefined') return false;
+  return new URLSearchParams(window.location.search).get('landing') === '1';
+}
+
+function AnonymousEntry({ onAuthenticated }: { onAuthenticated: () => void }) {
+  const [view, setView] = useState<AnonymousView>('landing');
+
+  const handleStartPreview = useCallback(() => {
+    enablePreviewSession('populated');
+    showToast('Vista previa activa con clientes de ejemplo', 'info');
+    onAuthenticated();
+  }, [onAuthenticated]);
+
+  if (view === 'landing') {
+    return (
+      <div className="min-h-dvh font-sans antialiased bg-[#0c0d10] text-[#f2f2ee]">
+        <ToastContainer />
+        <Suspense fallback={<div className="min-h-dvh bg-[#0c0d10]" />}>
+          <LandingPage
+            onRegister={() => {
+              window.scrollTo({ top: 0, behavior: 'instant' });
+              setView('register');
+            }}
+            onLogin={() => {
+              window.scrollTo({ top: 0, behavior: 'instant' });
+              setView('login');
+            }}
+            onPreview={handleStartPreview}
+          />
+        </Suspense>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-dvh font-sans antialiased bg-background text-foreground">
+      <ToastContainer />
+      <AuthView
+        key={view}
+        initialMode={view}
+        onBack={() => setView('landing')}
+        onLoginSuccess={onAuthenticated}
+      />
+    </div>
+  );
+}
 
 const LAST_CLIENT_KEY = 'venefit_last_client_id';
 
@@ -299,13 +350,8 @@ export default function App() {
     void mutateWeek();
   }, [selectedClient, fetchClientPlans, mutateWeek]);
 
-  if (session.kind === 'anonymous') {
-    return (
-      <div className="min-h-dvh font-sans antialiased bg-background text-foreground">
-        <ToastContainer />
-        <AuthView onLoginSuccess={() => setSession(getAuthSession())} />
-      </div>
-    );
+  if (session.kind === 'anonymous' || shouldForceLanding()) {
+    return <AnonymousEntry onAuthenticated={() => setSession(getAuthSession())} />;
   }
 
   return (

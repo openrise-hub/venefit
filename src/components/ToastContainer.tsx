@@ -17,7 +17,7 @@ export default function ToastContainer() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed top-3 left-3 right-3 sm:left-auto sm:right-4 z-50 sm:w-80 space-y-2 pointer-events-none"
+      className="fixed top-3 left-3 right-3 sm:left-auto sm:right-4 z-[80] sm:w-80 space-y-2 pointer-events-none"
     >
       {visible.map((toast) => {
         const meta = TOAST_META[toast.type];
