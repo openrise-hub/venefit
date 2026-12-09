@@ -192,7 +192,7 @@ export type TitleEditState =
   | { kind: 'editing'; draft: string };
 
 export type PlanStatus =
-  | { kind: 'archived'; label: 'Archivado'; chipClass: string }
-  | { kind: 'finished'; label: 'Finalizado'; chipClass: string }
-  | { kind: 'upcoming'; label: 'Próximo'; chipClass: string }
-  | { kind: 'active'; label: 'Activo'; chipClass: string };
+  | { kind: 'archived'; label: string; chipClass: string }
+  | { kind: 'finished'; label: string; chipClass: string }
+  | { kind: 'upcoming'; label: string; chipClass: string }
+  | { kind: 'active'; label: string; chipClass: string };
