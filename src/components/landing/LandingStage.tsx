@@ -235,24 +235,25 @@ function CoverActionDock({ progress, actions }: { progress: number; actions: Lan
         opacity: cover.ctaOpacity,
         visibility: hidden ? 'hidden' : 'visible',
         pointerEvents: cover.ctaOpacity > 0.35 ? 'auto' : 'none',
-        transform: `translate3d(0, ${((1 - cover.ctaOpacity) * 14).toFixed(2)}px, 0)`
+        transform: `translate3d(0, ${((1 - cover.ctaOpacity) * 14).toFixed(2)}px, 0)`,
+        paddingBottom: 'max(env(safe-area-inset-bottom, 0px), clamp(2.75rem, 10dvh, 6rem))'
       }}
-      className="fixed inset-x-0 bottom-0 z-[65] pb-[clamp(1.25rem,4.5dvh,3rem)] pt-14 px-5 bg-gradient-to-t from-[#0c0d10]/92 via-[#0c0d10]/55 to-transparent flex flex-col items-center text-center safe-bottom"
+      className="fixed inset-x-0 bottom-0 z-[65] pt-24 px-5 bg-gradient-to-t from-[#0c0d10]/96 via-[#0c0d10]/76 to-transparent flex flex-col items-center text-center"
     >
       <p
-        className="font-sans font-medium text-[#d8dbd6] max-w-md"
+        className="font-sans font-semibold text-[#f2f2ee] max-w-lg tracking-[-0.01em]"
         style={{
-          fontSize: 'clamp(0.88rem, min(1.25vw, 2dvh), 1.05rem)',
-          textShadow: '0 1px 10px rgba(8, 9, 12, 0.9)'
+          fontSize: 'clamp(1.02rem, min(1.5vw, 2.35dvh), 1.28rem)',
+          textShadow: '0 2px 16px rgba(6, 7, 10, 0.95)'
         }}
       >
         Programación de fuerza y registro de sesiones para entrenadores.
       </p>
-      <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
         <button
           type="button"
           onClick={actions.onRegister}
-          className="h-11 px-5 sm:px-6 rounded-xl bg-[#10b981] hover:bg-[#34d399] active:scale-[0.98] text-xs sm:text-sm font-extrabold text-[#041510] inline-flex items-center gap-2 transition-all cursor-pointer"
+          className="h-12 px-6 rounded-xl bg-[#10b981] hover:bg-[#34d399] active:scale-[0.98] text-sm sm:text-base font-extrabold text-[#041510] inline-flex items-center gap-2 transition-all cursor-pointer"
         >
           <span>Crear cuenta gratis</span>
           <ArrowRight className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
@@ -260,7 +261,7 @@ function CoverActionDock({ progress, actions }: { progress: number; actions: Lan
         <button
           type="button"
           onClick={actions.onLogin}
-          className="h-11 px-4 sm:px-5 rounded-xl bg-[#111318]/80 hover:bg-[#1a1d24]/95 border border-[#f2f2ee]/22 text-xs sm:text-sm font-semibold text-[#f2f2ee] backdrop-blur-md transition-colors cursor-pointer"
+          className="h-12 px-5 rounded-xl bg-[#111318]/85 hover:bg-[#1a1d24]/95 border border-[#f2f2ee]/24 text-sm sm:text-base font-semibold text-[#f2f2ee] backdrop-blur-md transition-colors cursor-pointer"
         >
           Iniciar sesión
         </button>
