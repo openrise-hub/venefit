@@ -1,7 +1,7 @@
 import type React from 'react';
 import { useState } from 'react';
 import { Button } from '@heroui/react';
-import { ArrowRight, Eye, EyeOff, LogIn, RefreshCw, UserPlus } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Eye, EyeOff, LogIn, RefreshCw, UserPlus } from 'lucide-react';
 import { enablePreviewSession, loginTrainer, registerTrainer } from '../lib/auth';
 import { showToast } from '../lib/toastStore';
 import VenefitLogo from './VenefitLogo';
@@ -47,8 +47,16 @@ function validateAuthForm(mode: AuthMode, email: string, password: string, name:
   return null;
 }
 
-export default function AuthView({ onLoginSuccess }: { onLoginSuccess: () => void }) {
-  const [mode, setMode] = useState<AuthMode>('login');
+export default function AuthView({
+  onLoginSuccess,
+  initialMode = 'login',
+  onBack
+}: {
+  onLoginSuccess: () => void;
+  initialMode?: AuthMode;
+  onBack?: () => void;
+}) {
+  const [mode, setMode] = useState<AuthMode>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -99,6 +107,16 @@ export default function AuthView({ onLoginSuccess }: { onLoginSuccess: () => voi
     <div className="min-h-dvh flex items-center justify-center p-4 bg-background transition-colors">
       <div className="w-full max-w-sm rounded-xl border border-border bg-surface">
         <div className="p-6 sm:p-7 space-y-5">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-foreground transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Volver al inicio</span>
+            </button>
+          )}
           <div className="flex flex-col items-center text-center space-y-2">
             <VenefitLogo className="w-14 h-14 rounded-2xl border border-border shrink-0" label="Venefit" />
             <h1 className="text-xl font-black font-heading tracking-tight text-foreground">{copy.title}</h1>

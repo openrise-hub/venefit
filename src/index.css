@@ -4,6 +4,7 @@
 @theme {
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
   --font-heading: 'Outfit', system-ui, -apple-system, sans-serif;
+  --font-display: 'Barlow Condensed', 'Outfit', system-ui, -apple-system, sans-serif;
 }
 
 @layer base {
@@ -145,6 +146,47 @@
 
 .scroll-contain {
   overscroll-behavior: contain;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.landing-stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background-color: #0c0d10;
+  pointer-events: none;
+}
+
+.landing-cover-box {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100vw, calc(100dvh * 16 / 9));
+  height: max(100dvh, calc(100vw * 9 / 16));
+  transform: translate3d(-50%, -50%, 0);
+  overflow: hidden;
+}
+
+.landing-scene-frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  will-change: clip-path;
+}
+
+.landing-plane {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+  will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
