@@ -1,16 +1,28 @@
 import type React from 'react';
 import { useCallback, useState } from 'react';
 import type { DayRoutineConfig, Exercise, PlanExerciseDraft } from '../../types';
+import { getLocale, pickText, type Locale } from '../../lib/i18n';
 import { formatDateISO } from '../../lib/utils';
 import { showToast } from '../../lib/toastStore';
 
-const DEFAULT_ROUTINE_NAME = 'Empuje (Pecho, Hombro, Tríceps)';
+function defaultRoutineName(locale: Locale): string {
+  return locale === 'es' ? 'Empuje (Pecho, Hombro, Tríceps)' : 'Push (Chest, Shoulders, Triceps)';
+}
 
-const INITIAL_CONFIGS: Record<number, DayRoutineConfig> = {
-  1: { routineName: 'Empuje (Pecho, Hombro, Tríceps)', muscleGroups: ['Pectoral', 'Hombro', 'Tríceps'], exercises: [] },
-  3: { routineName: 'Tracción (Espalda, Bíceps)', muscleGroups: ['Espalda', 'Bíceps'], exercises: [] },
-  5: { routineName: 'Pierna (Cuádriceps, Isquios, Glúteos)', muscleGroups: ['Cuádriceps', 'Isquiotibiales', 'Glúteo'], exercises: [] }
-};
+function buildInitialConfigs(locale: Locale): Record<number, DayRoutineConfig> {
+  if (locale === 'en') {
+    return {
+      1: { routineName: 'Push (Chest, Shoulders, Triceps)', muscleGroups: ['Pectoral', 'Hombro', 'Tríceps'], exercises: [] },
+      3: { routineName: 'Pull (Back, Biceps)', muscleGroups: ['Espalda', 'Bíceps'], exercises: [] },
+      5: { routineName: 'Legs (Quads, Hamstrings, Glutes)', muscleGroups: ['Cuádriceps', 'Isquiotibiales', 'Glúteo'], exercises: [] }
+    };
+  }
+  return {
+    1: { routineName: 'Empuje (Pecho, Hombro, Tríceps)', muscleGroups: ['Pectoral', 'Hombro', 'Tríceps'], exercises: [] },
+    3: { routineName: 'Tracción (Espalda, Bíceps)', muscleGroups: ['Espalda', 'Bíceps'], exercises: [] },
+    5: { routineName: 'Pierna (Cuádriceps, Isquios, Glúteos)', muscleGroups: ['Cuádriceps', 'Isquiotibiales', 'Glúteo'], exercises: [] }
+  };
+}
 
 function defaultEndDate(): string {
   const end = new Date();
@@ -45,20 +57,22 @@ function deriveMuscles(exercises: PlanExerciseDraft[], fallback: string[]): stri
   return unique.length > 0 ? unique : fallback;
 }
 
-export function usePlanDraft(initialName = 'Plan de Entrenamiento') {
-  const [planName, setPlanName] = useState(initialName);
+export function usePlanDraft(initialName?: string) {
+  const [planName, setPlanName] = useState(() => initialName ?? pickText('Plan de Entrenamiento', 'Training Program'));
   const [startDateStr, setStartDateStr] = useState(() => formatDateISO(new Date()));
   const [endDateStr, setEndDateStr] = useState(defaultEndDate);
   const [selectedDaysOfWeek, setSelectedDaysOfWeek] = useState<number[]>([1, 3, 5]);
   const [activeDayTab, setActiveDayTab] = useState<number>(1);
-  const [dayRoutinesConfig, setDayRoutinesConfig] = useState<Record<number, DayRoutineConfig>>(INITIAL_CONFIGS);
+  const [dayRoutinesConfig, setDayRoutinesConfig] = useState<Record<number, DayRoutineConfig>>(() =>
+    buildInitialConfigs(getLocale())
+  );
 
   const toggleDay = useCallback(
     (dayId: number) => {
       setSelectedDaysOfWeek((prev) => {
         const isRemoving = prev.includes(dayId);
         if (isRemoving && prev.length === 1) {
-          showToast('Selecciona al menos un día de entrenamiento', 'info');
+          showToast(pickText('Selecciona al menos un día de entrenamiento', 'Select at least one training day'), 'info');
           return prev;
         }
         const next = isRemoving ? prev.filter((d) => d !== dayId) : [...prev, dayId];
@@ -73,7 +87,9 @@ export function usePlanDraft(initialName = 'Plan de Entrenamiento') {
       });
 
       setDayRoutinesConfig((prev) =>
-        prev[dayId] ? prev : { ...prev, [dayId]: { routineName: DEFAULT_ROUTINE_NAME, muscleGroups: [], exercises: [] } }
+        prev[dayId]
+          ? prev
+          : { ...prev, [dayId]: { routineName: defaultRoutineName(getLocale()), muscleGroups: [], exercises: [] } }
       );
     },
     [activeDayTab]
@@ -81,7 +97,7 @@ export function usePlanDraft(initialName = 'Plan de Entrenamiento') {
 
   const setRoutineName = useCallback((dayId: number, routineName: string) => {
     setDayRoutinesConfig((prev) => {
-      const current = prev[dayId] ?? { routineName: DEFAULT_ROUTINE_NAME, muscleGroups: [], exercises: [] };
+      const current = prev[dayId] ?? { routineName: defaultRoutineName(getLocale()), muscleGroups: [], exercises: [] };
       return { ...prev, [dayId]: { ...current, routineName } };
     });
   }, []);
@@ -89,7 +105,11 @@ export function usePlanDraft(initialName = 'Plan de Entrenamiento') {
   const addExercises = useCallback(
     (selected: Exercise[]) => {
       setDayRoutinesConfig((prev) => {
-        const current = prev[activeDayTab] ?? { routineName: DEFAULT_ROUTINE_NAME, muscleGroups: [], exercises: [] };
+        const current = prev[activeDayTab] ?? {
+          routineName: defaultRoutineName(getLocale()),
+          muscleGroups: [],
+          exercises: []
+        };
         const exercises = [...current.exercises, ...selected.map(toDraft)];
         return {
           ...prev,
@@ -149,7 +169,7 @@ export function usePlanDraft(initialName = 'Plan de Entrenamiento') {
   );
 
   const activeConfig: DayRoutineConfig = dayRoutinesConfig[activeDayTab] ?? {
-    routineName: DEFAULT_ROUTINE_NAME,
+    routineName: defaultRoutineName(getLocale()),
     muscleGroups: [],
     exercises: []
   };

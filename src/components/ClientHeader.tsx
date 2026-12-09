@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Calendar, Check, ChevronRight, Edit3, Plus, Ruler, Target, Trash2, Weight } from 'lucide-react';
+import { useT } from '../lib/i18n';
 import type { Client, ClientPlan } from '../types';
 import EditClientModal from './EditClientModal';
 import PlanManagementModal from './PlanManagementModal';
@@ -30,25 +31,26 @@ function ClientDeleteControl({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const { t } = useT();
   if (confirming) {
     return (
       <div className="flex items-center gap-1 bg-rose-500/12 border border-rose-500/35 rounded-lg px-1.5 h-8">
         <button
           type="button"
           onClick={onConfirm}
-          aria-label={`Confirmar eliminar cliente ${clientName}`}
+          aria-label={t(`Confirmar eliminar cliente ${clientName}`, `Confirm delete client ${clientName}`)}
           className="h-6 px-2 rounded bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer"
         >
           <Check className="w-3 h-3" aria-hidden="true" />
-          <span>Eliminar</span>
+          <span>{t('Eliminar', 'Delete')}</span>
         </button>
         <button
           type="button"
           onClick={onCancel}
-          aria-label="Cancelar eliminación"
+          aria-label={t('Cancelar eliminación', 'Cancel deletion')}
           className="h-6 px-1.5 text-[11px] text-muted hover:text-foreground font-semibold cursor-pointer"
         >
-          No
+          {t('No', 'No')}
         </button>
       </div>
     );
@@ -57,8 +59,8 @@ function ClientDeleteControl({
     <button
       type="button"
       onClick={onAskConfirm}
-      aria-label={`Eliminar cliente ${clientName}`}
-      title="Eliminar cliente"
+      aria-label={t(`Eliminar cliente ${clientName}`, `Delete client ${clientName}`)}
+      title={t('Eliminar cliente', 'Delete client')}
       className="w-8 h-8 rounded-lg text-muted hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center transition-colors cursor-pointer"
     >
       <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -67,12 +69,13 @@ function ClientDeleteControl({
 }
 
 function ClientMetricsStrip({ client }: { client: Client }) {
+  const { t } = useT();
   const weightLabel = client.current_weight > 0 ? `${client.current_weight} kg` : '--';
   const heightLabel = client.height > 0 ? `${client.height} cm` : '--';
   return (
     <div
       role="group"
-      aria-label={`Métricas corporales: ${weightLabel}, ${heightLabel}`}
+      aria-label={t(`Métricas corporales: ${weightLabel}, ${heightLabel}`, `Body metrics: ${weightLabel}, ${heightLabel}`)}
       className="h-8 px-2.5 rounded-lg border border-border/70 bg-surface-secondary/60 flex items-center gap-2.5 text-xs"
     >
       <span className="inline-flex items-center gap-1 tabular-nums">
@@ -131,14 +134,15 @@ export default function ClientHeader({
   onUpdateClient,
   onPlansChanged
 }: ClientHeaderProps) {
+  const { t } = useT();
   const [overlay, setOverlay] = useState<HeaderOverlay>('none');
 
   if (!client) return null;
 
-  const planCountLabel = `${plans.length} ${plans.length === 1 ? 'Plan' : 'Planes'}`;
+  const planCountLabel = `${plans.length} ${plans.length === 1 ? t('Plan', 'Plan') : t('Planes', 'Plans')}`;
 
   return (
-    <section aria-label={`Perfil de ${client.name}`} className="mb-3 rounded-xl border border-border bg-surface px-3 py-2.5 sm:px-4 sm:py-3">
+    <section aria-label={t(`Perfil de ${client.name}`, `${client.name} profile`)} className="mb-3 rounded-xl border border-border bg-surface px-3 py-2.5 sm:px-4 sm:py-3">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 rounded-lg flex items-center justify-center text-sm font-black shrink-0 border border-emerald-500/30 bg-emerald-500/12 text-emerald-500">
@@ -152,8 +156,8 @@ export default function ClientHeader({
               <button
                 type="button"
                 onClick={() => setOverlay('plan_manager')}
-                aria-label={`Gestionar planes de ${client.name}. ${planCountLabel}`}
-                title="Ver y gestionar mesociclos"
+                aria-label={t(`Gestionar planes de ${client.name}. ${planCountLabel}`, `Manage plans for ${client.name}. ${planCountLabel}`)}
+                title={t('Ver y gestionar mesociclos', 'View and manage training blocks')}
                 className="inline-flex items-center gap-1 h-6 pl-2 pr-1.5 rounded-md border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 hover:border-emerald-500/60 active:scale-95 text-emerald-500 text-[11px] font-bold shrink-0 transition-all cursor-pointer tabular-nums"
               >
                 <Calendar className="w-3 h-3" aria-hidden="true" />
@@ -178,23 +182,23 @@ export default function ClientHeader({
             <button
               type="button"
               onClick={onOpenPlanBuilder}
-              aria-label="Crear nuevo plan de entrenamiento"
+              aria-label={t('Crear nuevo plan de entrenamiento', 'Create new training plan')}
               className="h-8 px-2.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/18 text-emerald-500 font-bold text-xs flex items-center gap-1 active:scale-95 transition-all cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
-              <span>Plan</span>
+              <span>{t('Plan', 'Plan')}</span>
             </button>
 
             {onUpdateClient && (
               <button
                 type="button"
                 onClick={() => setOverlay('edit_client')}
-                aria-label={`Editar datos de ${client.name}`}
-                title="Editar perfil y métricas"
+                aria-label={t(`Editar datos de ${client.name}`, `Edit ${client.name} profile`)}
+                title={t('Editar perfil y métricas', 'Edit profile & metrics')}
                 className="h-8 px-2.5 rounded-lg border border-border bg-surface-secondary hover:border-foreground/30 text-foreground/85 hover:text-foreground text-xs font-semibold flex items-center gap-1 active:scale-95 transition-all cursor-pointer"
               >
                 <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Editar</span>
+                <span>{t('Editar', 'Edit')}</span>
               </button>
             )}
 

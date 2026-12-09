@@ -1,14 +1,26 @@
+import type { Locale } from './i18n';
 import { readString, writeString } from './storage';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 
 const STORAGE_KEY = 'venefit_theme';
 
-export const THEME_LABELS: Record<ThemePreference, string> = {
-  system: 'Sistema',
-  dark: 'Oscuro',
-  light: 'Claro'
+const THEME_LABELS_BY_LOCALE: Record<Locale, Record<ThemePreference, string>> = {
+  es: {
+    system: 'Sistema',
+    dark: 'Oscuro',
+    light: 'Claro'
+  },
+  en: {
+    system: 'System',
+    dark: 'Dark',
+    light: 'Light'
+  }
 };
+
+export function getThemeLabel(pref: ThemePreference, locale: Locale): string {
+  return THEME_LABELS_BY_LOCALE[locale][pref];
+}
 
 function isSystemDark(): boolean {
   return window.matchMedia('(prefers-color-scheme: dark)').matches;

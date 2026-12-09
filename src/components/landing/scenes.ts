@@ -1,3 +1,10 @@
+import type { Locale } from '../../lib/i18n.ts';
+
+export interface LocalizedText {
+  es: string;
+  en: string;
+}
+
 export interface AnchorEdges {
   top?: boolean;
   right?: boolean;
@@ -7,7 +14,7 @@ export interface AnchorEdges {
 
 export interface PlaneConfig {
   src: string;
-  alt: string;
+  alt: LocalizedText;
   baseScale: number;
   scaleDelta: number;
   txStart: number;
@@ -31,8 +38,8 @@ export interface SceneConfig {
   copyStart: number;
   copyEnd: number;
   pocket: CopyPocket;
-  headline: string;
-  body: string;
+  headline: LocalizedText;
+  body: LocalizedText;
   scene: PlaneConfig;
   mid: PlaneConfig;
   near: PlaneConfig;
@@ -57,6 +64,10 @@ export const COVER_TITLE_WINDOW = {
   liftEnd: 0.095
 } as const;
 
+export function textFor(text: LocalizedText, locale: Locale): string {
+  return text[locale];
+}
+
 export const LANDING_SCENES: readonly SceneConfig[] = [
   {
     id: 's1',
@@ -68,11 +79,20 @@ export const LANDING_SCENES: readonly SceneConfig[] = [
     copyStart: 0.075,
     copyEnd: 0.178,
     pocket: 'cover-thesis',
-    headline: 'Entrena atletas. Deja las hojas de cálculo atrás.',
-    body: 'Mesociclos ordenados, pesos anteriores en un toque y toda tu sala lista desde el primer levantamiento.',
+    headline: {
+      es: 'Entrena atletas. Deja las hojas de cálculo atrás.',
+      en: 'Coach athletes. Leave spreadsheets behind.'
+    },
+    body: {
+      es: 'Mesociclos ordenados, pesos anteriores en un toque y toda tu sala lista desde el primer levantamiento.',
+      en: 'Structured mesocycles, one-tap previous weights, and your entire floor ready from the first lift.'
+    },
     scene: {
       src: '/landing/s1-scene.webp',
-      alt: 'Sala de entrenamiento de fuerza en hormigón oscuro con rack central y barra cargada',
+      alt: {
+        es: 'Sala de entrenamiento de fuerza en hormigón oscuro con rack central y barra cargada',
+        en: 'Dark concrete strength training studio with a central squat rack and loaded barbell'
+      },
       baseScale: 1.07,
       scaleDelta: 0.05,
       txStart: 0,
@@ -85,7 +105,7 @@ export const LANDING_SCENES: readonly SceneConfig[] = [
     },
     mid: {
       src: '/landing/s1-mid.webp',
-      alt: '',
+      alt: { es: '', en: '' },
       baseScale: 1.09,
       scaleDelta: 0.06,
       txStart: 0,
@@ -98,7 +118,7 @@ export const LANDING_SCENES: readonly SceneConfig[] = [
     },
     near: {
       src: '/landing/s1-near.webp',
-      alt: '',
+      alt: { es: '', en: '' },
       baseScale: 1.08,
       scaleDelta: 0.08,
       txStart: 0,
@@ -120,11 +140,20 @@ export const LANDING_SCENES: readonly SceneConfig[] = [
     copyStart: 0.242,
     copyEnd: 0.408,
     pocket: 'left',
-    headline: 'Diseña tus días una vez. Replícalos por semanas.',
-    body: 'Arma bloques de 4, 8 o 12 semanas ordenados de lunes a domingo y programa la carga completa de cada cliente en segundos.',
+    headline: {
+      es: 'Diseña tus días una vez. Replícalos por semanas.',
+      en: 'Build your days once. Replicate them for weeks.'
+    },
+    body: {
+      es: 'Arma bloques de 4, 8 o 12 semanas ordenados de lunes a domingo y programa la carga completa de cada cliente en segundos.',
+      en: 'Structure 4, 8, or 12-week blocks ordered Monday through Sunday and schedule every client load in seconds.'
+    },
     scene: {
       src: '/landing/s2-scene.webp',
-      alt: 'Pasillo de racks de potencia en acero negro y muro arquitectónico de hormigón',
+      alt: {
+        es: 'Pasillo de racks de potencia en acero negro y muro arquitectónico de hormigón',
+        en: 'Row of matte-black steel power racks beside an architectural concrete wall'
+      },
       baseScale: 1.08,
       scaleDelta: 0.05,
       txStart: -1.1,
@@ -137,7 +166,7 @@ export const LANDING_SCENES: readonly SceneConfig[] = [
     },
     mid: {
       src: '/landing/s2-mid.webp',
-      alt: '',
+      alt: { es: '', en: '' },
       baseScale: 1.1,
       scaleDelta: 0.06,
       txStart: 1.5,
@@ -150,7 +179,7 @@ export const LANDING_SCENES: readonly SceneConfig[] = [
     },
     near: {
       src: '/landing/s2-near.webp',
-      alt: '',
+      alt: { es: '', en: '' },
       baseScale: 1.1,
       scaleDelta: 0.07,
       txStart: 2.2,
@@ -172,11 +201,20 @@ export const LANDING_SCENES: readonly SceneConfig[] = [
     copyStart: 0.482,
     copyEnd: 0.648,
     pocket: 'right',
-    headline: 'Copia la sesión anterior en un toque.',
-    body: 'Registra kilos o libras con el pulgar, avanza cada serie con Enter y dispara el temporizador de descanso sin perder el ritmo.',
+    headline: {
+      es: 'Copia la sesión anterior en un toque.',
+      en: 'Copy last session in one tap.'
+    },
+    body: {
+      es: 'Registra kilos o libras con el pulgar, avanza cada serie con Enter y dispara el temporizador de descanso sin perder el ritmo.',
+      en: 'Log kilos or pounds with one thumb, step through sets with Enter, and fire the rest timer without breaking rhythm.'
+    },
     scene: {
       src: '/landing/s3-scene.webp',
-      alt: 'Atleta aplicando magnesio frente a una barra cargada junto a un muro oscuro de hormigón',
+      alt: {
+        es: 'Atleta aplicando magnesio frente a una barra cargada junto a un muro oscuro de hormigón',
+        en: 'Athlete chalking hands beside a loaded barbell next to a dark concrete wall'
+      },
       baseScale: 1.08,
       scaleDelta: 0.05,
       txStart: 1.1,
@@ -189,7 +227,7 @@ export const LANDING_SCENES: readonly SceneConfig[] = [
     },
     mid: {
       src: '/landing/s3-mid.webp',
-      alt: '',
+      alt: { es: '', en: '' },
       baseScale: 1.1,
       scaleDelta: 0.06,
       txStart: -1.5,
@@ -202,7 +240,7 @@ export const LANDING_SCENES: readonly SceneConfig[] = [
     },
     near: {
       src: '/landing/s3-near.webp',
-      alt: '',
+      alt: { es: '', en: '' },
       baseScale: 1.11,
       scaleDelta: 0.08,
       txStart: -2.2,
@@ -224,11 +262,20 @@ export const LANDING_SCENES: readonly SceneConfig[] = [
     copyStart: 0.722,
     copyEnd: 0.838,
     pocket: 'top-center',
-    headline: 'Cambia de atleta en un segundo.',
-    body: 'Alterna perfiles en tiempo real, revisa la vista semanal y conserva cada rutina sincronizada entre tu teléfono y tu computadora.',
+    headline: {
+      es: 'Cambia de atleta en un segundo.',
+      en: 'Switch athletes in a second.'
+    },
+    body: {
+      es: 'Alterna perfiles en tiempo real, revisa la vista semanal y conserva cada rutina sincronizada entre tu teléfono y tu computadora.',
+      en: 'Move between profiles in real time, scan the weekly overview, and keep every workout synced across phone and desktop.'
+    },
     scene: {
       src: '/landing/s4-scene.webp',
-      alt: 'Tres carriles simétricos de entrenamiento con racks negros bajo un techo monolítico de hormigón',
+      alt: {
+        es: 'Tres carriles simétricos de entrenamiento con racks negros bajo un techo monolítico de hormigón',
+        en: 'Three symmetrical training lanes with black power racks under a monolithic concrete ceiling'
+      },
       baseScale: 1.08,
       scaleDelta: 0.05,
       txStart: 0,
@@ -241,7 +288,7 @@ export const LANDING_SCENES: readonly SceneConfig[] = [
     },
     mid: {
       src: '/landing/s4-mid.webp',
-      alt: '',
+      alt: { es: '', en: '' },
       baseScale: 1.1,
       scaleDelta: 0.06,
       txStart: -1.3,
@@ -254,7 +301,7 @@ export const LANDING_SCENES: readonly SceneConfig[] = [
     },
     near: {
       src: '/landing/s4-near.webp',
-      alt: '',
+      alt: { es: '', en: '' },
       baseScale: 1.1,
       scaleDelta: 0.07,
       txStart: 2.0,
@@ -276,11 +323,20 @@ export const LANDING_SCENES: readonly SceneConfig[] = [
     copyStart: 0.902,
     copyEnd: 1.01,
     pocket: 'finale',
-    headline: 'Tu estudio merece herramientas a su altura.',
-    body: 'Empieza hoy con tus atletas o explora una sala de ejemplo al instante, sin tarjetas ni configuraciones eternas.',
+    headline: {
+      es: 'Tu estudio merece herramientas a su altura.',
+      en: 'Your studio deserves tools built to match.'
+    },
+    body: {
+      es: 'Empieza hoy con tus atletas o explora una sala de ejemplo al instante, sin tarjetas ni configuraciones eternas.',
+      en: 'Start coaching your roster today or explore a live sample floor instantly, with no card and no setup drag.'
+    },
     scene: {
       src: '/landing/s5-scene.webp',
-      alt: 'Nave arquitectónica de hormigón oscuro abierta hacia un ventanal industrial al amanecer',
+      alt: {
+        es: 'Nave arquitectónica de hormigón oscuro abierta hacia un ventanal industrial al amanecer',
+        en: 'Architectural dark concrete hall opening onto a tall industrial dawn window'
+      },
       baseScale: 1.07,
       scaleDelta: 0.06,
       txStart: 0,
@@ -293,7 +349,7 @@ export const LANDING_SCENES: readonly SceneConfig[] = [
     },
     mid: {
       src: '/landing/s5-mid.webp',
-      alt: '',
+      alt: { es: '', en: '' },
       baseScale: 1.09,
       scaleDelta: 0.06,
       txStart: 1.2,
@@ -306,7 +362,7 @@ export const LANDING_SCENES: readonly SceneConfig[] = [
     },
     near: {
       src: '/landing/s5-near.webp',
-      alt: '',
+      alt: { es: '', en: '' },
       baseScale: 1.07,
       scaleDelta: 0.14,
       txStart: 0,

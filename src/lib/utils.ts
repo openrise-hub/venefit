@@ -1,4 +1,5 @@
 import { generatePlanDates, LB_PER_KG, type WeightUnit } from '../../shared/domain';
+import { getIntlLocale, type Locale } from './i18n';
 
 export { generatePlanDates as generateReplicatedDates };
 
@@ -15,15 +16,18 @@ export function getUpcomingDateISO(daysAhead = 28): string {
   return formatDateISO(date);
 }
 
-export function formatDisplayDate(dateStr: string): string {
+export function formatDisplayDate(dateStr: string, locale?: Locale): string {
   if (!dateStr) return '';
   const [yearStr, monthStr, dayStr] = dateStr.split('-');
   if (!yearStr || !monthStr || !dayStr) return dateStr;
   const date = new Date(Number.parseInt(yearStr, 10), Number.parseInt(monthStr, 10) - 1, Number.parseInt(dayStr, 10));
-  return date.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
+  return date.toLocaleDateString(getIntlLocale(locale), { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
-export function getWeekDays(centerDateStr: string): Array<{ dateStr: string; dayName: string; dayNum: number; isToday: boolean }> {
+export function getWeekDays(
+  centerDateStr: string,
+  locale?: Locale
+): Array<{ dateStr: string; dayName: string; dayNum: number; isToday: boolean }> {
   const centerDate = new Date(`${centerDateStr}T00:00:00`);
   const dayOfWeek = centerDate.getDay();
   const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
@@ -31,16 +35,17 @@ export function getWeekDays(centerDateStr: string): Array<{ dateStr: string; day
   monday.setDate(centerDate.getDate() + diffToMonday);
 
   const todayStr = formatDateISO(new Date());
+  const intlLocale = getIntlLocale(locale);
   const week = [];
 
   for (let i = 0; i < 7; i++) {
     const d = new Date(monday);
     d.setDate(monday.getDate() + i);
     const dStr = formatDateISO(d);
-    const dayNameShort = d.toLocaleDateString('es-ES', { weekday: 'short' });
+    const dayNameShort = d.toLocaleDateString(intlLocale, { weekday: 'short' });
     week.push({
       dateStr: dStr,
-      dayName: dayNameShort.charAt(0).toUpperCase() + dayNameShort.slice(1),
+      dayName: dayNameShort.charAt(0).toUpperCase() + dayNameShort.slice(1).replace(/\.$/, ''),
       dayNum: d.getDate(),
       isToday: dStr === todayStr
     });

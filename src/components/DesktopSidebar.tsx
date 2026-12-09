@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Calendar, Plus, Search, Users, X } from 'lucide-react';
 import { getCurrentTrainer } from '../lib/auth';
+import { useT } from '../lib/i18n';
 import type { Client } from '../types';
+import LanguageSwitch from './LanguageSwitch';
 import { SignOutButton, ThemeToggleButton } from './ToolbarControls';
 import VenefitLogo from './VenefitLogo';
 
@@ -49,6 +51,7 @@ function ClientRoster({
   selectedClientId?: string;
   onSelect: (client: Client) => void;
 }) {
+  const { t } = useT();
   const [filter, setFilter] = useState('');
   const filtered = useMemo(() => {
     const q = filter.trim().toLowerCase();
@@ -65,15 +68,15 @@ function ClientRoster({
             type="text"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            placeholder="Filtrar atleta..."
-            aria-label="Filtrar lista de clientes"
+            placeholder={t('Filtrar atleta...', 'Filter athlete...')}
+            aria-label={t('Filtrar lista de clientes', 'Filter client list')}
             className="w-full h-8 pl-8 pr-7 rounded-lg border border-border bg-background text-xs text-foreground placeholder:text-muted focus:outline-none focus:border-emerald-500"
           />
           {filter && (
             <button
               type="button"
               onClick={() => setFilter('')}
-              aria-label="Limpiar filtro"
+              aria-label={t('Limpiar filtro', 'Clear filter')}
               className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 text-muted hover:text-foreground cursor-pointer"
             >
               <X className="w-3 h-3" aria-hidden="true" />
@@ -85,7 +88,7 @@ function ClientRoster({
       <div className="flex-1 min-h-0 overflow-y-auto scroll-contain space-y-1 pr-0.5">
         {filtered.length === 0 ? (
           <p className="text-xs text-muted px-2 py-4 text-center">
-            {clients.length === 0 ? 'Sin clientes aún' : 'Sin coincidencias'}
+            {clients.length === 0 ? t('Sin clientes aún', 'No clients yet') : t('Sin coincidencias', 'No matches')}
           </p>
         ) : (
           filtered.map((c) => {
@@ -131,15 +134,16 @@ export default function DesktopSidebar({
   onOpenNewClient,
   onOpenPlanBuilder
 }: DesktopSidebarProps) {
+  const { t } = useT();
   const currentTrainer = getCurrentTrainer();
 
   return (
     <aside
-      aria-label="Barra lateral de navegación y clientes"
+      aria-label={t('Barra lateral de navegación y clientes', 'Navigation and clients sidebar')}
       className="hidden lg:flex lg:w-[272px] lg:shrink-0 lg:flex-col h-dvh sticky top-0 border-r border-border bg-surface text-foreground"
     >
-      <div className="h-14 px-4 border-b border-border flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-2.5 min-w-0">
+      <div className="h-14 px-3.5 border-b border-border flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
           <VenefitLogo className="w-8 h-8 rounded-lg border border-border shrink-0" />
           <div className="flex items-center gap-1.5 min-w-0">
             <span className="font-black text-base tracking-tight font-heading text-foreground">Venefit</span>
@@ -148,21 +152,24 @@ export default function DesktopSidebar({
             </span>
           </div>
         </div>
-        <ThemeToggleButton variant="sidebar" />
+        <div className="flex items-center gap-1 shrink-0">
+          <LanguageSwitch variant="workspace" notifyOnSwitch />
+          <ThemeToggleButton variant="sidebar" />
+        </div>
       </div>
 
       <div className="p-3 space-y-1 border-b border-border shrink-0">
         <SidebarNavButton active={activeTab === 'workout'} onClick={() => onSelectTab('workout')}>
           <span className="flex items-center gap-2.5">
             <Calendar className={`w-4 h-4 shrink-0 ${activeTab === 'workout' ? 'text-emerald-500' : ''}`} aria-hidden="true" />
-            <span>Rutinas y Calendario</span>
+            <span>{t('Rutinas y Calendario', 'Workouts & Calendar')}</span>
           </span>
         </SidebarNavButton>
 
         <SidebarNavButton active={activeTab === 'clients'} onClick={() => onSelectTab('clients')}>
           <span className="flex items-center gap-2.5">
             <Users className={`w-4 h-4 shrink-0 ${activeTab === 'clients' ? 'text-emerald-500' : ''}`} aria-hidden="true" />
-            <span>Clientes</span>
+            <span>{t('Clientes', 'Clients')}</span>
           </span>
           <span className="text-[11px] font-bold text-muted tabular-nums">{clients.length}</span>
         </SidebarNavButton>
@@ -174,23 +181,25 @@ export default function DesktopSidebar({
             className="w-full h-9 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4 stroke-[2.75]" aria-hidden="true" />
-            <span>Nuevo Plan</span>
+            <span>{t('Nuevo Plan', 'New Plan')}</span>
           </button>
         </div>
       </div>
 
       <div className="flex-1 min-h-0 flex flex-col p-3">
         <div className="flex items-center justify-between mb-2 px-1">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-muted">Atletas activos</span>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-muted">
+            {t('Atletas activos', 'Active athletes')}
+          </span>
           <button
             type="button"
             onClick={onOpenNewClient}
-            aria-label="Agregar nuevo cliente"
-            title="Agregar nuevo cliente"
+            aria-label={t('Agregar nuevo cliente', 'Add new client')}
+            title={t('Agregar nuevo cliente', 'Add new client')}
             className="h-6 px-2 rounded-md text-[11px] font-bold text-emerald-500 hover:bg-emerald-500/10 flex items-center gap-1 transition-colors cursor-pointer"
           >
             <Plus className="w-3 h-3 stroke-[2.5]" aria-hidden="true" />
-            <span>Nuevo</span>
+            <span>{t('Nuevo', 'New')}</span>
           </button>
         </div>
 

@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertOctagon, RotateCcw } from 'lucide-react';
+import { pickText } from '../lib/i18n';
 
 interface Props {
   children?: React.ReactNode;
@@ -38,19 +39,22 @@ export default class ErrorBoundary extends React.Component<Props, State> {
               <AlertOctagon className="w-7 h-7" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-lg font-black text-foreground">Algo salió mal</h2>
+              <h2 className="text-lg font-black text-foreground">{pickText('Algo salió mal', 'Something went wrong')}</h2>
               <p className="text-xs text-muted mt-1 leading-relaxed">
-                Ocurrió un problema al cargar esta pantalla. Intenta recargar la página.
+                {pickText(
+                  'Ocurrió un problema al cargar esta pantalla. Intenta recargar la página.',
+                  'An error occurred while loading this screen. Try reloading the page.'
+                )}
               </p>
             </div>
             <button
               type="button"
               onClick={this.handleReset}
-              aria-label="Recargar la aplicación"
+              aria-label={pickText('Recargar la aplicación', 'Reload application')}
               className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black px-5 py-2.5 rounded-xl text-xs inline-flex items-center gap-2 transition-all cursor-pointer shadow-sm"
             >
               <RotateCcw className="w-4 h-4" aria-hidden="true" />
-              <span>Recargar Aplicación</span>
+              <span>{pickText('Recargar Aplicación', 'Reload App')}</span>
             </button>
           </div>
         </div>

@@ -15,7 +15,8 @@ import ToastContainer from './components/ToastContainer';
 import DemoBanner from './components/DemoBanner';
 import EditClientModal from './components/EditClientModal';
 import { deleteClient, getClientPlans, getClients } from './lib/api';
-import { enablePreviewSession, getAuthSession, restoreCloudSession, subscribeAuthChange } from './lib/auth';
+import { getAuthSession, restoreCloudSession, subscribeAuthChange, enablePreviewSession } from './lib/auth';
+import { useT } from './lib/i18n';
 import { readString, writeString } from './lib/storage';
 import { showToast } from './lib/toastStore';
 import { useWeekRoutinesList } from './lib/useWorkoutData';
@@ -34,13 +35,14 @@ function shouldForceLanding(): boolean {
 }
 
 function AnonymousEntry({ onAuthenticated }: { onAuthenticated: () => void }) {
+  const { t } = useT();
   const [view, setView] = useState<AnonymousView>('landing');
 
   const handleStartPreview = useCallback(() => {
     enablePreviewSession('populated');
-    showToast('Vista previa activa con clientes de ejemplo', 'info');
+    showToast(t('Vista previa activa con clientes de ejemplo', 'Preview active with sample athletes'), 'info');
     onAuthenticated();
-  }, [onAuthenticated]);
+  }, [onAuthenticated, t]);
 
   if (view === 'landing') {
     return (
@@ -79,9 +81,10 @@ function AnonymousEntry({ onAuthenticated }: { onAuthenticated: () => void }) {
 const LAST_CLIENT_KEY = 'venefit_last_client_id';
 
 function ClientsStatusView({ state, onOpenNewClient }: { state: ClientsState; onOpenNewClient: () => void }) {
+  const { t } = useT();
   if (state.status === 'loading') {
     return (
-      <div role="status" aria-busy="true" aria-label="Cargando clientes" className="space-y-3">
+      <div role="status" aria-busy="true" aria-label={t('Cargando clientes', 'Loading clients')} className="space-y-3">
         <div className="h-16 rounded-xl bg-surface border border-border animate-pulse" />
         <div className="h-24 rounded-xl bg-surface border border-border animate-pulse" />
         <div className="h-48 rounded-xl bg-surface border border-border animate-pulse" />
@@ -94,18 +97,23 @@ function ClientsStatusView({ state, onOpenNewClient }: { state: ClientsState; on
         <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-500 mb-3">
           <Users className="w-6 h-6" aria-hidden="true" />
         </div>
-        <h1 className="text-lg font-black mb-1 text-foreground font-heading">Bienvenido a Venefit</h1>
+        <h1 className="text-lg font-black mb-1 text-foreground font-heading">
+          {t('Bienvenido a Venefit', 'Welcome to Venefit')}
+        </h1>
         <p className="text-xs text-muted max-w-sm mb-4 leading-relaxed">
-          Agrega un cliente para comenzar a crear mesociclos de entrenamiento y registrar rutinas diarias.
+          {t(
+            'Agrega un cliente para comenzar a crear mesociclos de entrenamiento y registrar rutinas diarias.',
+            'Add a client to start building training mesocycles and logging daily sessions.'
+          )}
         </p>
         <button
           type="button"
           onClick={onOpenNewClient}
-          aria-label="Agregar primer cliente"
+          aria-label={t('Agregar primer cliente', 'Add first client')}
           className="h-10 px-4 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-xs inline-flex items-center gap-1.5 transition-transform cursor-pointer"
         >
           <Plus className="w-4 h-4 stroke-[2.75]" aria-hidden="true" />
-          <span>Agregar Primer Cliente</span>
+          <span>{t('Agregar Primer Cliente', 'Add First Client')}</span>
         </button>
       </div>
     );
@@ -234,6 +242,7 @@ function extractClientSelection(state: ClientsState): { clients: Client[]; selec
 }
 
 export default function App() {
+  const { t } = useT();
   const { mutate: mutateGlobal } = useSWRConfig();
   const [session, setSession] = useState<AuthSession>(() => getAuthSession());
   const [activeTab, setActiveTab] = useState('workout');
@@ -338,12 +347,12 @@ export default function App() {
   const openNewClient = useCallback(() => setModal({ kind: 'new_client' }), []);
   const openPlanBuilder = useCallback(() => {
     if (!selectedClient) {
-      showToast('Por favor selecciona o crea un cliente primero', 'info');
+      showToast(t('Por favor selecciona o crea un cliente primero', 'Select or create a client first'), 'info');
       setModal({ kind: 'new_client' });
       return;
     }
     setModal({ kind: 'plan_builder' });
-  }, [selectedClient]);
+  }, [selectedClient, t]);
 
   const handlePlansMutated = useCallback(() => {
     if (selectedClient) void fetchClientPlans(selectedClient.id);
@@ -357,7 +366,7 @@ export default function App() {
   return (
     <div className="min-h-dvh flex flex-col font-sans antialiased bg-background text-foreground transition-colors">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-emerald-500 focus:text-slate-950 focus:font-black focus:rounded-lg">
-        Saltar al contenido principal
+        {t('Saltar al contenido principal', 'Skip to main content')}
       </a>
 
       <ToastContainer />

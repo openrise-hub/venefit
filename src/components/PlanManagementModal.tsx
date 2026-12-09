@@ -16,6 +16,7 @@ import {
 import { Calendar, Trash2, Plus, Archive, ArchiveRestore, AlertCircle, Check } from 'lucide-react';
 import type { ClientPlan, PlanStatus } from '../types';
 import { deletePlan, toggleArchivePlan } from '../lib/api';
+import { useT } from '../lib/i18n';
 import { formatDateISO } from '../lib/utils';
 
 interface PlanManagementModalProps {
@@ -35,6 +36,7 @@ export default function PlanManagementModal({
   onOpenPlanBuilder,
   onPlansChanged
 }: PlanManagementModalProps) {
+  const { t } = useT();
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [busyPlanId, setBusyPlanId] = useState<string | null>(null);
   const [todayStr] = useState(() => formatDateISO(new Date()));
@@ -43,15 +45,15 @@ export default function PlanManagementModal({
 
   const getPlanStatus = (plan: ClientPlan): PlanStatus => {
     if (plan.notes.includes('[ARCHIVADO]')) {
-      return { kind: 'archived', label: 'Archivado', chipClass: 'text-amber-400 border-amber-500/30 bg-amber-500/10' };
+      return { kind: 'archived', label: t('Archivado', 'Archived'), chipClass: 'text-amber-400 border-amber-500/30 bg-amber-500/10' };
     }
     if (plan.end_date && todayStr > plan.end_date) {
-      return { kind: 'finished', label: 'Finalizado', chipClass: 'text-muted border-border bg-surface-secondary' };
+      return { kind: 'finished', label: t('Finalizado', 'Finished'), chipClass: 'text-muted border-border bg-surface-secondary' };
     }
     if (plan.start_date && todayStr < plan.start_date) {
-      return { kind: 'upcoming', label: 'Próximo', chipClass: 'text-sky-400 border-sky-500/30 bg-sky-500/10' };
+      return { kind: 'upcoming', label: t('Próximo', 'Upcoming'), chipClass: 'text-sky-400 border-sky-500/30 bg-sky-500/10' };
     }
-    return { kind: 'active', label: 'Activo', chipClass: 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10 font-bold' };
+    return { kind: 'active', label: t('Activo', 'Active'), chipClass: 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10 font-bold' };
   };
 
   const handleToggleArchive = async (plan: ClientPlan) => {
@@ -87,14 +89,14 @@ export default function PlanManagementModal({
               </div>
               <div className="min-w-0">
                 <ModalHeading className="text-sm sm:text-base font-extrabold text-foreground tracking-tight">
-                  Mesociclos y Planes: {clientName}
+                  {t(`Mesociclos y Planes: ${clientName}`, `Programs & Blocks: ${clientName}`)}
                 </ModalHeading>
                 <p className="text-[11px] sm:text-xs font-medium text-muted truncate">
-                  Historial de periodización, estado de mesociclos y archivado
+                  {t('Historial de periodización, estado de mesociclos y archivado', 'Periodization history, active blocks, and archiving')}
                 </p>
               </div>
             </div>
-            <ModalCloseTrigger onClick={onClose} aria-label="Cerrar modal de gestión de planes" />
+            <ModalCloseTrigger onClick={onClose} aria-label={t('Cerrar modal de gestión de planes', 'Close plans modal')} />
           </ModalHeader>
 
           <ModalBody className="py-4 sm:py-5 space-y-3.5 max-h-[70vh] overflow-y-auto">
@@ -102,9 +104,11 @@ export default function PlanManagementModal({
               <Card className="border border-border shadow-xs bg-surface-secondary/40">
                 <CardContent className="p-8 text-center">
                   <Calendar className="w-10 h-10 mx-auto mb-2.5 text-emerald-400/80" aria-hidden="true" />
-                  <h4 className="text-sm font-bold text-foreground mb-1">Sin Planes Registrados</h4>
+                  <h4 className="text-sm font-bold text-foreground mb-1">
+                    {t('Sin Planes Registrados', 'No Plans Yet')}
+                  </h4>
                   <p className="text-xs text-muted max-w-xs mx-auto mb-4">
-                    Este cliente aún no tiene un plan replicado asignado.
+                    {t('Este cliente aún no tiene un plan replicado asignado.', 'This athlete does not have a replicated training block yet.')}
                   </p>
                   <Button
                     size="sm"
@@ -116,7 +120,7 @@ export default function PlanManagementModal({
                     className="font-bold text-xs"
                   >
                     <Plus className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
-                    <span>Crear Plan</span>
+                    <span>{t('Crear Plan', 'Create Plan')}</span>
                   </Button>
                 </CardContent>
               </Card>
@@ -136,7 +140,7 @@ export default function PlanManagementModal({
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <h4 className="text-sm font-extrabold text-foreground truncate">
-                              {p.name || 'Plan de Entrenamiento'}
+                              {p.name || t('Plan de Entrenamiento', 'Training Plan')}
                             </h4>
                             <Chip
                               size="sm"
@@ -147,35 +151,36 @@ export default function PlanManagementModal({
                             </Chip>
                           </div>
                           <p className="text-[11px] sm:text-xs text-muted font-medium mt-0.5 tabular-nums">
-                            {p.start_date || '--'} a {p.end_date || '--'}
+                            {p.start_date || '--'} {t('a', 'to')} {p.end_date || '--'}
                           </p>
                         </div>
 
-                        {/* Plan Actions */}
                         <div className="flex items-center gap-1.5 self-end sm:self-auto shrink-0">
-                          {/* Archive / Reactivate */}
                           <Button
                             size="sm"
                             variant="ghost"
                             isDisabled={isBusy}
                             onPress={() => handleToggleArchive(p)}
-                            aria-label={status.kind === 'archived' ? `Reactivar ${p.name}` : `Archivar ${p.name}`}
+                            aria-label={
+                              status.kind === 'archived'
+                                ? t(`Reactivar ${p.name}`, `Restore ${p.name}`)
+                                : t(`Archivar ${p.name}`, `Archive ${p.name}`)
+                            }
                             className="h-8 px-2.5 text-xs font-semibold text-muted hover:text-foreground rounded-lg"
                           >
                             {status.kind === 'archived' ? (
                               <>
                                 <ArchiveRestore className="w-3.5 h-3.5 mr-1 text-emerald-400" aria-hidden="true" />
-                                <span>Reactivar</span>
+                                <span>{t('Reactivar', 'Restore')}</span>
                               </>
                             ) : (
                               <>
                                 <Archive className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
-                                <span>Archivar</span>
+                                <span>{t('Archivar', 'Archive')}</span>
                               </>
                             )}
                           </Button>
 
-                          {/* Delete Action */}
                           {isConfirming ? (
                             <div className="flex items-center gap-1 bg-rose-500/10 border border-rose-500/30 rounded-lg p-0.5">
                               <Button
@@ -183,18 +188,18 @@ export default function PlanManagementModal({
                                 variant="danger"
                                 isDisabled={isBusy}
                                 onPress={() => handleDelete(p.id)}
-                                aria-label="Confirmar eliminación del plan"
+                                aria-label={t('Confirmar eliminación del plan', 'Confirm plan deletion')}
                                 className="h-7 px-2 text-[10px] font-bold bg-rose-500 hover:bg-rose-600 text-white"
                               >
                                 <Check className="w-3 h-3 mr-1" aria-hidden="true" />
-                                <span>¿Eliminar?</span>
+                                <span>{t('¿Eliminar?', 'Delete?')}</span>
                               </Button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteId(null)}
                                 className="h-7 px-1.5 text-[10px] text-muted hover:text-foreground cursor-pointer font-medium"
                               >
-                                Cancelar
+                                {t('Cancelar', 'Cancel')}
                               </button>
                             </div>
                           ) : (
@@ -204,7 +209,7 @@ export default function PlanManagementModal({
                               variant="ghost"
                               isDisabled={isBusy}
                               onPress={() => setConfirmDeleteId(p.id)}
-                              aria-label={`Eliminar plan ${p.name}`}
+                              aria-label={t(`Eliminar plan ${p.name}`, `Delete plan ${p.name}`)}
                               className="h-8 w-8 text-muted hover:text-rose-400 hover:bg-rose-500/10 rounded-lg"
                             >
                               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -217,7 +222,10 @@ export default function PlanManagementModal({
                         <div className="flex items-center gap-1.5 text-[11px] text-rose-400/90 bg-rose-500/[0.06] p-2 rounded-lg border border-rose-500/20">
                           <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                           <span>
-                            Esta acción eliminará todas las rutinas diarias y ejercicios programados bajo este plan.
+                            {t(
+                              'Esta acción eliminará todas las rutinas diarias y ejercicios programados bajo este plan.',
+                              'This will delete all daily routines and exercises scheduled under this plan.'
+                            )}
                           </span>
                         </div>
                       )}
@@ -239,7 +247,7 @@ export default function PlanManagementModal({
               className="font-bold text-xs sm:text-sm h-9 sm:h-10 px-3.5 border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10 rounded-xl"
             >
               <Plus className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
-              <span>Nuevo Mesociclo</span>
+              <span>{t('Nuevo Mesociclo', 'New Program')}</span>
             </Button>
 
             <Button
@@ -248,7 +256,7 @@ export default function PlanManagementModal({
               onPress={onClose}
               className="font-bold text-xs h-9 sm:h-10 px-4"
             >
-              Cerrar
+              {t('Cerrar', 'Close')}
             </Button>
           </ModalFooter>
         </ModalDialog>

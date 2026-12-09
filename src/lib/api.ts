@@ -1,6 +1,7 @@
 import { filterExercises, normalizeSetFields } from '../../shared/domain';
 import { apiRequest, getAuthSession, isPreviewSession } from './auth';
 import { DEFAULT_EXERCISES } from './exerciseCatalog';
+import { pickText } from './i18n';
 import { previewStore } from './previewStore';
 import { readJson, writeJson } from './storage';
 import { showToast, type ToastType } from './toastStore';
@@ -77,8 +78,8 @@ export const createClient = (input: ClientInput): Promise<Client> =>
     preview: () => previewStore.createClient(input),
     cloud: async () =>
       (await apiRequest<{ client: Client }>('/api/clients', { method: 'POST', body: JSON.stringify(input) })).client,
-    successToast: (c) => `Cliente "${c.name}" guardado correctamente`,
-    errorToast: 'No se pudo guardar el cliente. Intenta de nuevo.'
+    successToast: (c) => pickText(`Cliente "${c.name}" guardado correctamente`, `Client "${c.name}" saved`),
+    errorToast: pickText('No se pudo guardar el cliente. Intenta de nuevo.', 'Could not save client. Please try again.')
   });
 
 export const updateClient = (clientId: string, updates: Partial<Client>): Promise<Client | null> =>
@@ -92,8 +93,8 @@ export const updateClient = (clientId: string, updates: Partial<Client>): Promis
           body: JSON.stringify(updates)
         })
       ).client,
-    successToast: 'Datos del cliente actualizados',
-    errorToast: 'Error al actualizar el cliente',
+    successToast: pickText('Datos del cliente actualizados', 'Client profile updated'),
+    errorToast: pickText('Error al actualizar el cliente', 'Error updating client'),
     fallback: null
   });
 
@@ -105,9 +106,9 @@ export const deleteClient = (clientId: string): Promise<boolean> =>
       await apiRequest(`/api/clients/${encodeURIComponent(clientId)}`, { method: 'DELETE' });
       return true;
     },
-    successToast: 'Cliente eliminado',
+    successToast: pickText('Cliente eliminado', 'Client deleted'),
     successType: 'info',
-    errorToast: 'Error al eliminar el cliente',
+    errorToast: pickText('Error al eliminar el cliente', 'Error deleting client'),
     fallback: false
   });
 
@@ -198,7 +199,15 @@ export async function syncPendingSets(): Promise<number> {
   );
   const synced = settled.filter((r) => r.ok).length;
   writeJson(PENDING_SYNC_KEY, settled.filter((r) => !r.ok).map((r) => r.item));
-  if (synced > 0) showToast(`${synced} serie${synced > 1 ? 's sincronizadas' : ' sincronizada'}`, 'success');
+  if (synced > 0) {
+    showToast(
+      pickText(
+        `${synced} serie${synced > 1 ? 's sincronizadas' : ' sincronizada'}`,
+        `${synced} set${synced > 1 ? 's' : ''} synced`
+      ),
+      'success'
+    );
+  }
   return synced;
 }
 
@@ -214,7 +223,13 @@ export async function saveSetResult(input: SetInputPayload): Promise<ExerciseSet
 
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
     queuePendingSetSync(input);
-    showToast('Guardado sin conexión. Se sincronizará al volver a conectarte.', 'info');
+    showToast(
+      pickText(
+        'Guardado sin conexión. Se sincronizará al volver a conectarte.',
+        'Saved offline. Will sync automatically when reconnected.'
+      ),
+      'info'
+    );
     return normalized;
   }
 
@@ -223,7 +238,13 @@ export async function saveSetResult(input: SetInputPayload): Promise<ExerciseSet
   } catch (error) {
     console.error('[API:saveSetResult]', error);
     queuePendingSetSync(input);
-    showToast('Guardado sin conexión. Se sincronizará al volver a conectarte.', 'info');
+    showToast(
+      pickText(
+        'Guardado sin conexión. Se sincronizará al volver a conectarte.',
+        'Saved offline. Will sync automatically when reconnected.'
+      ),
+      'info'
+    );
     return normalized;
   }
 }
@@ -244,8 +265,12 @@ export async function createAndReplicatePlan(args: {
         method: 'POST',
         body: JSON.stringify(args)
       }),
-    successToast: ({ replicatedDays }) => `Plan "${args.planName}" creado y replicado en ${replicatedDays} días.`,
-    errorToast: 'Error al crear y replicar el plan de entrenamiento'
+    successToast: ({ replicatedDays }) =>
+      pickText(
+        `Plan "${args.planName}" creado y replicado en ${replicatedDays} días.`,
+        `Plan "${args.planName}" created and replicated across ${replicatedDays} days.`
+      ),
+    errorToast: pickText('Error al crear y replicar el plan de entrenamiento', 'Error creating and replicating training plan')
   });
   return res.plan;
 }
@@ -286,8 +311,8 @@ export async function renameRoutine(routineId: string, routineName: string): Pro
       });
       return true;
     },
-    successToast: 'Nombre de sesión actualizado',
-    errorToast: 'No se pudo actualizar el nombre',
+    successToast: pickText('Nombre de sesión actualizado', 'Session name updated'),
+    errorToast: pickText('No se pudo actualizar el nombre', 'Could not update session name'),
     fallback: false
   });
 }
@@ -295,21 +320,23 @@ export async function renameRoutine(routineId: string, routineName: string): Pro
 export const createAdHocDayRoutine = (
   clientId: string,
   dateStr: string,
-  routineName = 'Sesión Libre'
-): Promise<DayRoutine | null> =>
-  runApiAction({
+  routineName?: string
+): Promise<DayRoutine | null> => {
+  const resolvedName = routineName ?? pickText('Sesión Libre', 'Freestyle Session');
+  return runApiAction({
     tag: 'createAdHocDayRoutine',
-    preview: () => previewStore.createAdHocRoutine(clientId, dateStr, routineName),
+    preview: () => previewStore.createAdHocRoutine(clientId, dateStr, resolvedName),
     cloud: async () =>
       (
         await apiRequest<{ routine: DayRoutine }>('/api/routines/adhoc', {
           method: 'POST',
-          body: JSON.stringify({ clientId, dateStr, routineName })
+          body: JSON.stringify({ clientId, dateStr, routineName: resolvedName })
         })
       ).routine,
-    errorToast: 'Error al iniciar la sesión de hoy',
+    errorToast: pickText('Error al iniciar la sesión de hoy', 'Error starting today’s session'),
     fallback: null
   });
+};
 
 export const updateRoutineExercise = (
   reId: string,
@@ -326,8 +353,8 @@ export const updateRoutineExercise = (
       });
       return true;
     },
-    successToast: options?.silent ? undefined : 'Parámetros guardados',
-    errorToast: 'Error al actualizar parámetros',
+    successToast: options?.silent ? undefined : pickText('Parámetros guardados', 'Targets saved'),
+    errorToast: pickText('Error al actualizar parámetros', 'Error updating targets'),
     fallback: false
   });
 
@@ -346,8 +373,8 @@ export const addExerciseToRoutine = (
           { method: 'POST', body: JSON.stringify({ exerciseId, ...params }) }
         )
       ).exercise,
-    successToast: 'Ejercicio agregado a la rutina',
-    errorToast: 'Error al agregar el ejercicio a la rutina',
+    successToast: pickText('Ejercicio agregado a la rutina', 'Exercise added to workout'),
+    errorToast: pickText('Error al agregar el ejercicio a la rutina', 'Error adding exercise to workout'),
     fallback: null
   });
 
@@ -359,8 +386,8 @@ export const deleteRoutineExercise = (reId: string): Promise<boolean> =>
       await apiRequest(`/api/routine-exercises/${encodeURIComponent(reId)}`, { method: 'DELETE' });
       return true;
     },
-    successToast: 'Ejercicio eliminado de la rutina',
-    errorToast: 'Error al eliminar el ejercicio',
+    successToast: pickText('Ejercicio eliminado de la rutina', 'Exercise removed from workout'),
+    errorToast: pickText('Error al eliminar el ejercicio', 'Error removing exercise'),
     fallback: false
   });
 
@@ -372,9 +399,9 @@ export const deletePlan = (planId: string): Promise<boolean> =>
       await apiRequest(`/api/plans/${encodeURIComponent(planId)}`, { method: 'DELETE' });
       return true;
     },
-    successToast: 'Plan de entrenamiento eliminado',
+    successToast: pickText('Plan de entrenamiento eliminado', 'Training plan deleted'),
     successType: 'info',
-    errorToast: 'Error al eliminar el plan',
+    errorToast: pickText('Error al eliminar el plan', 'Error deleting plan'),
     fallback: false
   });
 
@@ -389,7 +416,9 @@ export const toggleArchivePlan = (planId: string, shouldArchive: boolean): Promi
       });
       return true;
     },
-    successToast: shouldArchive ? 'Plan archivado' : 'Plan reactivado',
-    errorToast: 'Error al actualizar estado del plan',
+    successToast: shouldArchive
+      ? pickText('Plan archivado', 'Plan archived')
+      : pickText('Plan reactivado', 'Plan restored'),
+    errorToast: pickText('Error al actualizar estado del plan', 'Error updating plan status'),
     fallback: false
   });

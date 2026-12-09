@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, LayoutGrid, RotateCcw } from 'lucide-react';
+import { getIntlLocale, useT } from '../lib/i18n';
 import { formatDateISO, getWeekDates } from '../lib/utils';
 
 interface WeekStripProps {
@@ -49,8 +50,9 @@ export default function WeekStrip({
   onToggleViewMode,
   activeDates = EMPTY_ACTIVE_DATES
 }: WeekStripProps) {
+  const { locale, t } = useT();
   const [todayStr] = useState(() => formatDateISO(new Date()));
-  const currentWeek = getWeekDates(selectedDateStr);
+  const currentWeek = getWeekDates(selectedDateStr, locale);
 
   const shiftDate = useCallback(
     (daysDelta: number) => {
@@ -76,14 +78,14 @@ export default function WeekStrip({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [shiftDate, onSelectDate]);
 
-  const rawMonthName = new Date(`${selectedDateStr}T00:00:00`).toLocaleDateString('es-ES', {
+  const rawMonthName = new Date(`${selectedDateStr}T00:00:00`).toLocaleDateString(getIntlLocale(locale), {
     month: 'long',
     year: 'numeric'
   });
   const monthName = rawMonthName.charAt(0).toUpperCase() + rawMonthName.slice(1);
 
   return (
-    <section aria-label="Selector de fecha y semana" className="mb-3 rounded-xl border border-border bg-surface p-2.5 sm:p-3 space-y-2.5">
+    <section aria-label={t('Selector de fecha y semana', 'Date and week selector')} className="mb-3 rounded-xl border border-border bg-surface p-2.5 sm:p-3 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <span className="text-xs sm:text-sm font-black tracking-tight text-foreground truncate font-heading">
@@ -94,24 +96,24 @@ export default function WeekStrip({
             <button
               type="button"
               onClick={() => onSelectDate(todayStr)}
-              aria-label="Ir al día de hoy"
-              title="Volver a hoy (tecla T)"
+              aria-label={t('Ir al día de hoy', 'Jump to today')}
+              title={t('Volver a hoy (tecla T)', 'Back to today (press T)')}
               className="h-7 px-2 rounded-md border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/18 text-emerald-500 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer shrink-0"
             >
               <RotateCcw className="w-3 h-3" aria-hidden="true" />
-              <span>Hoy</span>
+              <span>{t('Hoy', 'Today')}</span>
             </button>
           )}
         </div>
 
         <div className="flex items-center gap-1.5 flex-wrap">
           <label htmlFor="weekstrip-date" className="sr-only">
-            Seleccionar fecha
+            {t('Seleccionar fecha', 'Select date')}
           </label>
           <input
             id="weekstrip-date"
             type="date"
-            aria-label="Seleccionar fecha"
+            aria-label={t('Seleccionar fecha', 'Select date')}
             value={selectedDateStr}
             onChange={(e) => {
               if (e.target.value) onSelectDate(e.target.value);
@@ -123,8 +125,8 @@ export default function WeekStrip({
             <button
               type="button"
               onClick={() => shiftDate(-7)}
-              aria-label="Semana anterior"
-              title="Semana anterior"
+              aria-label={t('Semana anterior', 'Previous week')}
+              title={t('Semana anterior', 'Previous week')}
               className="w-8 h-8 flex items-center justify-center text-muted hover:text-foreground hover:bg-surface-secondary transition-colors cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" aria-hidden="true" />
@@ -132,8 +134,8 @@ export default function WeekStrip({
             <button
               type="button"
               onClick={() => shiftDate(7)}
-              aria-label="Semana siguiente"
-              title="Semana siguiente"
+              aria-label={t('Semana siguiente', 'Next week')}
+              title={t('Semana siguiente', 'Next week')}
               className="w-8 h-8 flex items-center justify-center border-l border-border text-muted hover:text-foreground hover:bg-surface-secondary transition-colors cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" aria-hidden="true" />
@@ -141,7 +143,7 @@ export default function WeekStrip({
           </div>
 
           {onToggleViewMode && (
-            <div role="group" aria-label="Modo de vista" className="inline-flex items-center rounded-lg border border-border bg-background p-0.5 h-8">
+            <div role="group" aria-label={t('Modo de vista', 'View mode')} className="inline-flex items-center rounded-lg border border-border bg-background p-0.5 h-8">
               <button
                 type="button"
                 onClick={() => onToggleViewMode('daily')}
@@ -151,7 +153,7 @@ export default function WeekStrip({
                 }`}
               >
                 <CalendarDays className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Día</span>
+                <span>{t('Día', 'Day')}</span>
               </button>
               <button
                 type="button"
@@ -162,18 +164,21 @@ export default function WeekStrip({
                 }`}
               >
                 <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Semana</span>
+                <span>{t('Semana', 'Week')}</span>
               </button>
             </div>
           )}
         </div>
       </div>
 
-      <div role="region" aria-label="Días de la semana" className="grid grid-cols-7 gap-1">
+      <div role="region" aria-label={t('Días de la semana', 'Days of the week')} className="grid grid-cols-7 gap-1">
         {currentWeek.map((day) => {
           const isSelected = day.dateStr === selectedDateStr;
           const isToday = day.dateStr === todayStr;
           const hasWorkout = Boolean(activeDates[day.dateStr]);
+          const todaySuffix = isToday ? t(', Hoy', ', Today') : '';
+          const workoutSuffix = hasWorkout ? t(', con rutina programada', ', workout scheduled') : '';
+          const selectedSuffix = isSelected ? t(', seleccionado', ', selected') : '';
 
           return (
             <button
@@ -181,7 +186,7 @@ export default function WeekStrip({
               type="button"
               onClick={() => onSelectDate(day.dateStr)}
               aria-current={isSelected ? 'date' : undefined}
-              aria-label={`${day.dayName} ${day.dayNum} de ${monthName}${isToday ? ', Hoy' : ''}${hasWorkout ? ', con rutina programada' : ''}${isSelected ? ', seleccionado' : ''}`}
+              aria-label={`${day.dayName} ${day.dayNum} ${monthName}${todaySuffix}${workoutSuffix}${selectedSuffix}`}
               className={`w-full min-h-[54px] flex flex-col items-center justify-center py-1.5 px-0.5 rounded-lg border transition-colors active:scale-95 cursor-pointer text-center ${resolveDayButtonClass(isSelected, isToday)}`}
             >
               <span className="text-[10px] font-bold uppercase tracking-wider opacity-80 leading-none">{day.dayName}</span>

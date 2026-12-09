@@ -14,7 +14,9 @@ import { Check, Dumbbell, Search, X } from 'lucide-react';
 import { EQUIPMENT_MODALITIES, MUSCLE_GROUPS } from '../../shared/domain';
 import { filterExercisesCatalog, getExercises } from '../lib/api';
 import { DEFAULT_EXERCISES } from '../lib/exerciseCatalog';
-import type { Exercise } from '../types';
+import { useT } from '../lib/i18n';
+import { getExerciseSearchText, translateExercise, translateModality, translateMuscle } from '../lib/i18nCatalog';
+import type { EquipmentModality, Exercise } from '../types';
 
 const MODALITY_OPTIONS = ['Todos', ...EQUIPMENT_MODALITIES] as const;
 
@@ -59,10 +61,11 @@ function ExerciseResultList({
   selectedIds: ReadonlySet<string>;
   onToggle: (ex: Exercise) => void;
 }) {
+  const { locale, t } = useT();
   if (exercises.length === 0) {
     return (
       <p className="text-center py-6 text-xs font-medium text-muted">
-        No se encontraron ejercicios con los filtros seleccionados.
+        {t('No se encontraron ejercicios con los filtros seleccionados.', 'No exercises match the selected filters.')}
       </p>
     );
   }
@@ -70,24 +73,26 @@ function ExerciseResultList({
     <>
       {exercises.map((exercise) => {
         const isSelected = selectedIds.has(exercise.id);
+        const tr = translateExercise(exercise, locale);
+        const muscleLabel = translateMuscle(exercise.primary_muscle, locale);
         return (
           <button
             key={exercise.id}
             type="button"
             role="checkbox"
             aria-checked={isSelected}
-            aria-label={`Seleccionar ejercicio ${exercise.name}, ${exercise.primary_muscle || ''}`}
+            aria-label={t(`Seleccionar ejercicio ${tr.name}, ${muscleLabel}`, `Select exercise ${tr.name}, ${muscleLabel}`)}
             onClick={() => onToggle(exercise)}
             className={`w-full text-left px-3 py-2.5 rounded-lg border flex items-center justify-between gap-2.5 transition-colors cursor-pointer ${
               isSelected ? 'border-emerald-500 bg-emerald-500/10' : 'border-border bg-background hover:border-foreground/30'
             }`}
           >
             <div className="min-w-0 flex-1">
-              <div className="text-xs sm:text-sm font-bold text-foreground truncate">{exercise.name}</div>
+              <div className="text-xs sm:text-sm font-bold text-foreground truncate">{tr.name}</div>
               <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-muted">
-                <span className="font-semibold text-emerald-500">{exercise.primary_muscle}</span>
-                {exercise.modality && <span>· {exercise.modality}</span>}
-                {exercise.equipment && <span className="truncate">· {exercise.equipment}</span>}
+                <span className="font-semibold text-emerald-500">{muscleLabel}</span>
+                {exercise.modality && <span>· {translateModality(exercise.modality, locale)}</span>}
+                {tr.equipment && <span className="truncate">· {tr.equipment}</span>}
               </div>
             </div>
             <span
@@ -105,7 +110,14 @@ function ExerciseResultList({
   );
 }
 
+function formatSelectedSummary(count: number, locale: 'es' | 'en'): string {
+  const plural = count === 1 ? '' : 's';
+  if (locale === 'es') return `${count} ejercicio${plural} seleccionado${plural}`;
+  return `${count} exercise${plural} selected`;
+}
+
 export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises }: ExerciseSelectorModalProps) {
+  const { locale, t } = useT();
   const [selectedMuscleGroups, setSelectedMuscleGroups] = useState<string[]>([]);
   const [selectedModality, setSelectedModality] = useState<string>('Todos');
   const [includeSecondary, setIncludeSecondary] = useState(false);
@@ -128,10 +140,12 @@ export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises 
     };
   }, [isOpen]);
 
-  const exercisesList = useMemo(
-    () => filterExercisesCatalog(catalog, selectedMuscleGroups, selectedModality, searchQuery, includeSecondary),
-    [catalog, selectedMuscleGroups, selectedModality, searchQuery, includeSecondary]
-  );
+  const exercisesList = useMemo(() => {
+    const base = filterExercisesCatalog(catalog, selectedMuscleGroups, selectedModality, '', includeSecondary);
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter((ex) => getExerciseSearchText(ex).includes(q));
+  }, [catalog, selectedMuscleGroups, selectedModality, searchQuery, includeSecondary]);
 
   const selectedIds = useMemo(() => new Set(selectedExercises.map((e) => e.id)), [selectedExercises]);
 
@@ -155,7 +169,11 @@ export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises 
   if (!isOpen) return null;
 
   const selectedCount = selectedExercises.length;
-  const selectedLabel = `${selectedCount} ejercicio${selectedCount === 1 ? '' : 's'} seleccionado${selectedCount === 1 ? '' : 's'}`;
+  const selectedLabel = formatSelectedSummary(selectedCount, locale);
+  const foundLabel =
+    exercisesList.length === 1
+      ? t('ejercicio encontrado', 'exercise found')
+      : t('ejercicios encontrados', 'exercises found');
 
   return (
     <ModalBackdrop isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -168,14 +186,14 @@ export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises 
               </div>
               <div className="min-w-0 pr-8">
                 <ModalHeading className="text-sm sm:text-base font-extrabold text-foreground">
-                  Catálogo de Ejercicios
+                  {t('Catálogo de Ejercicios', 'Exercise Catalog')}
                 </ModalHeading>
                 <p className="text-[11px] sm:text-xs font-medium text-muted leading-snug">
-                  Filtra por grupo muscular, modalidad y agrega a la rutina
+                  {t('Filtra por grupo muscular, modalidad y agrega a la rutina', 'Filter by muscle group, equipment, and add to the session')}
                 </p>
               </div>
             </div>
-            <ModalCloseTrigger onClick={onClose} aria-label="Cerrar catálogo de ejercicios" />
+            <ModalCloseTrigger onClick={onClose} aria-label={t('Cerrar catálogo de ejercicios', 'Close exercise catalog')} />
           </ModalHeader>
 
           <ModalBody className="py-4 sm:py-5 space-y-4 max-h-[70vh] overflow-y-auto">
@@ -183,17 +201,17 @@ export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises 
               <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
               <input
                 type="text"
-                placeholder="Buscar ejercicio por nombre…"
+                placeholder={t('Buscar ejercicio por nombre…', 'Search exercises by name…')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                aria-label="Buscar ejercicio por nombre"
+                aria-label={t('Buscar ejercicio por nombre', 'Search exercise by name')}
                 className="w-full h-10 pl-10 pr-9 rounded-xl border border-border bg-surface text-foreground font-medium text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-background transition-colors shadow-2xs"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  aria-label="Limpiar búsqueda"
+                  aria-label={t('Limpiar búsqueda', 'Clear search')}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-foreground p-1 rounded-lg transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
@@ -203,23 +221,34 @@ export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises 
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-muted uppercase tracking-wider">Modalidad</span>
+                <span className="text-[11px] font-bold text-muted uppercase tracking-wider">{t('Modalidad', 'Equipment')}</span>
                 {selectedModality !== 'Todos' && (
                   <button type="button" onClick={() => setSelectedModality('Todos')} className="text-[11px] text-emerald-400 font-semibold hover:underline cursor-pointer">
-                    Restablecer
+                    {t('Restablecer', 'Reset')}
                   </button>
                 )}
               </div>
               <div className="flex flex-wrap gap-1.5 sm:gap-2">
-                {MODALITY_OPTIONS.map((modality) => (
-                  <FilterChip key={modality} label={modality} active={selectedModality === modality} onClick={() => setSelectedModality(modality)} />
-                ))}
+                {MODALITY_OPTIONS.map((modality) => {
+                  const chipLabel =
+                    modality === 'Todos' ? t('Todos', 'All') : translateModality(modality as EquipmentModality, locale);
+                  return (
+                    <FilterChip
+                      key={modality}
+                      label={chipLabel}
+                      active={selectedModality === modality}
+                      onClick={() => setSelectedModality(modality)}
+                    />
+                  );
+                })}
               </div>
             </div>
 
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="text-[11px] font-bold text-muted uppercase tracking-wider">Grupo Muscular</span>
+                <span className="text-[11px] font-bold text-muted uppercase tracking-wider">
+                  {t('Grupo Muscular', 'Muscle Group')}
+                </span>
                 {selectedMuscleGroups.length > 0 && (
                   <div className="flex items-center gap-3">
                     <label htmlFor="include-secondary-muscles" className="inline-flex items-center gap-1.5 text-[11px] text-muted hover:text-foreground cursor-pointer select-none">
@@ -230,24 +259,29 @@ export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises 
                         onChange={(e) => setIncludeSecondary(e.target.checked)}
                         className="w-3.5 h-3.5 rounded accent-emerald-500 cursor-pointer"
                       />
-                      <span>Incluir secundarios</span>
+                      <span>{t('Incluir secundarios', 'Include secondary')}</span>
                     </label>
                     <button type="button" onClick={() => setSelectedMuscleGroups([])} className="text-[11px] text-emerald-400 font-semibold hover:underline cursor-pointer">
-                      Limpiar ({selectedMuscleGroups.length})
+                      {t('Limpiar', 'Clear')} ({selectedMuscleGroups.length})
                     </button>
                   </div>
                 )}
               </div>
               <div className="flex flex-wrap gap-1.5 sm:gap-2">
                 {MUSCLE_GROUPS.map((group) => (
-                  <FilterChip key={group} label={group} active={selectedMuscleGroups.includes(group)} onClick={() => toggleMuscleGroup(group)} />
+                  <FilterChip
+                    key={group}
+                    label={translateMuscle(group, locale)}
+                    active={selectedMuscleGroups.includes(group)}
+                    onClick={() => toggleMuscleGroup(group)}
+                  />
                 ))}
               </div>
             </div>
 
             <div className="flex items-center justify-between text-[11px] text-muted font-semibold">
               <span className="tabular-nums">
-                {exercisesList.length} {exercisesList.length === 1 ? 'ejercicio encontrado' : 'ejercicios encontrados'}
+                {exercisesList.length} {foundLabel}
               </span>
             </div>
 
@@ -262,7 +296,7 @@ export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises 
             </span>
             <div className="flex gap-2">
               <Button variant="ghost" size="sm" onPress={onClose} className="font-bold flex-1 sm:flex-initial">
-                Cancelar
+                {t('Cancelar', 'Cancel')}
               </Button>
               <button
                 type="button"
@@ -274,7 +308,7 @@ export default function ExerciseSelectorModal({ isOpen, onClose, onAddExercises 
                     : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
                 }`}
               >
-                Agregar ({selectedCount})
+                {t('Agregar', 'Add')} ({selectedCount})
               </button>
             </div>
           </ModalFooter>

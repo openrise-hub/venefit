@@ -1,5 +1,6 @@
 import type { AuthSession, TrainerUser } from '../types';
 import { DEMO_TRAINER, type DemoSeedMode, initDemoStorage } from './demoData';
+import { pickText } from './i18n';
 import { readJson, readString, writeJson, writeString } from './storage';
 
 const LEGACY_TOKEN_KEY = 'venefit_auth_session';
@@ -79,7 +80,10 @@ function extractErrorMessage(payload: unknown): string {
     const msg = (payload as { message?: unknown }).message;
     if (typeof msg === 'string' && msg.length > 0) return msg;
   }
-  return 'No pudimos completar esta acción. Intenta de nuevo.';
+  return pickText(
+    'No pudimos completar esta acción. Intenta de nuevo.',
+    'Could not complete this action. Please try again.'
+  );
 }
 
 export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {

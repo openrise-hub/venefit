@@ -9,6 +9,7 @@ import type {
   WeightUnit
 } from '../types';
 import { DEFAULT_EXERCISES } from './exerciseCatalog';
+import { getLocale, type Locale } from './i18n';
 import { readString, writeJson, writeString } from './storage';
 import { formatDateISO } from './utils';
 
@@ -62,44 +63,86 @@ interface DayTemplate {
   specs: readonly SeedExSpec[];
 }
 
-const PPL_TEMPLATES: Record<'push' | 'pull' | 'legs', DayTemplate> = {
-  push: {
-    name: 'Empuje (Pecho, Hombro, Tríceps)',
-    muscles: ['Pectoral', 'Hombro', 'Tríceps'],
-    specs: [
-      { slot: 1, ex: 'ex_001', sets: 4, reps: '8-10', rir: 2, rest: 120, weight: 80, notes: 'Bajada controlada 2 s, pausa leve en el pecho.' },
-      { slot: 2, ex: 'ex_003', sets: 3, reps: '10-12', rir: 1, rest: 90, weight: 30, group: 'A', technique: 'superset', notes: 'Superserie con aperturas en polea.' },
-      { slot: 3, ex: 'ex_006', sets: 3, reps: '12-15', rir: 1, rest: 60, weight: 15, group: 'A', technique: 'superset', notes: 'Sin descanso desde el press inclinado.' },
-      { slot: 4, ex: 'ex_011', sets: 3, reps: '12-15', rir: 1, rest: 60, weight: 12, technique: 'dropset', notes: 'Drop set en la última serie reduciendo 30%.' },
-      { slot: 5, ex: 'ex_039', sets: 3, reps: '12-15', rir: 1, rest: 60, weight: 25 }
-    ]
+const PPL_TEMPLATES_BY_LOCALE: Record<Locale, Record<'push' | 'pull' | 'legs', DayTemplate>> = {
+  es: {
+    push: {
+      name: 'Empuje (Pecho, Hombro, Tríceps)',
+      muscles: ['Pectoral', 'Hombro', 'Tríceps'],
+      specs: [
+        { slot: 1, ex: 'ex_001', sets: 4, reps: '8-10', rir: 2, rest: 120, weight: 80, notes: 'Bajada controlada 2 s, pausa leve en el pecho.' },
+        { slot: 2, ex: 'ex_003', sets: 3, reps: '10-12', rir: 1, rest: 90, weight: 30, group: 'A', technique: 'superset', notes: 'Superserie con aperturas en polea.' },
+        { slot: 3, ex: 'ex_006', sets: 3, reps: '12-15', rir: 1, rest: 60, weight: 15, group: 'A', technique: 'superset', notes: 'Sin descanso desde el press inclinado.' },
+        { slot: 4, ex: 'ex_011', sets: 3, reps: '12-15', rir: 1, rest: 60, weight: 12, technique: 'dropset', notes: 'Drop set en la última serie reduciendo 30%.' },
+        { slot: 5, ex: 'ex_039', sets: 3, reps: '12-15', rir: 1, rest: 60, weight: 25 }
+      ]
+    },
+    pull: {
+      name: 'Tracción (Espalda y Bíceps)',
+      muscles: ['Espalda', 'Bíceps'],
+      specs: [
+        { slot: 1, ex: 'ex_020', sets: 4, reps: '8-10', rir: 2, rest: 120, weight: 65, notes: 'Pecho arriba y tracción hacia clavícula.' },
+        { slot: 2, ex: 'ex_017', sets: 4, reps: '8-10', rir: 2, rest: 120, weight: 70 },
+        { slot: 3, ex: 'ex_029', sets: 3, reps: '10-12', rir: 1, rest: 60, weight: 14 }
+      ]
+    },
+    legs: {
+      name: 'Pierna Completa',
+      muscles: ['Cuádriceps', 'Isquiotibiales', 'Glúteo'],
+      specs: [
+        { slot: 1, ex: 'ex_055', sets: 4, reps: '6-8', rir: 2, rest: 180, weight: 100 },
+        { slot: 2, ex: 'ex_070', sets: 3, reps: '8-10', rir: 2, rest: 120, weight: 85 }
+      ]
+    }
   },
-  pull: {
-    name: 'Tracción (Espalda y Bíceps)',
-    muscles: ['Espalda', 'Bíceps'],
-    specs: [
-      { slot: 1, ex: 'ex_020', sets: 4, reps: '8-10', rir: 2, rest: 120, weight: 65, notes: 'Pecho arriba y tracción hacia clavícula.' },
-      { slot: 2, ex: 'ex_017', sets: 4, reps: '8-10', rir: 2, rest: 120, weight: 70 },
-      { slot: 3, ex: 'ex_029', sets: 3, reps: '10-12', rir: 1, rest: 60, weight: 14 }
-    ]
-  },
-  legs: {
-    name: 'Pierna Completa',
-    muscles: ['Cuádriceps', 'Isquiotibiales', 'Glúteo'],
-    specs: [
-      { slot: 1, ex: 'ex_055', sets: 4, reps: '6-8', rir: 2, rest: 180, weight: 100 },
-      { slot: 2, ex: 'ex_070', sets: 3, reps: '8-10', rir: 2, rest: 120, weight: 85 }
-    ]
+  en: {
+    push: {
+      name: 'Push (Chest, Shoulders, Triceps)',
+      muscles: ['Pectoral', 'Hombro', 'Tríceps'],
+      specs: [
+        { slot: 1, ex: 'ex_001', sets: 4, reps: '8-10', rir: 2, rest: 120, weight: 80, notes: 'Controlled 2s eccentric, brief pause on chest.' },
+        { slot: 2, ex: 'ex_003', sets: 3, reps: '10-12', rir: 1, rest: 90, weight: 30, group: 'A', technique: 'superset', notes: 'Superset directly into cable press.' },
+        { slot: 3, ex: 'ex_006', sets: 3, reps: '12-15', rir: 1, rest: 60, weight: 15, group: 'A', technique: 'superset', notes: 'Zero rest after dumbbell flyes.' },
+        { slot: 4, ex: 'ex_011', sets: 3, reps: '12-15', rir: 1, rest: 60, weight: 12, technique: 'dropset', notes: 'Drop set on final set reducing load by 30%.' },
+        { slot: 5, ex: 'ex_039', sets: 3, reps: '12-15', rir: 1, rest: 60, weight: 25 }
+      ]
+    },
+    pull: {
+      name: 'Pull (Back & Biceps)',
+      muscles: ['Espalda', 'Bíceps'],
+      specs: [
+        { slot: 1, ex: 'ex_020', sets: 4, reps: '8-10', rir: 2, rest: 120, weight: 65, notes: 'Chest tall, drive elbow toward hip.' },
+        { slot: 2, ex: 'ex_017', sets: 4, reps: '8-10', rir: 2, rest: 120, weight: 70 },
+        { slot: 3, ex: 'ex_029', sets: 3, reps: '10-12', rir: 1, rest: 60, weight: 14 }
+      ]
+    },
+    legs: {
+      name: 'Full Lower Body',
+      muscles: ['Cuádriceps', 'Isquiotibiales', 'Glúteo'],
+      specs: [
+        { slot: 1, ex: 'ex_055', sets: 4, reps: '6-8', rir: 2, rest: 180, weight: 100 },
+        { slot: 2, ex: 'ex_070', sets: 3, reps: '8-10', rir: 2, rest: 120, weight: 85 }
+      ]
+    }
   }
 };
 
-const MARIANA_TEMPLATE: DayTemplate = {
-  name: 'Glúteo e Isquios (Enfoque Posterior)',
-  muscles: ['Glúteo', 'Isquiotibiales'],
-  specs: [
-    { slot: 1, ex: 'ex_081', sets: 4, reps: '10-12', rir: 1, rest: 120, weight: 70, notes: 'Pausa de 1 segundo arriba.' },
-    { slot: 2, ex: 'ex_070', sets: 3, reps: '10-12', rir: 2, rest: 90, weight: 50 }
-  ]
+const MARIANA_TEMPLATE_BY_LOCALE: Record<Locale, DayTemplate> = {
+  es: {
+    name: 'Glúteo e Isquios (Enfoque Posterior)',
+    muscles: ['Glúteo', 'Isquiotibiales'],
+    specs: [
+      { slot: 1, ex: 'ex_081', sets: 4, reps: '10-12', rir: 1, rest: 120, weight: 70, notes: 'Pausa de 1 segundo arriba.' },
+      { slot: 2, ex: 'ex_070', sets: 3, reps: '10-12', rir: 2, rest: 90, weight: 50 }
+    ]
+  },
+  en: {
+    name: 'Glutes & Hamstrings (Posterior Focus)',
+    muscles: ['Glúteo', 'Isquiotibiales'],
+    specs: [
+      { slot: 1, ex: 'ex_081', sets: 4, reps: '10-12', rir: 1, rest: 120, weight: 70, notes: '1-second pause at full hip lockout.' },
+      { slot: 2, ex: 'ex_070', sets: 3, reps: '10-12', rir: 2, rest: 90, weight: 50 }
+    ]
+  }
 };
 
 function buildRoutineExercises(routineId: string, specs: readonly SeedExSpec[]): RoutineExercise[] {
@@ -161,54 +204,82 @@ function seedPushSets(rId: string, dateStr: string, offset: number): ExerciseSet
   return [];
 }
 
-function buildDemoClients(): Client[] {
+function buildDemoClients(locale: Locale): Client[] {
+  const isEn = locale === 'en';
   return [
     {
       id: 'client_demo_1',
       name: 'Alejandro Silva',
-      email: 'alejandro.silva@ejemplo.com',
+      email: 'alejandro.silva@venefit.app',
       phone: '+34 612 345 678',
-      goal: 'Hipertrofia Muscular y Fuerza (Torso)',
+      goal: isEn ? 'Upper Hypertrophy & Pressing Strength' : 'Hipertrofia Muscular y Fuerza (Torso)',
       current_weight: 78.5,
       height: 178,
-      notes: 'Objetivo: progresar en banca y ganar masa en hombros. Calentar manguito rotador.',
+      notes: isEn
+        ? 'Focus: bench progression and shoulder hypertrophy. Warm up rotator cuff.'
+        : 'Objetivo: progresar en banca y ganar masa en hombros. Calentar manguito rotador.',
       created: daysAgoIso(30)
     },
     {
       id: 'client_demo_2',
       name: 'Mariana Rodríguez',
-      email: 'mariana.rodriguez@ejemplo.com',
+      email: 'mariana.rodriguez@venefit.app',
       phone: '+34 698 765 432',
-      goal: 'Tonificación, Glúteo e Isquios',
+      goal: isEn ? 'Lower Body, Glutes & Hamstrings' : 'Tonificación, Glúteo e Isquios',
       current_weight: 61.2,
       height: 165,
-      notes: 'Mesociclo enfocado en tren inferior y cadena posterior.',
+      notes: isEn
+        ? 'Mesocycle focused on lower-body strength and posterior chain.'
+        : 'Mesociclo enfocado en tren inferior y cadena posterior.',
       created: daysAgoIso(20)
     },
     {
       id: 'client_demo_3',
       name: 'David Méndez',
-      email: 'david.mendez@ejemplo.com',
+      email: 'david.mendez@venefit.app',
       phone: '+34 655 112 233',
-      goal: 'Acondicionamiento Funcional y Resistencia',
+      goal: isEn ? 'Functional Conditioning & Endurance' : 'Acondicionamiento Funcional y Resistencia',
       current_weight: 84,
       height: 182,
-      notes: 'Preparación para circuito funcional.',
+      notes: isEn ? 'Preparing for hybrid strength circuit.' : 'Preparación para circuito funcional.',
       created: daysAgoIso(10)
     }
   ];
 }
 
-export function generateDemoSeedData() {
+function buildDemoPlans(locale: Locale, start: string, end: string): ClientPlan[] {
+  const isEn = locale === 'en';
+  return [
+    {
+      id: 'plan_demo_alejandro',
+      client_id: 'client_demo_1',
+      name: isEn ? 'PPL Hypertrophy Mesocycle' : 'Mesociclo Hipertrofia PPL',
+      start_date: start,
+      end_date: end,
+      notes: isEn ? '2.5% weekly progression on compound lifts.' : 'Progresión semanal 2.5% en básicos.',
+      created: daysAgoIso(14)
+    },
+    {
+      id: 'plan_demo_mariana',
+      client_id: 'client_demo_2',
+      name: isEn ? 'Lower Body & Glutes Pro' : 'Tren Inferior y Glúteo Pro',
+      start_date: start,
+      end_date: end,
+      notes: isEn ? 'Posterior chain priority.' : 'Prioridad en cadena posterior.',
+      created: daysAgoIso(14)
+    }
+  ];
+}
+
+export function generateDemoSeedData(locale: Locale = getLocale()) {
   const today = new Date();
   const start = offsetDateIso(today, -14);
   const end = offsetDateIso(today, 21);
+  const pplTemplates = PPL_TEMPLATES_BY_LOCALE[locale];
+  const marianaTemplate = MARIANA_TEMPLATE_BY_LOCALE[locale];
 
-  const clients = buildDemoClients();
-  const plans: ClientPlan[] = [
-    { id: 'plan_demo_alejandro', client_id: 'client_demo_1', name: 'Mesociclo Hipertrofia PPL', start_date: start, end_date: end, notes: 'Progresión semanal 2.5% en básicos.', created: daysAgoIso(14) },
-    { id: 'plan_demo_mariana', client_id: 'client_demo_2', name: 'Tren Inferior y Glúteo Pro', start_date: start, end_date: end, notes: 'Prioridad en cadena posterior.', created: daysAgoIso(14) }
-  ];
+  const clients = buildDemoClients(locale);
+  const plans = buildDemoPlans(locale, start, end);
 
   const routines: DayRoutine[] = [];
   const routineExercises: RoutineExercise[] = [];
@@ -223,7 +294,7 @@ export function generateDemoSeedData() {
     if ([1, 3, 5].includes(dow) || offset === 0) {
       const rId = `routine_c1_${dateStr}`;
       const kind = resolvePplKind(dow, offset);
-      const tpl = PPL_TEMPLATES[kind];
+      const tpl = pplTemplates[kind];
       routines.push({
         id: rId,
         plan_id: 'plan_demo_alejandro',
@@ -245,10 +316,10 @@ export function generateDemoSeedData() {
         client_id: 'client_demo_2',
         date: dateStr,
         day_of_week: dow,
-        routine_name: MARIANA_TEMPLATE.name,
-        muscle_groups: MARIANA_TEMPLATE.muscles
+        routine_name: marianaTemplate.name,
+        muscle_groups: marianaTemplate.muscles
       });
-      routineExercises.push(...buildRoutineExercises(rId, MARIANA_TEMPLATE.specs));
+      routineExercises.push(...buildRoutineExercises(rId, marianaTemplate.specs));
     }
   }
 

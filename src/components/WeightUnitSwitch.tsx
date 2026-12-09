@@ -1,3 +1,4 @@
+import { useT } from '../lib/i18n';
 import type { WeightUnit } from '../types';
 
 interface WeightUnitSwitchProps {
@@ -15,6 +16,7 @@ export default function WeightUnitSwitch({
   ariaLabel,
   compact = true
 }: WeightUnitSwitchProps) {
+  const { t } = useT();
   const heightClass = compact ? 'h-10 sm:h-9' : 'h-10';
   const itemClass = compact ? 'px-1.5 text-[10px]' : 'px-2.5 text-xs';
 
@@ -32,7 +34,7 @@ export default function WeightUnitSwitch({
             type="button"
             role="radio"
             aria-checked={active}
-            aria-label={unit === 'kg' ? 'Kilogramos (kg)' : 'Libras (lb)'}
+            aria-label={unit === 'kg' ? t('Kilogramos (kg)', 'Kilograms (kg)') : t('Libras (lb)', 'Pounds (lb)')}
             onClick={() => {
               if (!active) onChange(unit);
             }}

@@ -1,4 +1,5 @@
-import type { EquipmentModality, Exercise, MuscleGroupCategory } from '../types';
+import type { EquipmentModality, Exercise, MuscleGroupCategory } from '../types/index.ts';
+import { registerExerciseCatalogLookup } from './i18nCatalog.ts';
 
 type ExerciseTuple = readonly [
   id: string,
@@ -122,3 +123,5 @@ export const DEFAULT_EXERCISES: Exercise[] = EXERCISE_ROWS.map(
     description
   })
 );
+
+registerExerciseCatalogLookup(DEFAULT_EXERCISES);

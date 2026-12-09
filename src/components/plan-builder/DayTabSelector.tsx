@@ -1,15 +1,6 @@
 import { memo, useMemo } from 'react';
 import { Check } from 'lucide-react';
-
-export const DAYS_OF_WEEK = [
-  { id: 1, name: 'Lunes', short: 'Lun' },
-  { id: 2, name: 'Martes', short: 'Mar' },
-  { id: 3, name: 'Miércoles', short: 'Mié' },
-  { id: 4, name: 'Jueves', short: 'Jue' },
-  { id: 5, name: 'Viernes', short: 'Vie' },
-  { id: 6, name: 'Sábado', short: 'Sáb' },
-  { id: 0, name: 'Domingo', short: 'Dom' }
-];
+import { getWeekdayLabel, getWeekdayOptions, useT } from '../../lib/i18n';
 
 interface DayTabSelectorProps {
   selectedDaysOfWeek: number[];
@@ -28,6 +19,9 @@ function DayTabSelector({
   onSelectActiveTab,
   hideActiveTabs = false
 }: DayTabSelectorProps) {
+  const { locale, t } = useT();
+  const weekdays = getWeekdayOptions(locale);
+
   const sortedDays = useMemo(
     () => selectedDaysOfWeek.toSorted((a, b) => (a === 0 ? 7 : a) - (b === 0 ? 7 : b)),
     [selectedDaysOfWeek]
@@ -37,11 +31,11 @@ function DayTabSelector({
     <div className="space-y-3.5">
       <div>
         <div className="flex items-baseline justify-between gap-2 mb-2">
-          <span className="text-xs font-bold text-foreground">Días de entrenamiento</span>
-          <span className="text-[11px] text-muted">Activa o desactiva días</span>
+          <span className="text-xs font-bold text-foreground">{t('Días de entrenamiento', 'Training days')}</span>
+          <span className="text-[11px] text-muted">{t('Activa o desactiva días', 'Toggle active days')}</span>
         </div>
-        <div role="group" aria-label="Días de la semana a entrenar" className="grid grid-cols-7 gap-1.5 max-w-md">
-          {DAYS_OF_WEEK.map((d) => {
+        <div role="group" aria-label={t('Días de la semana a entrenar', 'Weekly training days')} className="grid grid-cols-7 gap-1.5 max-w-md">
+          {weekdays.map((d) => {
             const isSelected = selectedDaysOfWeek.includes(d.id);
             return (
               <button
@@ -49,7 +43,7 @@ function DayTabSelector({
                 type="button"
                 role="checkbox"
                 aria-checked={isSelected}
-                aria-label={`Entrenar los ${d.name}s`}
+                aria-label={t(`Entrenar los ${d.full}s`, `Train on ${d.full}s`)}
                 onClick={() => onToggleDay(d.id)}
                 className={`w-full h-11 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer flex flex-col items-center justify-center gap-0.5 active:scale-95 ${
                   isSelected
@@ -74,14 +68,16 @@ function DayTabSelector({
 
       {!hideActiveTabs && onSelectActiveTab && sortedDays.length > 0 && (
         <div className="space-y-1.5">
-          <span className="text-xs font-bold text-foreground block">Editando rutina del día:</span>
+          <span className="text-xs font-bold text-foreground block">
+            {t('Editando rutina del día:', 'Editing workout for:')}
+          </span>
           <div
             role="tablist"
-            aria-label="Pestañas de días de rutina seleccionados"
+            aria-label={t('Pestañas de días de rutina seleccionados', 'Selected workout day tabs')}
             className="flex flex-wrap items-center gap-1 p-1 rounded-lg border border-border bg-surface-secondary/60 max-w-fit"
           >
             {sortedDays.map((dayId) => {
-              const dayObj = DAYS_OF_WEEK.find((d) => d.id === dayId);
+              const dayName = getWeekdayLabel(dayId, locale, true) || `${t('Día', 'Day')} ${dayId}`;
               const isActive = activeDayTab === dayId;
               const count = exerciseCounts?.[dayId];
               return (
@@ -97,7 +93,7 @@ function DayTabSelector({
                       : 'text-muted hover:text-foreground hover:bg-surface'
                   }`}
                 >
-                  <span>{dayObj ? dayObj.name : `Día ${dayId}`}</span>
+                  <span>{dayName}</span>
                   {count !== undefined && (
                     <span
                       className={`text-[10px] font-black px-1.5 py-0.5 rounded tabular-nums leading-none ${
