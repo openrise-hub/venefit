@@ -1,4 +1,5 @@
 import { AlertTriangle, CheckCircle2, X, XCircle } from 'lucide-react';
+import { useT } from '../lib/i18n';
 import { removeToast, type ToastType, useToast } from '../lib/toastStore';
 
 const TOAST_META: Record<ToastType, { borderClass: string; Icon: typeof CheckCircle2; iconClass: string }> = {
@@ -8,6 +9,7 @@ const TOAST_META: Record<ToastType, { borderClass: string; Icon: typeof CheckCir
 };
 
 export default function ToastContainer() {
+  const { t } = useT();
   const { toasts } = useToast();
   const visible = toasts.slice(-2);
 
@@ -35,7 +37,7 @@ export default function ToastContainer() {
             <button
               type="button"
               onClick={() => removeToast(toast.id)}
-              aria-label="Cerrar notificación"
+              aria-label={t('Cerrar notificación', 'Dismiss notification')}
               className="text-muted hover:text-foreground p-1 rounded-md hover:bg-surface-secondary transition-colors cursor-pointer shrink-0"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />

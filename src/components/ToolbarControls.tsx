@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Laptop, LogOut, Moon, Sun, X } from 'lucide-react';
 import { logoutTrainer } from '../lib/auth';
+import { useT } from '../lib/i18n';
 import {
   cycleThemePreference,
+  getThemeLabel,
   getThemePreference,
-  THEME_LABELS,
   type ThemePreference
 } from '../lib/theme';
 import { showToast } from '../lib/toastStore';
@@ -16,9 +17,10 @@ const THEME_ICONS: Record<ThemePreference, typeof Laptop> = {
 };
 
 export function ThemeToggleButton({ variant = 'sidebar' }: { variant?: 'sidebar' | 'header' }) {
+  const { locale, t } = useT();
   const [themePref, setThemePref] = useState<ThemePreference>(() => getThemePreference());
   const ThemeIcon = THEME_ICONS[themePref];
-  const label = THEME_LABELS[themePref];
+  const label = getThemeLabel(themePref, locale);
 
   const className =
     variant === 'header'
@@ -31,20 +33,15 @@ export function ThemeToggleButton({ variant = 'sidebar' }: { variant?: 'sidebar'
       onClick={() => {
         const next = cycleThemePreference(themePref);
         setThemePref(next);
-        showToast(`Tema: ${THEME_LABELS[next]}`, 'info');
+        showToast(`${t('Tema', 'Theme')}: ${getThemeLabel(next, locale)}`, 'info');
       }}
-      aria-label={`Cambiar tema visual (actual: ${label})`}
-      title={`Tema: ${label}`}
+      aria-label={t(`Cambiar tema visual (actual: ${label})`, `Switch visual theme (current: ${label})`)}
+      title={`${t('Tema', 'Theme')}: ${label}`}
       className={className}
     >
       <ThemeIcon className="w-4 h-4" aria-hidden="true" />
     </button>
   );
-}
-
-function executeSignOut(): void {
-  logoutTrainer();
-  showToast('Sesión cerrada', 'info');
 }
 
 export function SignOutButton({
@@ -54,12 +51,13 @@ export function SignOutButton({
   trainerLabel: string;
   variant?: 'sidebar' | 'header';
 }) {
+  const { t } = useT();
   const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
     if (!confirming) return undefined;
-    const t = setTimeout(() => setConfirming(false), 4000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setConfirming(false), 4000);
+    return () => clearTimeout(timer);
   }, [confirming]);
 
   if (confirming) {
@@ -71,16 +69,19 @@ export function SignOutButton({
       >
         <button
           type="button"
-          onClick={executeSignOut}
-          aria-label="Confirmar cerrar sesión"
+          onClick={() => {
+            logoutTrainer();
+            showToast(t('Sesión cerrada', 'Signed out'), 'info');
+          }}
+          aria-label={t('Confirmar cerrar sesión', 'Confirm sign out')}
           className="h-6 px-2 rounded bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-bold cursor-pointer"
         >
-          Salir
+          {t('Salir', 'Sign out')}
         </button>
         <button
           type="button"
           onClick={() => setConfirming(false)}
-          aria-label="Cancelar cerrar sesión"
+          aria-label={t('Cancelar cerrar sesión', 'Cancel sign out')}
           className="w-6 h-6 rounded flex items-center justify-center text-muted hover:text-foreground cursor-pointer"
         >
           <X className="w-3.5 h-3.5" aria-hidden="true" />
@@ -98,8 +99,8 @@ export function SignOutButton({
     <button
       type="button"
       onClick={() => setConfirming(true)}
-      title="Cerrar sesión"
-      aria-label={`Cerrar sesión de ${trainerLabel}`}
+      title={t('Cerrar sesión', 'Sign out')}
+      aria-label={t(`Cerrar sesión de ${trainerLabel}`, `Sign out ${trainerLabel}`)}
       className={triggerClass}
     >
       <LogOut className="w-4 h-4" aria-hidden="true" />

@@ -1,7 +1,7 @@
 import { memo, useState, useEffect, useMemo } from 'react';
 import { Calendar, Minus, Plus } from 'lucide-react';
+import { getIntlLocale, getWeekdayLabel, getWeekdayOptions, useT } from '../../lib/i18n';
 import { calculatePlanDates } from '../../lib/utils';
-import { DAYS_OF_WEEK } from './DayTabSelector';
 
 interface PlanMetadataFormProps {
   planName: string;
@@ -24,13 +24,15 @@ function PlanMetadataForm({
   embedded = false,
   idPrefix = 'plan'
 }: PlanMetadataFormProps) {
+  const { locale, t } = useT();
+  const weekdays = getWeekdayOptions(locale);
   const [durationWeeks, setDurationWeeks] = useState(3);
-  const [startDayId, setStartDayId] = useState(1); // 1 = Lunes
+  const [startDayId, setStartDayId] = useState(1); // 1 = Monday / Lunes
   const [startedBefore, setStartedBefore] = useState(false);
   const [todayTime] = useState(() => {
-    const t = new Date();
-    t.setHours(0, 0, 0, 0);
-    return t.getTime();
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    return now.getTime();
   });
 
   useEffect(() => {
@@ -52,9 +54,10 @@ function PlanMetadataForm({
     if (!startDateStr || !endDateStr) return null;
     const s = new Date(startDateStr + 'T00:00:00');
     const e = new Date(endDateStr + 'T00:00:00');
+    const intlLocale = getIntlLocale(locale);
 
-    const sFormatted = s.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
-    const eFormatted = e.toLocaleDateString('es-ES', {
+    const sFormatted = s.toLocaleDateString(intlLocale, { weekday: 'short', day: 'numeric', month: 'short' });
+    const eFormatted = e.toLocaleDateString(intlLocale, {
       weekday: 'short',
       day: 'numeric',
       month: 'short',
@@ -66,49 +69,52 @@ function PlanMetadataForm({
 
     let statusText = '';
     if (startedBefore) {
-      statusText = 'Plan en curso (retroactivo)';
+      statusText = locale === 'es' ? 'Plan en curso (retroactivo)' : 'In progress (retroactive)';
     } else if (startMidnight.getTime() === todayTime) {
-      statusText = 'Inicia hoy';
+      statusText = locale === 'es' ? 'Inicia hoy' : 'Starts today';
     } else {
-      const selectedDayObj = DAYS_OF_WEEK.find((d) => d.id === startDayId);
-      statusText = `Inicia el próximo ${selectedDayObj ? selectedDayObj.name : 'día programado'}`;
+      const dayName = getWeekdayLabel(startDayId, locale, true);
+      statusText =
+        locale === 'es'
+          ? `Inicia el próximo ${dayName || 'día programado'}`
+          : `Starts next ${dayName || 'scheduled day'}`;
     }
 
     return {
       formattedText: `${sFormatted} -> ${eFormatted}`,
       statusText
     };
-  }, [startDateStr, endDateStr, startedBefore, startDayId, todayTime]);
+  }, [startDateStr, endDateStr, startedBefore, startDayId, todayTime, locale]);
+
+  const weekWord = durationWeeks === 1 ? t('semana', 'week') : t('semanas', 'weeks');
 
   const content = (
     <div className="space-y-4">
-      {/* Full Width Plan Name Input */}
       <div className="space-y-1.5 w-full">
         <label htmlFor={`${idPrefix}-name-input`} className="text-xs font-bold text-foreground block">
-          Nombre del Mesociclo / Plan <span className="text-emerald-500">*</span>
+          {t('Nombre del Mesociclo / Plan', 'Program / Mesocycle Name')} <span className="text-emerald-500">*</span>
         </label>
         <input
           id={`${idPrefix}-name-input`}
           type="text"
-          placeholder="Ej. Plan de Carlos"
+          placeholder={t('Ej. Plan de Carlos', 'e.g. Alex Strength Block')}
           value={planName}
           onChange={(e) => onPlanNameChange(e.target.value)}
           className="w-full h-10 px-3 rounded-lg border border-border bg-background text-foreground font-bold text-sm focus:outline-none focus:border-emerald-500 transition-colors"
         />
       </div>
 
-      {/* Number of Weeks Stepper */}
       <div className="space-y-1.5">
         <label htmlFor={`${idPrefix}-duration-weeks-input`} className="text-xs font-bold text-foreground block">
-          Duración del Mesociclo
+          {t('Duración del Mesociclo', 'Program Duration')}
         </label>
         <div className="flex items-center justify-between p-2.5 rounded-lg border border-border bg-surface-secondary/50">
-          <span className="text-xs font-semibold text-foreground">Número de semanas</span>
+          <span className="text-xs font-semibold text-foreground">{t('Número de semanas', 'Number of weeks')}</span>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setDurationWeeks((prev) => Math.max(1, prev - 1))}
-              aria-label="Disminuir semanas"
+              aria-label={t('Disminuir semanas', 'Decrease weeks')}
               className="w-9 h-9 rounded-lg border border-border bg-surface text-foreground font-bold flex items-center justify-center hover:border-foreground/30 active:scale-95 transition-all cursor-pointer"
             >
               <Minus className="w-4 h-4" aria-hidden="true" />
@@ -126,31 +132,30 @@ function PlanMetadataForm({
                   setDurationWeeks(val);
                 }
               }}
-              aria-label="Número de semanas de duración"
+              aria-label={t('Número de semanas de duración', 'Duration in weeks')}
               className="w-14 h-9 text-center font-black text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:border-emerald-500 tabular-nums"
             />
             <button
               type="button"
               onClick={() => setDurationWeeks((prev) => Math.min(52, prev + 1))}
-              aria-label="Aumentar semanas"
+              aria-label={t('Aumentar semanas', 'Increase weeks')}
               className="w-9 h-9 rounded-lg border border-border bg-surface text-foreground font-bold flex items-center justify-center hover:border-foreground/30 active:scale-95 transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
             </button>
-            <span className="text-xs font-semibold text-muted ml-1 select-none">sem.</span>
+            <span className="text-xs font-semibold text-muted ml-1 select-none">{t('sem.', 'wks')}</span>
           </div>
         </div>
       </div>
 
-      {/* Starting Day Selector */}
       <div className="space-y-1.5">
-        <span className="text-xs font-bold text-foreground block">Día de inicio semanal</span>
+        <span className="text-xs font-bold text-foreground block">{t('Día de inicio semanal', 'Weekly start day')}</span>
         <div
           role="radiogroup"
-          aria-label="Día de inicio semanal"
+          aria-label={t('Día de inicio semanal', 'Weekly start day')}
           className="grid grid-cols-7 gap-1.5 max-w-md"
         >
-          {DAYS_OF_WEEK.map((d) => {
+          {weekdays.map((d) => {
             const isSelected = startDayId === d.id;
             return (
               <button
@@ -158,7 +163,7 @@ function PlanMetadataForm({
                 type="button"
                 role="radio"
                 aria-checked={isSelected}
-                aria-label={`Iniciar los ${d.name}s`}
+                aria-label={t(`Iniciar los ${d.full}s`, `Start on ${d.full}s`)}
                 onClick={() => setStartDayId(d.id)}
                 className={`w-full h-9 rounded-lg text-xs font-bold border transition-colors cursor-pointer flex items-center justify-center active:scale-95 ${
                   isSelected
@@ -173,7 +178,6 @@ function PlanMetadataForm({
         </div>
       </div>
 
-      {/* Retroactive Checkbox */}
       <label
         htmlFor={`${idPrefix}-started-before-checkbox`}
         className="flex items-start gap-2.5 p-2.5 rounded-lg border border-border bg-surface-secondary/40 hover:bg-surface-secondary/70 transition-colors cursor-pointer select-none"
@@ -186,14 +190,16 @@ function PlanMetadataForm({
           className="w-4 h-4 mt-0.5 rounded border-border text-emerald-500 accent-emerald-500 shrink-0 cursor-pointer"
         />
         <div className="text-xs">
-          <span className="font-bold text-foreground block">Comencé antes de hoy</span>
+          <span className="font-bold text-foreground block">{t('Comencé antes de hoy', 'Started before today')}</span>
           <span className="text-[11px] text-muted">
-            Ajusta el inicio al día seleccionado de la semana en curso (retroactivo) en lugar de la próxima ocurrencia.
+            {t(
+              'Ajusta el inicio al día seleccionado de la semana en curso (retroactivo) en lugar de la próxima ocurrencia.',
+              'Anchors the start to the selected day in the current week (retroactive) instead of the next upcoming occurrence.'
+            )}
           </span>
         </div>
       </label>
 
-      {/* Computed Date Range Banner */}
       {computedRange && (
         <div className="flex items-center gap-3 p-2.5 rounded-lg border border-border bg-surface-secondary/50">
           <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-500 shrink-0">
@@ -203,7 +209,7 @@ function PlanMetadataForm({
             <div className="text-xs font-bold text-foreground truncate">{computedRange.formattedText}</div>
             <div className="text-[11px] text-muted flex items-center gap-1.5 mt-0.5 flex-wrap">
               <span className="tabular-nums font-semibold">
-                {durationWeeks} {durationWeeks === 1 ? 'semana' : 'semanas'} ({durationWeeks * 7} días)
+                {durationWeeks} {weekWord} ({durationWeeks * 7} {t('días', 'days')})
               </span>
               <span aria-hidden="true">·</span>
               <span className="text-emerald-500 font-bold">{computedRange.statusText}</span>

@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { ListBox, Select } from '@heroui/react';
 import type { Key } from '@react-types/shared';
 import { Check, ChevronDown } from 'lucide-react';
+import { pickText } from '../lib/i18n';
 
 const EMPTY_KEY_SENTINEL = '__VENEFIT_EMPTY__';
 
@@ -80,7 +81,7 @@ export default function VenefitSelect({
   value,
   onChange,
   options,
-  placeholder = 'Seleccionar…',
+  placeholder,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
   disabled = false,
@@ -93,9 +94,10 @@ export default function VenefitSelect({
   valueClassName,
   popoverClassName
 }: VenefitSelectProps) {
+  const resolvedPlaceholder = placeholder ?? pickText('Seleccionar…', 'Select…');
   const selectedOption = useMemo(() => options.find((opt) => opt.value === value), [options, value]);
   const selectedKey: Key | null = selectedOption ? encodeKey(value) : null;
-  const displayLabel = resolveDisplayLabel(selectedOption, value, placeholder);
+  const displayLabel = resolveDisplayLabel(selectedOption, value, resolvedPlaceholder);
 
   const handleSelectionChange = (key: Key | null) => {
     if (key === null) return;
@@ -121,7 +123,7 @@ export default function VenefitSelect({
       value={selectedKey}
       onChange={handleSelectionChange}
       isDisabled={disabled}
-      placeholder={placeholder}
+      placeholder={resolvedPlaceholder}
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
       className={[fullWidth ? 'w-full min-w-0' : 'w-auto', className].filter(Boolean).join(' ')}

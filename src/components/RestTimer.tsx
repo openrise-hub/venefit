@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play, RotateCcw, Timer, X } from 'lucide-react';
+import { useT, type Locale } from '../lib/i18n';
 import { formatTime } from '../lib/utils';
 
 interface RestTimerProps {
@@ -10,21 +11,24 @@ interface RestTimerProps {
 
 type TimerPhase = 'running' | 'paused' | 'finished';
 
-const PHASE_ACTION: Record<TimerPhase, { label: string; Icon: typeof Play; iconClass: string; btnClass: string }> = {
+const PHASE_ACTION: Record<
+  TimerPhase,
+  { label: Record<Locale, string>; Icon: typeof Play; iconClass: string; btnClass: string }
+> = {
   finished: {
-    label: 'Reiniciar temporizador',
+    label: { es: 'Reiniciar temporizador', en: 'Restart timer' },
     Icon: RotateCcw,
     iconClass: 'w-4 h-4',
     btnClass: 'bg-emerald-500 text-slate-950 font-bold'
   },
   running: {
-    label: 'Pausar temporizador',
+    label: { es: 'Pausar temporizador', en: 'Pause timer' },
     Icon: Pause,
     iconClass: 'w-4 h-4',
     btnClass: 'bg-surface-secondary border border-border text-foreground hover:border-foreground/30'
   },
   paused: {
-    label: 'Reanudar temporizador',
+    label: { es: 'Reanudar temporizador', en: 'Resume timer' },
     Icon: Play,
     iconClass: 'w-4 h-4 fill-current',
     btnClass: 'bg-emerald-500 text-slate-950 font-bold'
@@ -72,6 +76,7 @@ function resolvePhase(timeLeft: number, isRunning: boolean): TimerPhase {
 }
 
 export default function RestTimer({ initialSeconds = 90, exerciseLabel, onClose }: RestTimerProps) {
+  const { locale, t } = useT();
   const [totalSeconds, setTotalSeconds] = useState(initialSeconds);
   const [timeLeft, setTimeLeft] = useState(initialSeconds);
   const [isRunning, setIsRunning] = useState(true);
@@ -132,7 +137,7 @@ export default function RestTimer({ initialSeconds = 90, exerciseLabel, onClose 
   return (
     <div
       role="timer"
-      aria-label="Temporizador de descanso entre series"
+      aria-label={t('Temporizador de descanso entre series', 'Rest timer between sets')}
       aria-live="polite"
       className="fixed bottom-[68px] lg:bottom-5 left-3 right-3 sm:left-auto sm:right-5 sm:w-[376px] z-40 rounded-xl border border-border bg-surface text-foreground overflow-hidden transition-colors"
     >
@@ -159,7 +164,7 @@ export default function RestTimer({ initialSeconds = 90, exerciseLabel, onClose 
                 {formatTime(timeLeft)}
               </span>
               <span className={`text-[10px] font-bold uppercase tracking-wider shrink-0 ${isFinished ? 'text-rose-500 inline' : 'text-muted hidden sm:inline'}`}>
-                {isFinished ? 'Listo' : 'Descanso'}
+                {isFinished ? t('Listo', 'Done') : t('Descanso', 'Rest')}
               </span>
             </div>
             {exerciseLabel && <p className="text-[11px] text-muted truncate mt-0.5 leading-tight">{exerciseLabel}</p>}
@@ -167,29 +172,29 @@ export default function RestTimer({ initialSeconds = 90, exerciseLabel, onClose 
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
-          <button type="button" onClick={() => handleAdjustSeconds(-15)} aria-label="Restar 15 segundos" className="h-9 px-2 rounded-lg border border-border bg-surface-secondary hover:bg-background text-[11px] font-bold text-foreground active:scale-95 transition-transform cursor-pointer tabular-nums">
+          <button type="button" onClick={() => handleAdjustSeconds(-15)} aria-label={t('Restar 15 segundos', 'Subtract 15 seconds')} className="h-9 px-2 rounded-lg border border-border bg-surface-secondary hover:bg-background text-[11px] font-bold text-foreground active:scale-95 transition-transform cursor-pointer tabular-nums">
             -15s
           </button>
-          <button type="button" onClick={() => handleAdjustSeconds(30)} aria-label="Sumar 30 segundos" className="h-9 px-2 rounded-lg border border-border bg-surface-secondary hover:bg-background text-[11px] font-bold text-foreground active:scale-95 transition-transform cursor-pointer tabular-nums">
+          <button type="button" onClick={() => handleAdjustSeconds(30)} aria-label={t('Sumar 30 segundos', 'Add 30 seconds')} className="h-9 px-2 rounded-lg border border-border bg-surface-secondary hover:bg-background text-[11px] font-bold text-foreground active:scale-95 transition-transform cursor-pointer tabular-nums">
             +30s
           </button>
 
           <button
             type="button"
             onClick={() => (isFinished ? handleRestart() : setIsRunning((r) => !r))}
-            aria-label={action.label}
+            aria-label={action.label[locale]}
             className={`w-9 h-9 rounded-lg flex items-center justify-center active:scale-95 transition-transform cursor-pointer ${action.btnClass}`}
           >
             <ActionIcon className={action.iconClass} aria-hidden="true" />
           </button>
 
           {!isFinished && (
-            <button type="button" onClick={handleRestart} aria-label="Reiniciar temporizador" title="Reiniciar" className="hidden sm:flex w-8 h-9 rounded-lg text-muted hover:text-foreground hover:bg-surface-secondary items-center justify-center transition-colors cursor-pointer">
+            <button type="button" onClick={handleRestart} aria-label={t('Reiniciar temporizador', 'Restart timer')} title={t('Reiniciar', 'Restart')} className="hidden sm:flex w-8 h-9 rounded-lg text-muted hover:text-foreground hover:bg-surface-secondary items-center justify-center transition-colors cursor-pointer">
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           )}
 
-          <button type="button" onClick={onClose} aria-label="Cerrar temporizador de descanso" title="Cerrar" className="w-8 h-9 rounded-lg text-muted hover:text-foreground hover:bg-surface-secondary flex items-center justify-center transition-colors cursor-pointer">
+          <button type="button" onClick={onClose} aria-label={t('Cerrar temporizador de descanso', 'Close rest timer')} title={t('Cerrar', 'Close')} className="w-8 h-9 rounded-lg text-muted hover:text-foreground hover:bg-surface-secondary flex items-center justify-center transition-colors cursor-pointer">
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>

@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Users, Plus, Search, Edit3, ArrowRight, X, Weight, Ruler } from 'lucide-react';
+import { useT } from '../lib/i18n';
 import type { Client } from '../types';
 
 interface ClientsDirectoryProps {
@@ -17,6 +18,7 @@ export default function ClientsDirectory({
   onEditClient,
   onOpenNewClient
 }: ClientsDirectoryProps) {
+  const { t } = useT();
   const [query, setQuery] = useState('');
 
   const filteredClients = useMemo(() => {
@@ -31,12 +33,11 @@ export default function ClientsDirectory({
   }, [clients, query]);
 
   return (
-    <section aria-label="Directorio de Clientes" className="space-y-4">
-      {/* Header Row */}
+    <section aria-label={t('Directorio de Clientes', 'Client Directory')} className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <h1 className="text-lg sm:text-xl font-black tracking-tight text-foreground font-heading">
-            Clientes
+            {t('Clientes', 'Clients')}
           </h1>
           <span className="h-6 px-2 rounded-md border border-border bg-surface text-xs font-bold text-muted flex items-center tabular-nums">
             {clients.length}
@@ -53,15 +54,15 @@ export default function ClientsDirectory({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar por nombre u objetivo..."
-              aria-label="Buscar clientes"
+              placeholder={t('Buscar por nombre u objetivo...', 'Search by name or goal...')}
+              aria-label={t('Buscar clientes', 'Search clients')}
               className="w-full h-10 sm:h-9 pl-9 pr-8 rounded-lg border border-border bg-surface text-foreground text-sm sm:text-xs font-medium placeholder:text-muted focus:outline-none focus:border-emerald-500"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
-                aria-label="Limpiar búsqueda"
+                aria-label={t('Limpiar búsqueda', 'Clear search')}
                 className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted hover:text-foreground cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" aria-hidden="true" />
@@ -72,24 +73,28 @@ export default function ClientsDirectory({
           <button
             type="button"
             onClick={onOpenNewClient}
-            aria-label="Crear nuevo cliente"
+            aria-label={t('Crear nuevo cliente', 'Create new client')}
             className="h-10 sm:h-9 px-3.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-xs flex items-center gap-1.5 shrink-0 transition-transform cursor-pointer"
           >
             <Plus className="w-4 h-4 stroke-[2.75]" aria-hidden="true" />
-            <span>Nuevo</span>
+            <span>{t('Nuevo', 'New')}</span>
           </button>
         </div>
       </div>
 
-      {/* Directory List / Grid */}
       {clients.length === 0 && (
         <div className="rounded-xl border border-border bg-surface p-8 text-center">
           <div className="w-12 h-12 mx-auto rounded-xl border border-emerald-500/30 bg-emerald-500/10 flex items-center justify-center text-emerald-500 mb-3">
             <Users className="w-6 h-6" aria-hidden="true" />
           </div>
-          <h2 className="text-base font-bold text-foreground mb-1">Sin clientes registrados</h2>
+          <h2 className="text-base font-bold text-foreground mb-1">
+            {t('Sin clientes registrados', 'No clients registered yet')}
+          </h2>
           <p className="text-xs text-muted max-w-sm mx-auto mb-4">
-            Agrega tu primer atleta para diseñar su mesociclo y registrar entrenamientos diarios.
+            {t(
+              'Agrega tu primer atleta para diseñar su mesociclo y registrar entrenamientos diarios.',
+              'Add your first athlete to build their mesocycle and log daily sessions.'
+            )}
           </p>
           <button
             type="button"
@@ -97,7 +102,7 @@ export default function ClientsDirectory({
             className="h-10 px-4 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-4 h-4 stroke-[2.75]" aria-hidden="true" />
-            <span>Agregar Primer Cliente</span>
+            <span>{t('Agregar Primer Cliente', 'Add First Client')}</span>
           </button>
         </div>
       )}
@@ -105,7 +110,10 @@ export default function ClientsDirectory({
       {clients.length > 0 && filteredClients.length === 0 && (
         <div className="rounded-xl border border-border bg-surface p-8 text-center">
           <p className="text-xs text-muted">
-            No se encontraron clientes que coincidan con "{query}".
+            {t(
+              `No se encontraron clientes que coincidan con "${query}".`,
+              `No clients matched "${query}".`
+            )}
           </p>
         </div>
       )}
@@ -141,12 +149,12 @@ export default function ClientsDirectory({
                       </h2>
                       {isSelected && (
                         <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/12 text-emerald-500 shrink-0">
-                          Activo
+                          {t('Activo', 'Active')}
                         </span>
                       )}
                     </div>
                     <p className="text-xs text-muted mt-0.5 truncate">
-                      {c.goal || 'Sin objetivo registrado'}
+                      {c.goal || t('Sin objetivo registrado', 'No goal set')}
                     </p>
                   </div>
                 </div>
@@ -172,20 +180,20 @@ export default function ClientsDirectory({
                   <button
                     type="button"
                     onClick={() => onSelectClient(c)}
-                    aria-label={`Abrir rutinas de ${c.name}`}
+                    aria-label={t(`Abrir rutinas de ${c.name}`, `Open ${c.name} workouts`)}
                     className="flex-1 h-9 px-3 rounded-lg bg-surface-secondary hover:bg-emerald-500 hover:text-slate-950 border border-border hover:border-emerald-500 text-xs font-bold text-foreground flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
-                    <span>Ver Rutinas</span>
+                    <span>{t('Ver Rutinas', 'View Workouts')}</span>
                     <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                   <button
                     type="button"
                     onClick={() => onEditClient(c)}
-                    aria-label={`Editar datos de ${c.name}`}
+                    aria-label={t(`Editar datos de ${c.name}`, `Edit ${c.name} profile`)}
                     className="h-9 px-3 rounded-lg border border-border bg-background hover:border-foreground/30 text-xs font-semibold text-muted hover:text-foreground flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Editar</span>
+                    <span>{t('Editar', 'Edit')}</span>
                   </button>
                 </div>
               </article>

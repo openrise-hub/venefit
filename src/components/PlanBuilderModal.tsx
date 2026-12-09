@@ -17,6 +17,7 @@ import DayTabSelector from './plan-builder/DayTabSelector';
 import DayRoutineEditor from './plan-builder/DayRoutineEditor';
 import { usePlanDraft } from './plan-builder/usePlanDraft';
 import { createAndReplicatePlan } from '../lib/api';
+import { useT } from '../lib/i18n';
 import { showToast } from '../lib/toastStore';
 import type { Client, ClientPlan } from '../types';
 
@@ -39,15 +40,16 @@ export default function PlanBuilderModal({
   existingPlans = EMPTY_PLANS,
   onPlanCreated
 }: PlanBuilderModalProps) {
+  const { locale, t } = useT();
   const defaultPlanName = useMemo(() => {
-    const firstName = client?.name.trim().split(/\s+/)[0] || 'Cliente';
-    const base = `Plan de ${firstName}`;
+    const firstName = client?.name.trim().split(/\s+/)[0] || (locale === 'es' ? 'Cliente' : 'Client');
+    const base = locale === 'es' ? `Plan de ${firstName}` : `${firstName}'s Plan`;
     const existing = new Set(existingPlans.map((p) => p.name.trim().toLowerCase()));
     if (!existing.has(base.toLowerCase())) return base;
     let counter = 2;
     while (existing.has(`${base} ${counter}`.toLowerCase())) counter++;
     return `${base} ${counter}`;
-  }, [client, existingPlans]);
+  }, [client, existingPlans, locale]);
 
   const draft = usePlanDraft(defaultPlanName);
   const [isExerciseSelectorOpen, setIsExerciseSelectorOpen] = useState(false);
@@ -55,11 +57,11 @@ export default function PlanBuilderModal({
 
   const handleSave = async () => {
     if (!draft.planName.trim()) {
-      showToast('Ingresa un nombre para el plan', 'info');
+      showToast(t('Ingresa un nombre para el plan', 'Enter a plan name'), 'info');
       return;
     }
     if (draft.selectedDaysOfWeek.length === 0) {
-      showToast('Selecciona al menos un día a entrenar', 'info');
+      showToast(t('Selecciona al menos un día a entrenar', 'Select at least one training day'), 'info');
       return;
     }
     try {
@@ -94,11 +96,15 @@ export default function PlanBuilderModal({
                 <Calendar className="w-5 h-5" aria-hidden="true" />
               </div>
               <div className="min-w-0">
-                <ModalHeading className="text-sm sm:text-base font-extrabold text-foreground">Creador de Planes</ModalHeading>
-                <p className="text-[11px] sm:text-xs font-medium text-muted truncate">Diseña rutinas y replícalas en el rango de fechas</p>
+                <ModalHeading className="text-sm sm:text-base font-extrabold text-foreground">
+                  {t('Creador de Planes', 'Program Builder')}
+                </ModalHeading>
+                <p className="text-[11px] sm:text-xs font-medium text-muted truncate">
+                  {t('Diseña rutinas y replícalas en el rango de fechas', 'Build workouts and replicate them across your date range')}
+                </p>
               </div>
             </div>
-            <ModalCloseTrigger onClick={onClose} aria-label="Cerrar creador de planes" />
+            <ModalCloseTrigger onClick={onClose} aria-label={t('Cerrar creador de planes', 'Close program builder')} />
           </ModalHeader>
 
           <ModalBody className="py-4 sm:py-5 space-y-4 max-h-[70vh] overflow-y-auto">
@@ -138,18 +144,18 @@ export default function PlanBuilderModal({
 
           <ModalFooter className="border-t border-border pt-3.5 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5">
             <Button variant="ghost" size="sm" onPress={onClose} className="font-bold w-full sm:w-auto">
-              Cancelar
+              {t('Cancelar', 'Cancel')}
             </Button>
             <Button variant="primary" size="sm" isDisabled={saving} onPress={handleSave} className="font-bold w-full sm:w-auto min-w-0 shadow-sm">
               {saving ? (
                 <>
                   <RefreshCw className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
-                  <span className="truncate">Guardando…</span>
+                  <span className="truncate">{t('Guardando…', 'Saving…')}</span>
                 </>
               ) : (
                 <>
                   <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">Guardar y Replicar Plan</span>
+                  <span className="truncate">{t('Guardar y Replicar Plan', 'Save & Replicate Plan')}</span>
                 </>
               )}
             </Button>

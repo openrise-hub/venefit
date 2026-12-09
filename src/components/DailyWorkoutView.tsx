@@ -10,6 +10,8 @@ import {
   updateExerciseSortOrder,
   updateRoutineExercise
 } from '../lib/api';
+import { getIntlLocale, pickText, useT } from '../lib/i18n';
+import { translateExerciseName, translateMuscle } from '../lib/i18nCatalog';
 import { readString, writeString } from '../lib/storage';
 import { useRoutineForDay } from '../lib/useWorkoutData';
 import { convertWeight } from '../lib/utils';
@@ -29,8 +31,10 @@ import RestTimer from './RestTimer';
 
 const IMMEDIATE_SET_FIELDS = new Set<SetFieldUpdate['field']>(['completed', 'rir', 'prefill']);
 
-function resolveRestLabel(exMeta: RoutineExercise): string {
-  return exMeta.custom_name || exMeta.expandedExercise?.name || 'Descanso';
+function resolveRestLabel(exMeta: RoutineExercise, locale: 'es' | 'en'): string {
+  const raw = exMeta.custom_name || exMeta.expandedExercise?.name;
+  if (!raw) return locale === 'es' ? 'Descanso' : 'Rest';
+  return translateExerciseName(raw, locale, exMeta.exercise_id);
 }
 
 const AUTO_REST_KEY = 'venefit_auto_rest_timer';
@@ -65,18 +69,19 @@ function EmptyWorkoutCard({
   onOpenSelector: () => void;
   onOpenPlanBuilder: () => void;
 }) {
+  const { t } = useT();
   return (
-    <section aria-label="Sin rutina programada" className="rounded-xl border border-border bg-surface p-7 sm:p-9 text-center">
+    <section aria-label={t('Sin rutina programada', 'No workout scheduled')} className="rounded-xl border border-border bg-surface p-7 sm:p-9 text-center">
       <div className="w-11 h-11 rounded-xl border border-border bg-surface-secondary flex items-center justify-center text-emerald-500 mx-auto mb-3">
         <CalendarX className="w-5 h-5" aria-hidden="true" />
       </div>
       <h2 className="text-base font-black text-foreground mb-1 font-heading">
-        {hasRoutine ? 'Sesión sin ejercicios' : 'Día sin rutina asignada'}
+        {hasRoutine ? t('Sesión sin ejercicios', 'Session has no exercises') : t('Día sin rutina asignada', 'No workout scheduled')}
       </h2>
       <p className="text-xs max-w-sm mx-auto mb-5 text-muted leading-relaxed">
         {hasRoutine
-          ? 'Agrega ejercicios al instante para registrar esta sesión hoy.'
-          : 'Inicia una sesión libre solo para hoy o crea un mesociclo replicado.'}
+          ? t('Agrega ejercicios al instante para registrar esta sesión hoy.', 'Add exercises right away to log today’s session.')
+          : t('Inicia una sesión libre solo para hoy o crea un mesociclo replicado.', 'Start a quick freestyle session for today or build a replicated training block.')}
       </p>
       <div className="flex flex-wrap items-center justify-center gap-2">
         {hasRoutine ? (
@@ -86,7 +91,7 @@ function EmptyWorkoutCard({
             className="h-10 px-4 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-xs inline-flex items-center gap-1.5 transition-transform cursor-pointer"
           >
             <Plus className="w-4 h-4 stroke-[2.75]" aria-hidden="true" />
-            <span>Agregar Ejercicios Hoy</span>
+            <span>{t('Agregar Ejercicios Hoy', 'Add Exercises Today')}</span>
           </button>
         ) : (
           <button
@@ -96,7 +101,7 @@ function EmptyWorkoutCard({
             className="h-10 px-4 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 disabled:opacity-60 text-slate-950 font-black text-xs inline-flex items-center gap-1.5 transition-transform cursor-pointer"
           >
             <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
-            <span>{startingSession ? 'Iniciando...' : 'Iniciar Sesión Hoy'}</span>
+            <span>{startingSession ? t('Iniciando...', 'Starting...') : t('Iniciar Sesión Hoy', 'Start Session Today')}</span>
           </button>
         )}
         <button
@@ -105,7 +110,7 @@ function EmptyWorkoutCard({
           className="h-10 px-4 rounded-lg border border-border bg-surface-secondary hover:border-foreground/30 text-foreground font-bold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
-          <span>Crear Mesociclo</span>
+          <span>{t('Crear Mesociclo', 'Build Program')}</span>
         </button>
       </div>
     </section>
@@ -127,8 +132,10 @@ function SessionSummaryHeader({
   onOpenSelector: () => void;
   onRename: (nextName: string) => Promise<void>;
 }) {
+  const { locale, t } = useT();
   const [titleEdit, setTitleEdit] = useState<TitleEditState>({ kind: 'idle' });
   const isSessionComplete = stats.totalSets > 0 && stats.completedSets === stats.totalSets;
+  const translatedMuscles = routine.muscle_groups.map((m) => translateMuscle(m, locale));
 
   const submitTitle = (e: React.FormEvent) => {
     e.preventDefault();
@@ -139,7 +146,7 @@ function SessionSummaryHeader({
   };
 
   return (
-    <section aria-label="Resumen de la sesión de hoy" className="rounded-xl border border-border bg-surface overflow-hidden">
+    <section aria-label={t('Resumen de la sesión de hoy', 'Today’s session summary')} className="rounded-xl border border-border bg-surface overflow-hidden">
       <div className="h-1 w-full bg-surface-secondary">
         <div className="h-full bg-emerald-500 transition-[width] duration-300" style={{ width: `${stats.pct}%` }} />
       </div>
@@ -157,16 +164,16 @@ function SessionSummaryHeader({
                   onKeyDown={(e) => {
                     if (e.key === 'Escape') setTitleEdit({ kind: 'idle' });
                   }}
-                  aria-label="Nombre de la sesión"
+                  aria-label={t('Nombre de la sesión', 'Session name')}
                   className="h-8 px-2.5 rounded-lg border border-emerald-500 bg-background text-sm font-bold text-foreground focus:outline-none w-52 sm:w-64"
                 />
-                <button type="submit" aria-label="Guardar nombre de sesión" className="w-8 h-8 rounded-lg bg-emerald-500 text-slate-950 flex items-center justify-center cursor-pointer">
+                <button type="submit" aria-label={t('Guardar nombre de sesión', 'Save session name')} className="w-8 h-8 rounded-lg bg-emerald-500 text-slate-950 flex items-center justify-center cursor-pointer">
                   <Check className="w-4 h-4 stroke-[2.75]" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setTitleEdit({ kind: 'idle' })}
-                  aria-label="Cancelar edición de nombre"
+                  aria-label={t('Cancelar edición de nombre', 'Cancel rename')}
                   className="w-8 h-8 rounded-lg border border-border bg-surface-secondary text-muted hover:text-foreground flex items-center justify-center cursor-pointer"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
@@ -176,8 +183,8 @@ function SessionSummaryHeader({
               <button
                 type="button"
                 onClick={() => setTitleEdit({ kind: 'editing', draft: routine.routine_name })}
-                aria-label={`Renombrar sesión: ${routine.routine_name}`}
-                title="Toca para renombrar esta sesión"
+                aria-label={t(`Renombrar sesión: ${routine.routine_name}`, `Rename session: ${routine.routine_name}`)}
+                title={t('Toca para renombrar esta sesión', 'Tap to rename this session')}
                 className="group inline-flex items-center gap-1.5 min-w-0 max-w-full min-h-[36px] -ml-1.5 px-1.5 py-1 rounded-lg hover:bg-surface-secondary active:bg-surface-secondary transition-colors cursor-pointer text-left"
               >
                 <h2 className="text-base sm:text-lg font-black tracking-tight font-heading text-foreground truncate">
@@ -194,26 +201,26 @@ function SessionSummaryHeader({
             {isSessionComplete && (
               <span className="inline-flex items-center gap-1 h-5 px-2 rounded-md bg-emerald-500 text-slate-950 text-[10px] font-black uppercase tracking-wider">
                 <CheckCircle2 className="w-3 h-3 stroke-[2.75]" aria-hidden="true" />
-                <span>Completa</span>
+                <span>{t('Completa', 'Complete')}</span>
               </span>
             )}
           </div>
           <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 mt-0.5 text-[11px] sm:text-xs text-muted">
             <span className="font-semibold text-foreground/90 tabular-nums">
-              {stats.completedSets}/{stats.totalSets} series ({stats.pct}%)
+              {stats.completedSets}/{stats.totalSets} {t('series', 'sets')} ({stats.pct}%)
             </span>
             {stats.totalVolumeKg > 0 && (
               <>
                 <span aria-hidden="true">·</span>
                 <span className="tabular-nums font-semibold text-emerald-500">
-                  {stats.totalVolumeKg.toLocaleString('es-ES')} kg vol.
+                  {stats.totalVolumeKg.toLocaleString(getIntlLocale(locale))} kg vol.
                 </span>
               </>
             )}
-            {routine.muscle_groups.length > 0 && (
+            {translatedMuscles.length > 0 && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="truncate">{routine.muscle_groups.join(', ')}</span>
+                <span className="truncate">{translatedMuscles.join(', ')}</span>
               </>
             )}
           </div>
@@ -225,7 +232,7 @@ function SessionSummaryHeader({
             role="switch"
             aria-checked={autoRestEnabled}
             onClick={onToggleAutoRest}
-            title="Iniciar temporizador automáticamente al completar una serie"
+            title={t('Iniciar temporizador automáticamente al completar una serie', 'Start rest timer automatically when checking a set')}
             className={`h-8 px-2.5 rounded-lg border text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
               autoRestEnabled
                 ? 'bg-emerald-500/12 border-emerald-500/40 text-emerald-500'
@@ -233,17 +240,17 @@ function SessionSummaryHeader({
             }`}
           >
             <Timer className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Auto-descanso</span>
+            <span>{t('Auto-descanso', 'Auto-rest')}</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenSelector}
-            aria-label="Agregar ejercicio a esta rutina"
+            aria-label={t('Agregar ejercicio a esta rutina', 'Add exercise to this workout')}
             className="h-8 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-xs flex items-center gap-1 transition-transform cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 stroke-[2.75]" aria-hidden="true" />
-            <span>Ejercicio</span>
+            <span>{t('Ejercicio', 'Exercise')}</span>
           </button>
         </div>
       </div>
@@ -257,6 +264,7 @@ export default function DailyWorkoutView({
   onOpenPlanBuilder,
   onRoutineMutated
 }: DailyWorkoutViewProps) {
+  const { locale, t } = useT();
   const { routineData, exercisesList: fetchedExercises, isLoading, mutate } = useRoutineForDay(clientId, dateStr);
   const [reorderedIds, setReorderedIds] = useState<string[] | null>(null);
   const [localOverrides, setLocalOverrides] = useState<SetsMap>({});
@@ -288,9 +296,9 @@ export default function DailyWorkoutView({
   }, []);
 
   const clearDebounce = useCallback((key: string) => {
-    const t = timersRef.current[key];
-    if (t) {
-      clearTimeout(t);
+    const timer = timersRef.current[key];
+    if (timer) {
+      clearTimeout(timer);
       delete timersRef.current[key];
     }
   }, []);
@@ -367,10 +375,10 @@ export default function DailyWorkoutView({
       scheduleOrPersist(routineExId, setNum, nextRow, IMMEDIATE_SET_FIELDS.has(update.field));
 
       if (autoRestEnabled && exMeta && update.field === 'completed' && update.value) {
-        startRest(exMeta.target_rest_sec || 90, resolveRestLabel(exMeta));
+        startRest(exMeta.target_rest_sec || 90, resolveRestLabel(exMeta, locale));
       }
     },
-    [autoRestEnabled, commitSetRow, exercisesList, scheduleOrPersist, startRest]
+    [autoRestEnabled, commitSetRow, exercisesList, locale, scheduleOrPersist, startRest]
   );
 
   const handleSetBlur = useCallback(
@@ -421,7 +429,7 @@ export default function DailyWorkoutView({
   const handleStartAdHoc = useCallback(async () => {
     try {
       setStartingSession(true);
-      const created = await createAdHocDayRoutine(clientId, dateStr, 'Sesión Libre');
+      const created = await createAdHocDayRoutine(clientId, dateStr, pickText('Sesión Libre', 'Freestyle Session'));
       if (created) {
         await mutate();
         onRoutineMutated?.();
@@ -435,7 +443,8 @@ export default function DailyWorkoutView({
   const handleAddExercises = useCallback(
     async (selected: Exercise[]) => {
       if (selected.length === 0) return;
-      const routineId = routineData?.id ?? (await createAdHocDayRoutine(clientId, dateStr, 'Sesión Libre'))?.id;
+      const routineId =
+        routineData?.id ?? (await createAdHocDayRoutine(clientId, dateStr, pickText('Sesión Libre', 'Freestyle Session')))?.id;
       if (!routineId) return;
       await Promise.all(selected.map((ex) => addExerciseToRoutine(routineId, ex.id)));
       void mutate();
@@ -482,7 +491,7 @@ export default function DailyWorkoutView({
 
   if (viewState.status === 'loading') {
     return (
-      <div className="space-y-3" role="status" aria-busy="true" aria-label="Cargando entrenamiento">
+      <div className="space-y-3" role="status" aria-busy="true" aria-label={t('Cargando entrenamiento', 'Loading workout')}>
         <div className="h-16 rounded-xl border border-border bg-surface animate-pulse" />
         <div className="h-52 rounded-xl border border-border bg-surface animate-pulse" />
         <div className="h-52 rounded-xl border border-border bg-surface animate-pulse" />
@@ -542,11 +551,11 @@ export default function DailyWorkoutView({
         <button
           type="button"
           onClick={() => setIsSelectorOpen(true)}
-          aria-label="Agregar ejercicio a la rutina de hoy"
+          aria-label={t('Agregar ejercicio a la rutina de hoy', 'Add exercise to today’s workout')}
           className="w-full h-11 rounded-xl border border-dashed border-border hover:border-emerald-500/60 hover:bg-surface text-muted hover:text-emerald-500 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
-          <span>Agregar ejercicio solo para hoy</span>
+          <span>{t('Agregar ejercicio solo para hoy', 'Add exercise for today only')}</span>
         </button>
       </div>
 

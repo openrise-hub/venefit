@@ -12,28 +12,51 @@ import {
   ModalHeading
 } from '@heroui/react';
 import { RefreshCw, Save, Settings2, Timer } from 'lucide-react';
+import { useT, type Locale } from '../lib/i18n';
+import { translateExerciseName } from '../lib/i18nCatalog';
 import type { RoutineExercise, WeightUnit } from '../types';
 import VenefitSelect, { type VenefitSelectOption } from './VenefitSelect';
 import WeightUnitSwitch from './WeightUnitSwitch';
 
-const RIR_OPTIONS: VenefitSelectOption[] = [
-  { value: '0', label: 'RIR 0 (Fallo muscular)', triggerLabel: 'RIR 0 (Fallo)' },
-  { value: '1', label: 'RIR 1' },
-  { value: '2', label: 'RIR 2' },
-  { value: '3', label: 'RIR 3' },
-  { value: '4', label: 'RIR 4+' }
-];
+const RIR_OPTIONS_BY_LOCALE: Record<Locale, VenefitSelectOption[]> = {
+  es: [
+    { value: '0', label: 'RIR 0 (Fallo muscular)', triggerLabel: 'RIR 0 (Fallo)' },
+    { value: '1', label: 'RIR 1' },
+    { value: '2', label: 'RIR 2' },
+    { value: '3', label: 'RIR 3' },
+    { value: '4', label: 'RIR 4+' }
+  ],
+  en: [
+    { value: '0', label: 'RIR 0 (Muscular failure)', triggerLabel: 'RIR 0 (Failure)' },
+    { value: '1', label: 'RIR 1' },
+    { value: '2', label: 'RIR 2' },
+    { value: '3', label: 'RIR 3' },
+    { value: '4', label: 'RIR 4+' }
+  ]
+};
 
-const REST_TIME_OPTIONS: VenefitSelectOption[] = [
-  { value: '45', label: '45 segundos' },
-  { value: '60', label: '60 segundos (1 min)' },
-  { value: '75', label: '75 segundos' },
-  { value: '90', label: '90 segundos (1.5 min)' },
-  { value: '120', label: '120 segundos (2 min)' },
-  { value: '150', label: '150 segundos (2.5 min)' },
-  { value: '180', label: '180 segundos (3 min)' },
-  { value: '240', label: '240 segundos (4 min)' }
-];
+const REST_OPTIONS_BY_LOCALE: Record<Locale, VenefitSelectOption[]> = {
+  es: [
+    { value: '45', label: '45 segundos' },
+    { value: '60', label: '60 segundos (1 min)' },
+    { value: '75', label: '75 segundos' },
+    { value: '90', label: '90 segundos (1.5 min)' },
+    { value: '120', label: '120 segundos (2 min)' },
+    { value: '150', label: '150 segundos (2.5 min)' },
+    { value: '180', label: '180 segundos (3 min)' },
+    { value: '240', label: '240 segundos (4 min)' }
+  ],
+  en: [
+    { value: '45', label: '45 seconds' },
+    { value: '60', label: '60 seconds (1 min)' },
+    { value: '75', label: '75 seconds' },
+    { value: '90', label: '90 seconds (1.5 min)' },
+    { value: '120', label: '120 seconds (2 min)' },
+    { value: '150', label: '150 seconds (2.5 min)' },
+    { value: '180', label: '180 seconds (3 min)' },
+    { value: '240', label: '240 seconds (4 min)' }
+  ]
+};
 
 interface EditExerciseTargetModalProps {
   isOpen: boolean;
@@ -72,7 +95,9 @@ export default function EditExerciseTargetModal({
   exItem,
   onSave
 }: EditExerciseTargetModalProps) {
-  const catalogName = exItem.expandedExercise?.name || 'Ejercicio';
+  const { locale, t } = useT();
+  const rawCatalogName = exItem.expandedExercise?.name || t('Ejercicio', 'Exercise');
+  const catalogName = translateExerciseName(rawCatalogName, locale, exItem.exercise_id);
   const [form, setForm] = useState<TargetFormState>(() => buildInitialTarget(exItem, catalogName));
   const [saving, setSaving] = useState(false);
 
@@ -81,26 +106,30 @@ export default function EditExerciseTargetModal({
   };
 
   const rirOptions = useMemo(() => {
+    const base = RIR_OPTIONS_BY_LOCALE[locale];
     const valStr = String(form.rir);
-    if (RIR_OPTIONS.some((o) => o.value === valStr)) return RIR_OPTIONS;
-    return [{ value: valStr, label: `RIR ${valStr}` }, ...RIR_OPTIONS];
-  }, [form.rir]);
+    if (base.some((o) => o.value === valStr)) return base;
+    return [{ value: valStr, label: `RIR ${valStr}` }, ...base];
+  }, [form.rir, locale]);
 
   const restTimeOptions = useMemo(() => {
+    const base = REST_OPTIONS_BY_LOCALE[locale];
     const valStr = String(form.restSec);
-    if (REST_TIME_OPTIONS.some((o) => o.value === valStr)) return REST_TIME_OPTIONS;
-    return [...REST_TIME_OPTIONS, { value: valStr, label: `${valStr} segundos` }].toSorted(
+    if (base.some((o) => o.value === valStr)) return base;
+    const unitLabel = locale === 'es' ? 'segundos' : 'seconds';
+    return [...base, { value: valStr, label: `${valStr} ${unitLabel}` }].toSorted(
       (a, b) => Number(a.value) - Number(b.value)
     );
-  }, [form.restSec]);
+  }, [form.restSec, locale]);
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       setSaving(true);
       const trimmedName = form.name.trim();
+      const isCatalogMatch = trimmedName === catalogName || trimmedName === rawCatalogName;
       await onSave(exItem.id, {
-        custom_name: trimmedName && trimmedName !== catalogName ? trimmedName : '',
+        custom_name: trimmedName && !isCatalogMatch ? trimmedName : '',
         target_sets: Number(form.sets) || 3,
         target_reps: String(form.reps || '10-12'),
         target_weight: Number(form.weight) || 0,
@@ -128,37 +157,40 @@ export default function EditExerciseTargetModal({
               </div>
               <div className="min-w-0">
                 <ModalHeading className="text-sm sm:text-base font-extrabold text-foreground truncate">
-                  Editar Metas del Ejercicio
+                  {t('Editar Metas del Ejercicio', 'Edit Exercise Targets')}
                 </ModalHeading>
                 <p className="text-[11px] font-medium text-muted truncate">{form.name}</p>
               </div>
             </div>
-            <ModalCloseTrigger onClick={onClose} aria-label="Cerrar modal de edición" />
+            <ModalCloseTrigger onClick={onClose} aria-label={t('Cerrar modal de edición', 'Close edit modal')} />
           </ModalHeader>
 
           <form onSubmit={handleFormSubmit}>
             <ModalBody className="py-4 space-y-4">
               <div className="space-y-1">
                 <label htmlFor="edit-exercise-name" className="text-[11px] font-bold text-foreground block">
-                  Nombre del Ejercicio (para hoy)
+                  {t('Nombre del Ejercicio (para hoy)', 'Exercise Name (today only)')}
                 </label>
                 <input
                   id="edit-exercise-name"
                   type="text"
                   value={form.name}
                   onChange={(e) => setField('name', e.target.value)}
-                  placeholder="Ej. Press Banca Plano con Barra"
+                  placeholder={t('Ej. Press Banca Plano con Barra', 'e.g. Flat Barbell Bench Press')}
                   className="w-full h-10 rounded-xl border border-border px-3 text-xs sm:text-sm font-bold bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-400 shadow-2xs"
                 />
                 <span className="text-[10px] text-muted block">
-                  Solo se aplica a la rutina de esta fecha y no modifica el catálogo general.
+                  {t(
+                    'Solo se aplica a la rutina de esta fecha y no modifica el catálogo general.',
+                    'Applies only to this date’s workout and leaves the master catalog unchanged.'
+                  )}
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label htmlFor="edit-target-sets" className="text-[11px] font-bold text-foreground block">
-                    Series Objetivo
+                    {t('Series Objetivo', 'Target Sets')}
                   </label>
                   <input
                     id="edit-target-sets"
@@ -173,12 +205,12 @@ export default function EditExerciseTargetModal({
 
                 <div className="space-y-1">
                   <label htmlFor="edit-target-reps" className="text-[11px] font-bold text-foreground block">
-                    Rango de Repeticiones
+                    {t('Rango de Repeticiones', 'Rep Range')}
                   </label>
                   <input
                     id="edit-target-reps"
                     type="text"
-                    placeholder="Ej. 8-10, 12, Fallo"
+                    placeholder={t('Ej. 8-10, 12, Fallo', 'e.g. 8-10, 12, AMRAP')}
                     value={form.reps}
                     onChange={(e) => setField('reps', e.target.value)}
                     className="w-full h-10 rounded-xl border border-border px-3 text-xs font-bold bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-400 tabular-nums shadow-2xs"
@@ -189,7 +221,7 @@ export default function EditExerciseTargetModal({
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label htmlFor="edit-target-weight" className="text-[11px] font-bold text-foreground block">
-                    Peso de Referencia ({form.unit})
+                    {t(`Peso de Referencia (${form.unit})`, `Reference Weight (${form.unit})`)}
                   </label>
                   <div className="flex items-center gap-1.5">
                     <input
@@ -205,7 +237,7 @@ export default function EditExerciseTargetModal({
                     <WeightUnitSwitch
                       value={form.unit}
                       onChange={(unit) => setField('unit', unit)}
-                      ariaLabel="Unidad de peso de referencia"
+                      ariaLabel={t('Unidad de peso de referencia', 'Reference weight unit')}
                       compact={false}
                     />
                   </div>
@@ -213,11 +245,11 @@ export default function EditExerciseTargetModal({
 
                 <div className="space-y-1">
                   <label htmlFor="edit-target-rir" className="text-[11px] font-bold text-foreground block">
-                    RIR Objetivo
+                    {t('RIR Objetivo', 'Target RIR')}
                   </label>
                   <VenefitSelect
                     id="edit-target-rir"
-                    aria-label="RIR Objetivo"
+                    aria-label={t('RIR Objetivo', 'Target RIR')}
                     value={String(form.rir)}
                     onChange={(val) => setField('rir', Number.parseInt(val, 10))}
                     options={rirOptions}
@@ -231,11 +263,11 @@ export default function EditExerciseTargetModal({
               <div className="space-y-1">
                 <label htmlFor="edit-target-rest" className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
                   <Timer className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-                  <span>Tiempo de Descanso entre Series</span>
+                  <span>{t('Tiempo de Descanso entre Series', 'Rest Time Between Sets')}</span>
                 </label>
                 <VenefitSelect
                   id="edit-target-rest"
-                  aria-label="Tiempo de Descanso entre Series"
+                  aria-label={t('Tiempo de Descanso entre Series', 'Rest Time Between Sets')}
                   value={String(form.restSec)}
                   onChange={(val) => setField('restSec', Number.parseInt(val, 10))}
                   options={restTimeOptions}
@@ -246,12 +278,15 @@ export default function EditExerciseTargetModal({
 
               <div className="space-y-1">
                 <label htmlFor="edit-target-notes" className="text-[11px] font-bold text-foreground block">
-                  Indicaciones Técnicas / Notas del Entrenador
+                  {t('Indicaciones Técnicas / Notas del Entrenador', 'Technical Cues / Coach Notes')}
                 </label>
                 <textarea
                   id="edit-target-notes"
                   rows={2}
-                  placeholder="Ej. Pausa de 1 s en contracción, mantener escápulas retraídas…"
+                  placeholder={t(
+                    'Ej. Pausa de 1 s en contracción, mantener escápulas retraídas…',
+                    'e.g. 1s pause at peak contraction, keep scapulae retracted…'
+                  )}
                   value={form.notes}
                   onChange={(e) => setField('notes', e.target.value)}
                   className="w-full rounded-xl border border-border p-2.5 text-xs bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-400 resize-none shadow-2xs"
@@ -261,18 +296,18 @@ export default function EditExerciseTargetModal({
 
             <ModalFooter className="border-t border-border pt-3 flex items-center justify-end gap-2">
               <Button type="button" variant="ghost" size="sm" onPress={onClose} className="font-bold">
-                Cancelar
+                {t('Cancelar', 'Cancel')}
               </Button>
               <Button type="submit" variant="primary" size="sm" isDisabled={saving} className="font-bold shadow-sm">
                 {saving ? (
                   <>
                     <RefreshCw className="w-4 h-4 animate-spin mr-1" aria-hidden="true" />
-                    <span>Guardando…</span>
+                    <span>{t('Guardando…', 'Saving…')}</span>
                   </>
                 ) : (
                   <>
                     <Save className="w-4 h-4 mr-1" aria-hidden="true" />
-                    <span>Guardar Metas</span>
+                    <span>{t('Guardar Metas', 'Save Targets')}</span>
                   </>
                 )}
               </Button>

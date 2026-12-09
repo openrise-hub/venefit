@@ -1,4 +1,5 @@
 import { Calendar, Plus, Users } from 'lucide-react';
+import { useT } from '../lib/i18n';
 
 interface NavigationProps {
   activeTab: string;
@@ -11,17 +12,18 @@ export default function Navigation({
   setActiveTab,
   onOpenPlanBuilder
 }: NavigationProps) {
+  const { t } = useT();
+
   return (
     <nav
-      aria-label="Navegación móvil principal"
+      aria-label={t('Navegación móvil principal', 'Primary mobile navigation')}
       className="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background safe-bottom transition-colors"
     >
       <div className="max-w-lg mx-auto h-14 px-3 grid grid-cols-3 items-center gap-2">
-        {/* Rutinas Tab */}
         <button
           type="button"
           onClick={() => setActiveTab('workout')}
-          aria-label="Rutinas y Calendario"
+          aria-label={t('Rutinas y Calendario', 'Workouts & Calendar')}
           aria-current={activeTab === 'workout' ? 'page' : undefined}
           className={`relative h-12 rounded-lg flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-transform cursor-pointer ${
             activeTab === 'workout'
@@ -39,25 +41,23 @@ export default function Navigation({
             className={`w-5 h-5 ${activeTab === 'workout' ? 'stroke-[2.4]' : 'stroke-[1.9]'}`}
             aria-hidden="true"
           />
-          <span className="text-[11px] leading-none">Rutinas</span>
+          <span className="text-[11px] leading-none">{t('Rutinas', 'Workouts')}</span>
         </button>
 
-        {/* Grounded Flat Primary Action (Nuevo Plan - zero glow, zero overhang) */}
         <button
           type="button"
           onClick={onOpenPlanBuilder}
-          aria-label="Crear nuevo plan de entrenamiento"
+          aria-label={t('Crear nuevo plan de entrenamiento', 'Create new training plan')}
           className="h-11 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 transition-transform cursor-pointer"
         >
           <Plus className="w-4 h-4 stroke-[2.75]" aria-hidden="true" />
-          <span>Plan</span>
+          <span>{t('Plan', 'Plan')}</span>
         </button>
 
-        {/* Clientes Tab */}
         <button
           type="button"
           onClick={() => setActiveTab('clients')}
-          aria-label="Lista de Clientes"
+          aria-label={t('Lista de Clientes', 'Client Roster')}
           aria-current={activeTab === 'clients' ? 'page' : undefined}
           className={`relative h-12 rounded-lg flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-transform cursor-pointer ${
             activeTab === 'clients'
@@ -75,7 +75,7 @@ export default function Navigation({
             className={`w-5 h-5 ${activeTab === 'clients' ? 'stroke-[2.4]' : 'stroke-[1.9]'}`}
             aria-hidden="true"
           />
-          <span className="text-[11px] leading-none">Clientes</span>
+          <span className="text-[11px] leading-none">{t('Clientes', 'Clients')}</span>
         </button>
       </div>
     </nav>

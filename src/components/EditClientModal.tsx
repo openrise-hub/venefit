@@ -13,6 +13,7 @@ import {
 } from '@heroui/react';
 import { RefreshCw, UserCheck } from 'lucide-react';
 import { updateClient } from '../lib/api';
+import { useT } from '../lib/i18n';
 import { showToast } from '../lib/toastStore';
 import type { Client } from '../types';
 
@@ -54,6 +55,7 @@ export default function EditClientModal({
   client,
   onClientUpdated
 }: EditClientModalProps) {
+  const { t } = useT();
   const [form, setForm] = useState<ClientFormState>(() => buildInitialForm(client));
   const [saving, setSaving] = useState(false);
 
@@ -64,7 +66,7 @@ export default function EditClientModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim()) {
-      showToast('El nombre del cliente es obligatorio', 'info');
+      showToast(t('El nombre del cliente es obligatorio', 'Client name is required'), 'info');
       return;
     }
 
@@ -102,27 +104,27 @@ export default function EditClientModal({
               </div>
               <div className="min-w-0">
                 <ModalHeading className="text-sm sm:text-base font-extrabold text-foreground tracking-tight">
-                  Editar Datos del Cliente
+                  {t('Editar Datos del Cliente', 'Edit Client Profile')}
                 </ModalHeading>
                 <p className="text-[11px] sm:text-xs font-medium text-muted truncate">
-                  Actualiza el perfil, métricas corporales y notas de seguimiento
+                  {t('Actualiza el perfil, métricas corporales y notas de seguimiento', 'Update profile, body metrics, and coaching notes')}
                 </p>
               </div>
             </div>
-            <ModalCloseTrigger onClick={onClose} aria-label="Cerrar modal de edición" />
+            <ModalCloseTrigger onClick={onClose} aria-label={t('Cerrar modal de edición', 'Close edit modal')} />
           </ModalHeader>
 
           <form onSubmit={handleSubmit}>
             <ModalBody className="py-4 sm:py-5 space-y-4 max-h-[70vh] overflow-y-auto">
               <div className="space-y-1.5 min-w-0">
                 <label htmlFor="edit-client-name" className="text-xs font-bold text-foreground block">
-                  Nombre <span className="text-emerald-500">*</span>
+                  {t('Nombre', 'Name')} <span className="text-emerald-500">*</span>
                 </label>
                 <input
                   id="edit-client-name"
                   type="text"
                   required
-                  placeholder="Ej. Juan Pérez"
+                  placeholder={t('Ej. Juan Pérez', 'e.g. Jordan Blake')}
                   value={form.name}
                   onChange={(e) => setField('name', e.target.value)}
                   className={INPUT_CLASS}
@@ -132,12 +134,12 @@ export default function EditClientModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                 <div className="space-y-1.5 min-w-0">
                   <label htmlFor="edit-client-email" className="text-xs font-bold text-foreground block">
-                    Correo Electrónico
+                    {t('Correo Electrónico', 'Email')}
                   </label>
                   <input
                     id="edit-client-email"
                     type="email"
-                    placeholder="juan@email.com"
+                    placeholder={t('juan@email.com', 'jordan@email.com')}
                     value={form.email}
                     onChange={(e) => setField('email', e.target.value)}
                     className={INPUT_CLASS}
@@ -146,12 +148,12 @@ export default function EditClientModal({
 
                 <div className="space-y-1.5 min-w-0">
                   <label htmlFor="edit-client-phone" className="text-xs font-bold text-foreground block">
-                    Teléfono / WhatsApp
+                    {t('Teléfono / WhatsApp', 'Phone / WhatsApp')}
                   </label>
                   <input
                     id="edit-client-phone"
                     type="tel"
-                    placeholder="+56 9 1234 5678"
+                    placeholder="+1 555 014 2890"
                     value={form.phone}
                     onChange={(e) => setField('phone', e.target.value)}
                     className={INPUT_CLASS}
@@ -161,12 +163,12 @@ export default function EditClientModal({
 
               <div className="space-y-1.5 min-w-0">
                 <label htmlFor="edit-client-goal" className="text-xs font-bold text-foreground block">
-                  Objetivo Principal
+                  {t('Objetivo Principal', 'Primary Goal')}
                 </label>
                 <input
                   id="edit-client-goal"
                   type="text"
-                  placeholder="Ej. Hipertrofia y Ganancia de Fuerza"
+                  placeholder={t('Ej. Hipertrofia y Ganancia de Fuerza', 'e.g. Hypertrophy & Strength Gain')}
                   value={form.goal}
                   onChange={(e) => setField('goal', e.target.value)}
                   className={INPUT_CLASS}
@@ -176,7 +178,7 @@ export default function EditClientModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                 <div className="space-y-1.5 min-w-0">
                   <label htmlFor="edit-client-weight" className="text-xs font-bold text-foreground block">
-                    Peso Actual (kg)
+                    {t('Peso Actual (kg)', 'Current Weight (kg)')}
                   </label>
                   <input
                     id="edit-client-weight"
@@ -191,7 +193,7 @@ export default function EditClientModal({
 
                 <div className="space-y-1.5 min-w-0">
                   <label htmlFor="edit-client-height" className="text-xs font-bold text-foreground block">
-                    Altura (cm)
+                    {t('Altura (cm)', 'Height (cm)')}
                   </label>
                   <input
                     id="edit-client-height"
@@ -207,12 +209,15 @@ export default function EditClientModal({
 
               <div className="space-y-1.5 min-w-0">
                 <label htmlFor="edit-client-notes" className="text-xs font-bold text-foreground block">
-                  Notas de Coaching & Consideraciones Médicas
+                  {t('Notas de Coaching & Consideraciones Médicas', 'Coaching Notes & Medical Considerations')}
                 </label>
                 <textarea
                   id="edit-client-notes"
                   rows={3}
-                  placeholder="Antecedentes de lesiones, preferencias, disponibilidad horaria o indicaciones específicas…"
+                  placeholder={t(
+                    'Antecedentes de lesiones, preferencias, disponibilidad horaria o indicaciones específicas…',
+                    'Injury history, exercise preferences, schedule notes, or specific coaching cues…'
+                  )}
                   value={form.notes}
                   onChange={(e) => setField('notes', e.target.value)}
                   className="w-full p-3 rounded-xl border border-border bg-surface text-foreground font-medium text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-background transition-colors shadow-2xs resize-none"
@@ -222,16 +227,16 @@ export default function EditClientModal({
 
             <ModalFooter className="border-t border-border pt-3.5 flex items-center justify-end gap-2.5">
               <Button type="button" variant="ghost" onPress={onClose} isDisabled={saving} className="font-bold text-xs h-9 sm:h-10 px-4">
-                Cancelar
+                {t('Cancelar', 'Cancel')}
               </Button>
               <Button type="submit" variant="primary" isDisabled={saving} className="font-bold text-xs sm:text-sm h-9 sm:h-10 px-5 shadow-xs">
                 {saving ? (
                   <>
                     <RefreshCw className="w-3.5 h-3.5 mr-1.5 animate-spin" aria-hidden="true" />
-                    <span>Guardando…</span>
+                    <span>{t('Guardando…', 'Saving…')}</span>
                   </>
                 ) : (
-                  <span>Guardar Cambios</span>
+                  <span>{t('Guardar Cambios', 'Save Changes')}</span>
                 )}
               </Button>
             </ModalFooter>
