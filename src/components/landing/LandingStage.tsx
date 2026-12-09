@@ -1,4 +1,5 @@
 import { ArrowRight } from 'lucide-react';
+import { useT } from '../../lib/i18n';
 import type { SceneRenderState } from './parallaxMath';
 import {
   computeCoverTitleState,
@@ -7,7 +8,7 @@ import {
   formatTransformCss
 } from './parallaxMath';
 import type { CopyPocket, SceneConfig } from './scenes';
-import { LANDING_SCENES, LANDING_WIPES } from './scenes';
+import { LANDING_SCENES, LANDING_WIPES, textFor } from './scenes';
 
 export interface LandingActions {
   onRegister: () => void;
@@ -50,6 +51,7 @@ function SceneCopyOverlay({
   state: SceneRenderState;
   actions: LandingActions;
 }) {
+  const { locale, t } = useT();
   const hidden = state.copyOpacity < 0.01;
   const isSidePocket = scene.pocket === 'left' || scene.pocket === 'right';
   const showInteractive = state.copyOpacity > 0.4;
@@ -78,7 +80,7 @@ function SceneCopyOverlay({
             textShadow: '0 2px 24px rgba(8, 9, 12, 0.72)'
           }}
         >
-          {scene.headline}
+          {textFor(scene.headline, locale)}
         </h2>
         <p
           className="mt-3.5 sm:mt-4 font-sans font-normal leading-[1.55] text-[#d5d8d3]"
@@ -87,7 +89,7 @@ function SceneCopyOverlay({
             textShadow: '0 1px 14px rgba(8, 9, 12, 0.85)'
           }}
         >
-          {scene.body}
+          {textFor(scene.body, locale)}
         </p>
 
         {scene.pocket === 'cover-thesis' && (
@@ -97,7 +99,7 @@ function SceneCopyOverlay({
               onClick={actions.onPreview}
               className="h-11 px-5 rounded-xl bg-[#121419]/80 hover:bg-[#1a1d24]/95 border border-[#f2f2ee]/20 text-sm font-semibold text-[#f2f2ee] inline-flex items-center gap-2 backdrop-blur-md transition-colors cursor-pointer"
             >
-              <span>Probar vista previa</span>
+              <span>{t('Probar vista previa', 'Try live preview')}</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
@@ -111,7 +113,7 @@ function SceneCopyOverlay({
                 onClick={actions.onRegister}
                 className="h-12 px-6 rounded-xl bg-[#10b981] hover:bg-[#34d399] active:scale-[0.98] text-sm sm:text-base font-extrabold text-[#041510] inline-flex items-center gap-2 transition-all cursor-pointer"
               >
-                <span>Crear cuenta gratis</span>
+                <span>{t('Crear cuenta gratis', 'Create free account')}</span>
                 <ArrowRight className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
               </button>
               <button
@@ -119,7 +121,7 @@ function SceneCopyOverlay({
                 onClick={actions.onPreview}
                 className="h-12 px-5 rounded-xl bg-[#121419]/82 hover:bg-[#1b1f27]/95 border border-[#f2f2ee]/22 text-sm sm:text-base font-semibold text-[#f2f2ee] backdrop-blur-md transition-colors cursor-pointer"
               >
-                Explorar vista previa
+                {t('Explorar vista previa', 'Explore live preview')}
               </button>
             </div>
             <button
@@ -127,7 +129,7 @@ function SceneCopyOverlay({
               onClick={actions.onLogin}
               className="text-xs sm:text-sm font-medium text-[#c8cbc6] hover:text-[#f2f2ee] underline underline-offset-4 decoration-[#f2f2ee]/35 transition-colors cursor-pointer py-1"
             >
-              ¿Ya tienes cuenta? Iniciar sesión
+              {t('¿Ya tienes cuenta? Iniciar sesión', 'Already have an account? Log in')}
             </button>
           </div>
         )}
@@ -171,6 +173,7 @@ function SceneLayers({
   state: SceneRenderState;
   progress: number;
 }) {
+  const { locale } = useT();
   if (!state.visible) return null;
 
   const isHero = scene.id === 's1';
@@ -186,7 +189,7 @@ function SceneLayers({
     >
       <img
         src={scene.scene.src}
-        alt={scene.scene.alt}
+        alt={textFor(scene.scene.alt, locale)}
         loading="eager"
         fetchPriority={priority}
         draggable={false}
@@ -224,6 +227,7 @@ function SceneLayers({
 }
 
 function CoverActionDock({ progress, actions }: { progress: number; actions: LandingActions }) {
+  const { t } = useT();
   const cover = computeCoverTitleState(progress);
   const hidden = cover.ctaOpacity < 0.02;
 
@@ -247,7 +251,10 @@ function CoverActionDock({ progress, actions }: { progress: number; actions: Lan
           textShadow: '0 2px 16px rgba(6, 7, 10, 0.95)'
         }}
       >
-        Programación de fuerza y registro de sesiones para entrenadores.
+        {t(
+          'Programación de fuerza y registro de sesiones para entrenadores.',
+          'Strength programming and session logging built for coaches.'
+        )}
       </p>
       <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
         <button
@@ -255,7 +262,7 @@ function CoverActionDock({ progress, actions }: { progress: number; actions: Lan
           onClick={actions.onRegister}
           className="h-12 px-6 rounded-xl bg-[#10b981] hover:bg-[#34d399] active:scale-[0.98] text-sm sm:text-base font-extrabold text-[#041510] inline-flex items-center gap-2 transition-all cursor-pointer"
         >
-          <span>Crear cuenta gratis</span>
+          <span>{t('Crear cuenta gratis', 'Create free account')}</span>
           <ArrowRight className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
         </button>
         <button
@@ -263,7 +270,7 @@ function CoverActionDock({ progress, actions }: { progress: number; actions: Lan
           onClick={actions.onLogin}
           className="h-12 px-5 rounded-xl bg-[#111318]/85 hover:bg-[#1a1d24]/95 border border-[#f2f2ee]/24 text-sm sm:text-base font-semibold text-[#f2f2ee] backdrop-blur-md transition-colors cursor-pointer"
         >
-          Iniciar sesión
+          {t('Iniciar sesión', 'Log in')}
         </button>
       </div>
     </div>
@@ -271,6 +278,7 @@ function CoverActionDock({ progress, actions }: { progress: number; actions: Lan
 }
 
 export default function LandingStage({ progress, pointerX, pointerY, onRegister, onLogin, onPreview }: LandingStageProps) {
+  const { t } = useT();
   const actions: LandingActions = { onRegister, onLogin, onPreview };
   const renderedScenes = LANDING_SCENES.map((scene) => ({
     scene,
@@ -279,7 +287,7 @@ export default function LandingStage({ progress, pointerX, pointerY, onRegister,
 
   return (
     <>
-      <div className="landing-stage" aria-label="Recorrido visual de Venefit">
+      <div className="landing-stage" aria-label={t('Recorrido visual de Venefit', 'Venefit visual tour')}>
         <div className="landing-cover-box">
           {renderedScenes.map(({ scene, state }) => (
             <SceneLayers key={scene.id} scene={scene} state={state} progress={progress} />
