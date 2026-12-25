@@ -115,7 +115,7 @@ function PlanMetadataForm({
               type="button"
               onClick={() => setDurationWeeks((prev) => Math.max(1, prev - 1))}
               aria-label={t('Disminuir semanas', 'Decrease weeks')}
-              className="w-9 h-9 rounded-lg border border-border bg-surface text-foreground font-bold flex items-center justify-center hover:border-foreground/30 active:scale-95 transition-all cursor-pointer"
+              className="w-9 h-9 rounded-lg border border-border bg-surface text-foreground font-bold flex items-center justify-center hover:border-foreground/30 active:scale-95 transition-[border-color,transform] duration-150 cursor-pointer"
             >
               <Minus className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -139,7 +139,7 @@ function PlanMetadataForm({
               type="button"
               onClick={() => setDurationWeeks((prev) => Math.min(52, prev + 1))}
               aria-label={t('Aumentar semanas', 'Increase weeks')}
-              className="w-9 h-9 rounded-lg border border-border bg-surface text-foreground font-bold flex items-center justify-center hover:border-foreground/30 active:scale-95 transition-all cursor-pointer"
+              className="w-9 h-9 rounded-lg border border-border bg-surface text-foreground font-bold flex items-center justify-center hover:border-foreground/30 active:scale-95 transition-[border-color,transform] duration-150 cursor-pointer"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
             </button>

@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Calendar, CheckCircle2, ChevronRight, Coffee, Plus } from 'lucide-react';
+import { AlertCircle, Calendar, CheckCircle2, ChevronRight, Coffee, Plus, RotateCcw } from 'lucide-react';
 import { getIntlLocale, useT } from '../lib/i18n';
 import { translateExerciseName, translateMuscle } from '../lib/i18nCatalog';
 import { useWeekRoutinesList } from '../lib/useWorkoutData';
 import { formatDateISO, getWeekDates } from '../lib/utils';
 import type { DayWorkout, RoutineExercise } from '../types';
+import { WeeklyOverviewSkeleton } from './LoadingSkeletons';
 
 interface WeeklyOverviewViewProps {
   clientId: string;
@@ -168,6 +169,129 @@ function WeekDayCard({
   );
 }
 
+function WeeklyErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const { t } = useT();
+  return (
+    <section role="alert" className="rounded-xl border border-rose-500/35 bg-surface p-7 text-center">
+      <AlertCircle className="w-6 h-6 text-rose-500 mx-auto mb-2.5" aria-hidden="true" />
+      <h3 className="text-base font-bold text-foreground mb-1 font-heading">
+        {t('No se pudo cargar la semana', 'Could not load this week')}
+      </h3>
+      <p className="text-xs text-muted max-w-sm mx-auto mb-4 leading-relaxed">{message}</p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="h-10 px-4 rounded-lg border border-border bg-surface-secondary hover:border-foreground/30 text-foreground font-semibold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+      >
+        <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+        <span>{t('Reintentar', 'Retry')}</span>
+      </button>
+    </section>
+  );
+}
+
+function resolveWeeklyErrorMessage(isError: unknown, fallback: string): string {
+  return isError instanceof Error && isError.message ? isError.message : fallback;
+}
+
+function WeeklyOverviewHeader({
+  totalRoutinesInWeek,
+  dateRangeLabel,
+  onOpenPlanBuilder
+}: {
+  totalRoutinesInWeek: number;
+  dateRangeLabel: string;
+  onOpenPlanBuilder: () => void;
+}) {
+  const { t } = useT();
+  const activeDayLabel =
+    totalRoutinesInWeek === 1 ? t('día activo', 'active day') : t('días activos', 'active days');
+
+  return (
+    <section
+      aria-label={t('Resumen semanal', 'Weekly overview')}
+      className="rounded-xl border border-border bg-surface px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+    >
+      <div className="flex items-center gap-2.5 min-w-0">
+        <div className="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-500 shrink-0">
+          <Calendar className="w-4 h-4" aria-hidden="true" />
+        </div>
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h2 className="text-sm sm:text-base font-black font-heading text-foreground">
+              {t('Resumen Semanal', 'Weekly Overview')}
+            </h2>
+            <span className="h-5 px-2 rounded-md bg-emerald-500 text-slate-950 text-[10px] font-black uppercase tracking-wider inline-flex items-center tabular-nums">
+              {totalRoutinesInWeek} {activeDayLabel}
+            </span>
+          </div>
+          <p className="text-xs text-muted mt-0.5 truncate">{dateRangeLabel}</p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onClick={onOpenPlanBuilder}
+        aria-label={t('Crear o modificar plan de entrenamiento', 'Create or edit training plan')}
+        className="h-8 px-3 rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/18 text-emerald-500 font-bold text-xs inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+      >
+        <Plus className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
+        <span>{t('Nuevo Plan', 'New Plan')}</span>
+      </button>
+    </section>
+  );
+}
+
+function WeeklyOverviewBody({
+  isLoading,
+  isError,
+  weekData,
+  currentWeekDays,
+  selectedDateStr,
+  todayStr,
+  onSelectDate,
+  onSwitchToDailyView,
+  onRetry
+}: {
+  isLoading: boolean;
+  isError: unknown;
+  weekData: Record<string, DayWorkout | null>;
+  currentWeekDays: ReturnType<typeof getWeekDates>;
+  selectedDateStr: string;
+  todayStr: string;
+  onSelectDate: (dateStr: string) => void;
+  onSwitchToDailyView: () => void;
+  onRetry: () => void;
+}) {
+  const { t } = useT();
+  const hasNoWeekData = Object.keys(weekData).length === 0;
+  if (isLoading && hasNoWeekData) return <WeeklyOverviewSkeleton />;
+  if (isError && hasNoWeekData) {
+    const message = resolveWeeklyErrorMessage(
+      isError,
+      t('Revisa tu conexión e intenta de nuevo.', 'Check your connection and try again.')
+    );
+    return <WeeklyErrorState message={message} onRetry={onRetry} />;
+  }
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+      {currentWeekDays.map((day) => (
+        <WeekDayCard
+          key={day.dateStr}
+          day={day}
+          dayWorkout={weekData[day.dateStr]}
+          isSelected={day.dateStr === selectedDateStr}
+          isToday={day.dateStr === todayStr}
+          onOpenDay={() => {
+            onSelectDate(day.dateStr);
+            onSwitchToDailyView();
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
 export default function WeeklyOverviewView({
   clientId,
   selectedDateStr,
@@ -177,7 +301,7 @@ export default function WeeklyOverviewView({
 }: WeeklyOverviewViewProps) {
   const { locale, t } = useT();
   const currentWeekDays = getWeekDates(selectedDateStr, locale);
-  const { weekData } = useWeekRoutinesList(clientId, currentWeekDays.map((d) => d.dateStr));
+  const { weekData, isLoading, isError, mutateWeek } = useWeekRoutinesList(clientId, currentWeekDays.map((d) => d.dateStr));
   const [todayStr] = useState(() => formatDateISO(new Date()));
 
   const totalRoutinesInWeek = Object.values(weekData).filter((d) => Boolean(d?.routine)).length;
@@ -185,63 +309,30 @@ export default function WeeklyOverviewView({
     month: 'long',
     year: 'numeric'
   });
-  const activeDayLabel =
-    totalRoutinesInWeek === 1 ? t('día activo', 'active day') : t('días activos', 'active days');
+  const dateRangeLabel = t(
+    `Semana del ${currentWeekDays[0]?.dayNum} al ${currentWeekDays[6]?.dayNum} de ${monthName}`,
+    `Week of ${currentWeekDays[0]?.dayNum}-${currentWeekDays[6]?.dayNum}, ${monthName}`
+  );
 
   return (
     <div className="space-y-3">
-      <section
-        aria-label={t('Resumen semanal', 'Weekly overview')}
-        className="rounded-xl border border-border bg-surface px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
-      >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-500 shrink-0">
-            <Calendar className="w-4 h-4" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-sm sm:text-base font-black font-heading text-foreground">
-                {t('Resumen Semanal', 'Weekly Overview')}
-              </h2>
-              <span className="h-5 px-2 rounded-md bg-emerald-500 text-slate-950 text-[10px] font-black uppercase tracking-wider inline-flex items-center tabular-nums">
-                {totalRoutinesInWeek} {activeDayLabel}
-              </span>
-            </div>
-            <p className="text-xs text-muted mt-0.5 truncate">
-              {t(
-                `Semana del ${currentWeekDays[0]?.dayNum} al ${currentWeekDays[6]?.dayNum} de ${monthName}`,
-                `Week of ${currentWeekDays[0]?.dayNum}-${currentWeekDays[6]?.dayNum}, ${monthName}`
-              )}
-            </p>
-          </div>
-        </div>
+      <WeeklyOverviewHeader
+        totalRoutinesInWeek={totalRoutinesInWeek}
+        dateRangeLabel={dateRangeLabel}
+        onOpenPlanBuilder={onOpenPlanBuilder}
+      />
 
-        <button
-          type="button"
-          onClick={onOpenPlanBuilder}
-          aria-label={t('Crear o modificar plan de entrenamiento', 'Create or edit training plan')}
-          className="h-8 px-3 rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/18 text-emerald-500 font-bold text-xs inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
-        >
-          <Plus className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
-          <span>{t('Nuevo Plan', 'New Plan')}</span>
-        </button>
-      </section>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-        {currentWeekDays.map((day) => (
-          <WeekDayCard
-            key={day.dateStr}
-            day={day}
-            dayWorkout={weekData[day.dateStr]}
-            isSelected={day.dateStr === selectedDateStr}
-            isToday={day.dateStr === todayStr}
-            onOpenDay={() => {
-              onSelectDate(day.dateStr);
-              onSwitchToDailyView();
-            }}
-          />
-        ))}
-      </div>
+      <WeeklyOverviewBody
+        isLoading={isLoading}
+        isError={isError}
+        weekData={weekData}
+        currentWeekDays={currentWeekDays}
+        selectedDateStr={selectedDateStr}
+        todayStr={todayStr}
+        onSelectDate={onSelectDate}
+        onSwitchToDailyView={onSwitchToDailyView}
+        onRetry={() => void mutateWeek()}
+      />
     </div>
   );
 }

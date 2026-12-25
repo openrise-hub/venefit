@@ -173,11 +173,13 @@ export type SetFieldUpdate =
 
 export type DayWorkoutState =
   | { status: 'loading' }
+  | { status: 'error'; message: string }
   | { status: 'empty'; routine: DayRoutine | null }
   | { status: 'active'; routine: DayRoutine; exercises: RoutineExercise[] };
 
 export type ClientsState =
   | { status: 'loading' }
+  | { status: 'error'; message: string }
   | { status: 'empty' }
   | { status: 'ready'; clients: Client[]; selected: Client };
 

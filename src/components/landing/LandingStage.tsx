@@ -111,7 +111,7 @@ function SceneCopyOverlay({
               <button
                 type="button"
                 onClick={actions.onRegister}
-                className="h-12 px-6 rounded-xl bg-[#10b981] hover:bg-[#34d399] active:scale-[0.98] text-sm sm:text-base font-extrabold text-[#041510] inline-flex items-center gap-2 transition-all cursor-pointer"
+                className="h-12 px-6 rounded-xl bg-[#10b981] hover:bg-[#34d399] active:scale-[0.98] text-sm sm:text-base font-extrabold text-[#041510] inline-flex items-center gap-2 transition-[background-color,transform] duration-150 cursor-pointer"
               >
                 <span>{t('Crear cuenta gratis', 'Create free account')}</span>
                 <ArrowRight className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
@@ -260,7 +260,7 @@ function CoverActionDock({ progress, actions }: { progress: number; actions: Lan
         <button
           type="button"
           onClick={actions.onRegister}
-          className="h-12 px-6 rounded-xl bg-[#10b981] hover:bg-[#34d399] active:scale-[0.98] text-sm sm:text-base font-extrabold text-[#041510] inline-flex items-center gap-2 transition-all cursor-pointer"
+          className="h-12 px-6 rounded-xl bg-[#10b981] hover:bg-[#34d399] active:scale-[0.98] text-sm sm:text-base font-extrabold text-[#041510] inline-flex items-center gap-2 transition-[background-color,transform] duration-150 cursor-pointer"
         >
           <span>{t('Crear cuenta gratis', 'Create free account')}</span>
           <ArrowRight className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />

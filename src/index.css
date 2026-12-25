@@ -51,7 +51,6 @@
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
     overflow-x: clip;
-    overscroll-behavior: none;
   }
 
   body {
@@ -59,7 +58,13 @@
     background-color: var(--background);
     color: var(--foreground);
     overflow-x: clip;
-    overscroll-behavior: none;
+  }
+
+  @media (pointer: fine) {
+    html,
+    body {
+      overscroll-behavior: none;
+    }
   }
 
   h1, h2, h3, h4, .font-heading {
@@ -151,6 +156,28 @@
 .catalog-row {
   content-visibility: auto;
   contain-intrinsic-size: 0 58px;
+}
+
+@keyframes venefit-skeleton {
+  0%, 100% {
+    opacity: 0.95;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.skeleton-block {
+  background-color: var(--surface-secondary);
+  border-radius: 0.5rem;
+  animation: venefit-skeleton 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-block {
+    animation: none;
+    opacity: 0.7;
+  }
 }
 
 .font-display {

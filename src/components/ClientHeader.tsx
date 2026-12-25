@@ -158,7 +158,7 @@ export default function ClientHeader({
                 onClick={() => setOverlay('plan_manager')}
                 aria-label={t(`Gestionar planes de ${client.name}. ${planCountLabel}`, `Manage plans for ${client.name}. ${planCountLabel}`)}
                 title={t('Ver y gestionar mesociclos', 'View and manage training blocks')}
-                className="inline-flex items-center gap-1 h-6 pl-2 pr-1.5 rounded-md border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 hover:border-emerald-500/60 active:scale-95 text-emerald-500 text-[11px] font-bold shrink-0 transition-all cursor-pointer tabular-nums"
+                className="inline-flex items-center gap-1 h-6 pl-2 pr-1.5 rounded-md border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 hover:border-emerald-500/60 active:scale-95 text-emerald-500 text-[11px] font-bold shrink-0 transition-[background-color,border-color,color,transform] duration-150 cursor-pointer tabular-nums"
               >
                 <Calendar className="w-3 h-3" aria-hidden="true" />
                 <span>{planCountLabel}</span>
@@ -183,7 +183,7 @@ export default function ClientHeader({
               type="button"
               onClick={onOpenPlanBuilder}
               aria-label={t('Crear nuevo plan de entrenamiento', 'Create new training plan')}
-              className="h-8 px-2.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/18 text-emerald-500 font-bold text-xs flex items-center gap-1 active:scale-95 transition-all cursor-pointer"
+              className="h-8 px-2.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/18 text-emerald-500 font-bold text-xs flex items-center gap-1 active:scale-95 transition-[background-color,border-color,color,transform] duration-150 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
               <span>{t('Plan', 'Plan')}</span>
@@ -195,7 +195,7 @@ export default function ClientHeader({
                 onClick={() => setOverlay('edit_client')}
                 aria-label={t(`Editar datos de ${client.name}`, `Edit ${client.name} profile`)}
                 title={t('Editar perfil y métricas', 'Edit profile & metrics')}
-                className="h-8 px-2.5 rounded-lg border border-border bg-surface-secondary hover:border-foreground/30 text-foreground/85 hover:text-foreground text-xs font-semibold flex items-center gap-1 active:scale-95 transition-all cursor-pointer"
+                className="h-8 px-2.5 rounded-lg border border-border bg-surface-secondary hover:border-foreground/30 text-foreground/85 hover:text-foreground text-xs font-semibold flex items-center gap-1 active:scale-95 transition-[background-color,border-color,color,transform] duration-150 cursor-pointer"
               >
                 <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{t('Editar', 'Edit')}</span>

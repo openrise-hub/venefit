@@ -1,6 +1,6 @@
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarX, Check, CheckCircle2, Edit3, Play, Plus, Timer, X } from 'lucide-react';
+import { AlertCircle, CalendarX, Check, CheckCircle2, Edit3, Play, Plus, RotateCcw, Timer, X } from 'lucide-react';
 import {
   addExerciseToRoutine,
   createAdHocDayRoutine,
@@ -27,6 +27,7 @@ import {
 import type { DayRoutine, DayWorkoutState, Exercise, RoutineExercise, SetFieldUpdate, TitleEditState, WeightUnit } from '../types';
 import ExerciseCard from './ExerciseCard';
 import ExerciseSelectorModal from './ExerciseSelectorModal';
+import { DailyWorkoutSkeleton } from './LoadingSkeletons';
 import RestTimer from './RestTimer';
 
 const IMMEDIATE_SET_FIELDS = new Set<SetFieldUpdate['field']>(['completed', 'rir', 'prefill']);
@@ -48,12 +49,39 @@ interface DailyWorkoutViewProps {
 
 function resolveViewState(
   isLoading: boolean,
+  isError: unknown,
   routineData: DayRoutine | null,
-  exercisesList: RoutineExercise[]
+  exercisesList: RoutineExercise[],
+  fallbackErrorMessage: string
 ): DayWorkoutState {
   if (isLoading && exercisesList.length === 0) return { status: 'loading' };
+  if (isError && !routineData) {
+    const message = isError instanceof Error && isError.message ? isError.message : fallbackErrorMessage;
+    return { status: 'error', message };
+  }
   if (!routineData || exercisesList.length === 0) return { status: 'empty', routine: routineData };
   return { status: 'active', routine: routineData, exercises: exercisesList };
+}
+
+function WorkoutErrorCard({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const { t } = useT();
+  return (
+    <section role="alert" className="rounded-xl border border-rose-500/35 bg-surface p-7 sm:p-9 text-center">
+      <AlertCircle className="w-6 h-6 text-rose-500 mx-auto mb-2.5" aria-hidden="true" />
+      <h2 className="text-base font-bold text-foreground mb-1 font-heading">
+        {t('No se pudo cargar la sesión', 'Could not load this workout')}
+      </h2>
+      <p className="text-xs max-w-sm mx-auto mb-5 text-muted leading-relaxed">{message}</p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="h-10 px-4 rounded-lg border border-border bg-surface-secondary hover:border-foreground/30 text-foreground font-semibold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+      >
+        <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+        <span>{t('Reintentar', 'Retry')}</span>
+      </button>
+    </section>
+  );
 }
 
 function EmptyWorkoutCard({
@@ -148,7 +176,10 @@ function SessionSummaryHeader({
   return (
     <section aria-label={t('Resumen de la sesión de hoy', 'Today’s session summary')} className="rounded-xl border border-border bg-surface overflow-hidden">
       <div className="h-1 w-full bg-surface-secondary">
-        <div className="h-full bg-emerald-500 transition-[width] duration-300" style={{ width: `${stats.pct}%` }} />
+        <div
+          className="h-full w-full bg-emerald-500 origin-left transition-transform duration-200 ease-out"
+          style={{ transform: `scaleX(${Math.max(0, Math.min(1, stats.pct / 100))})` }}
+        />
       </div>
 
       <div className="px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -265,7 +296,7 @@ export default function DailyWorkoutView({
   onRoutineMutated
 }: DailyWorkoutViewProps) {
   const { locale, t } = useT();
-  const { routineData, exercisesList: fetchedExercises, isLoading, mutate } = useRoutineForDay(clientId, dateStr);
+  const { routineData, exercisesList: fetchedExercises, isLoading, isError, mutate } = useRoutineForDay(clientId, dateStr);
   const [reorderedIds, setReorderedIds] = useState<string[] | null>(null);
   const [localOverrides, setLocalOverrides] = useState<SetsMap>({});
   const [activeTimer, setActiveTimer] = useState<{ seconds: number; label?: string; triggerId: number } | null>(null);
@@ -487,16 +518,20 @@ export default function DailyWorkoutView({
 
   const groupLabels = useMemo(() => computeGroupLabels(exercisesList), [exercisesList]);
   const stats = useMemo(() => computeSessionStats(exercisesList, setsState), [exercisesList, setsState]);
-  const viewState = resolveViewState(isLoading, routineData, exercisesList);
+  const viewState = resolveViewState(
+    isLoading,
+    isError,
+    routineData,
+    exercisesList,
+    t('Revisa tu conexión e intenta de nuevo.', 'Check your connection and try again.')
+  );
 
   if (viewState.status === 'loading') {
-    return (
-      <div className="space-y-3" role="status" aria-busy="true" aria-label={t('Cargando entrenamiento', 'Loading workout')}>
-        <div className="h-16 rounded-xl border border-border bg-surface animate-pulse" />
-        <div className="h-52 rounded-xl border border-border bg-surface animate-pulse" />
-        <div className="h-52 rounded-xl border border-border bg-surface animate-pulse" />
-      </div>
-    );
+    return <DailyWorkoutSkeleton />;
+  }
+
+  if (viewState.status === 'error') {
+    return <WorkoutErrorCard message={viewState.message} onRetry={() => void mutate()} />;
   }
 
   if (viewState.status === 'empty') {
