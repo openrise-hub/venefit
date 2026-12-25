@@ -113,8 +113,8 @@ function ClientRoster({
                   {c.name.charAt(0).toUpperCase()}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs font-bold truncate leading-tight">{c.name}</div>
-                  {c.goal && <div className="text-[10px] text-muted truncate mt-0.5 leading-tight">{c.goal}</div>}
+                  <div className="text-xs font-bold truncate [overflow-wrap:anywhere] leading-tight">{c.name}</div>
+                  {c.goal && <div className="text-[10px] text-muted truncate [overflow-wrap:anywhere] mt-0.5 leading-tight">{c.goal}</div>}
                 </div>
               </button>
             );
@@ -213,10 +213,10 @@ export default function DesktopSidebar({
       {currentTrainer && (
         <div className="p-3 border-t border-border flex items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">
-            <div className="text-xs font-bold text-foreground truncate">
+            <div className="text-xs font-bold text-foreground truncate [overflow-wrap:anywhere]">
               {currentTrainer.name || currentTrainer.email.split('@')[0]}
             </div>
-            <div className="text-[10px] text-muted truncate">{currentTrainer.email}</div>
+            <div className="text-[10px] text-muted truncate [overflow-wrap:anywhere]">{currentTrainer.email}</div>
           </div>
           <SignOutButton trainerLabel={currentTrainer.name || currentTrainer.email} variant="sidebar" />
         </div>

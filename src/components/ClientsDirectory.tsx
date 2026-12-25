@@ -146,10 +146,10 @@ export default function ClientsDirectory({
                       {c.name.charAt(0).toUpperCase()}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <h2 className="text-sm font-bold text-foreground truncate">
+                      <h2 className="text-sm font-bold text-foreground truncate [overflow-wrap:anywhere]">
                         {c.name}
                       </h2>
-                      <p className="text-xs text-muted mt-0.5 truncate">
+                      <p className="text-xs text-muted mt-0.5 truncate [overflow-wrap:anywhere]">
                         {c.goal || t('Sin objetivo registrado', 'No goal set')}
                       </p>
                     </div>

@@ -1,7 +1,7 @@
 import { filterExercises, normalizeSetFields } from '../../shared/domain';
 import { apiRequest, getAuthSession, isPreviewSession } from './auth';
 import { DEFAULT_EXERCISES } from './exerciseCatalog';
-import { pickText } from './i18n';
+import { formatPlural, pickText } from './i18n';
 import { previewStore } from './previewStore';
 import { readJson, writeJson } from './storage';
 import { showToast, type ToastType } from './toastStore';
@@ -198,10 +198,10 @@ export async function syncPendingSets(): Promise<number> {
   writeJson(PENDING_SYNC_KEY, settled.filter((r) => !r.ok).map((r) => r.item));
   if (synced > 0) {
     showToast(
-      pickText(
-        `${synced} serie${synced > 1 ? 's sincronizadas' : ' sincronizada'}`,
-        `${synced} set${synced > 1 ? 's' : ''} synced`
-      ),
+      formatPlural(synced, {
+        es: ['serie sincronizada', 'series sincronizadas'],
+        en: ['set synced', 'sets synced']
+      }),
       'success'
     );
   }

@@ -217,7 +217,7 @@ function SessionSummaryHeader({
                 title={t('Toca para renombrar esta sesión', 'Tap to rename this session')}
                 className="group inline-flex items-center gap-1.5 min-w-0 max-w-full min-h-[36px] -ml-1.5 px-1.5 py-1 rounded-lg hover:bg-surface-secondary active:bg-surface-secondary transition-colors cursor-pointer text-left"
               >
-                <h2 className="text-base sm:text-lg font-bold tracking-tight font-heading text-foreground truncate">
+                <h2 className="text-base sm:text-lg font-bold tracking-tight font-heading text-foreground truncate [overflow-wrap:anywhere]">
                   {routine.routine_name}
                 </h2>
                 <span

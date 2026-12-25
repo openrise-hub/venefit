@@ -125,6 +125,38 @@ export function getIntlLocale(locale: Locale = currentLocale): string {
   return locale === 'es' ? 'es-ES' : 'en-US';
 }
 
+const PLURAL_RULES_CACHE = new Map<Locale, Intl.PluralRules>();
+const NUMBER_FORMAT_CACHE = new Map<Locale, Intl.NumberFormat>();
+
+function getPluralRules(locale: Locale): Intl.PluralRules {
+  let rules = PLURAL_RULES_CACHE.get(locale);
+  if (!rules) {
+    rules = new Intl.PluralRules(getIntlLocale(locale));
+    PLURAL_RULES_CACHE.set(locale, rules);
+  }
+  return rules;
+}
+
+export function formatNumber(value: number, locale: Locale = currentLocale): string {
+  let fmt = NUMBER_FORMAT_CACHE.get(locale);
+  if (!fmt) {
+    fmt = new Intl.NumberFormat(getIntlLocale(locale));
+    NUMBER_FORMAT_CACHE.set(locale, fmt);
+  }
+  return fmt.format(value);
+}
+
+export function formatPlural(
+  count: number,
+  forms: { es: readonly [string, string]; en: readonly [string, string] },
+  locale: Locale = currentLocale
+): string {
+  const category = getPluralRules(locale).select(count);
+  const [singular, plural] = forms[locale];
+  const word = category === 'one' ? singular : plural;
+  return `${formatNumber(count, locale)} ${word}`;
+}
+
 export function getWeekdayOptions(locale: Locale = currentLocale): readonly WeekdayOption[] {
   return WEEKDAYS_BY_LOCALE[locale];
 }

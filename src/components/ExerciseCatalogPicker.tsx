@@ -4,7 +4,7 @@ import { Check, Search, X } from 'lucide-react';
 import { EQUIPMENT_MODALITIES, MUSCLE_GROUPS } from '../../shared/domain';
 import { filterExercisesCatalog, getExercises } from '../lib/api';
 import { DEFAULT_EXERCISES } from '../lib/exerciseCatalog';
-import { useT } from '../lib/i18n';
+import { formatPlural, useT } from '../lib/i18n';
 import { getExerciseSearchText, translateExercise, translateModality, translateMuscle } from '../lib/i18nCatalog';
 import type { EquipmentModality, Exercise } from '../types';
 
@@ -102,9 +102,14 @@ function ExerciseResultList({
 }
 
 function formatSelectedSummary(count: number, locale: 'es' | 'en'): string {
-  const plural = count === 1 ? '' : 's';
-  if (locale === 'es') return `${count} ejercicio${plural} seleccionado${plural}`;
-  return `${count} exercise${plural} selected`;
+  return formatPlural(
+    count,
+    {
+      es: ['ejercicio seleccionado', 'ejercicios seleccionados'],
+      en: ['exercise selected', 'exercises selected']
+    },
+    locale
+  );
 }
 
 export default function ExerciseCatalogPicker({
@@ -162,10 +167,14 @@ export default function ExerciseCatalogPicker({
 
   const selectedCount = selectedExercises.length;
   const selectedLabel = formatSelectedSummary(selectedCount, locale);
-  const foundLabel =
-    exercisesList.length === 1
-      ? t('ejercicio encontrado', 'exercise found')
-      : t('ejercicios encontrados', 'exercises found');
+  const foundLabel = formatPlural(
+    exercisesList.length,
+    {
+      es: ['ejercicio encontrado', 'ejercicios encontrados'],
+      en: ['exercise found', 'exercises found']
+    },
+    locale
+  );
   const resolvedCancel = cancelLabel ?? t('Cancelar', 'Cancel');
   const resolvedConfirm = confirmLabel ? confirmLabel(selectedCount) : `${t('Agregar', 'Add')} (${selectedCount})`;
 
@@ -255,9 +264,7 @@ export default function ExerciseCatalogPicker({
         </div>
 
         <div className="flex items-center justify-between text-[11px] text-muted font-medium">
-          <span className="tabular-nums">
-            {exercisesList.length} {foundLabel}
-          </span>
+          <span className="tabular-nums">{foundLabel}</span>
         </div>
 
         <div className="space-y-1.5 max-h-[40vh] overflow-y-auto scroll-contain pr-1">

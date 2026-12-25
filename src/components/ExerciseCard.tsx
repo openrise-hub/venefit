@@ -386,7 +386,7 @@ function ExerciseHeaderTitle({
             {TECHNIQUE_LABELS[locale][exItem.technique]}
           </span>
         )}
-        <h3 className="text-sm sm:text-base font-extrabold text-foreground leading-snug truncate">{displayName}</h3>
+        <h3 className="text-sm sm:text-base font-extrabold text-foreground leading-snug truncate [overflow-wrap:anywhere]">{displayName}</h3>
       </div>
 
       <div className="flex items-center flex-wrap gap-x-1.5 gap-y-0.5 mt-1 text-[11px] text-muted">
@@ -662,7 +662,7 @@ function ExerciseCard({
         {exItem.notes && (
           <div className="px-3 py-2 sm:px-4 bg-surface-secondary/50 border-b border-border flex items-start gap-2 text-xs">
             <Info className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" aria-hidden="true" />
-            <p className="text-foreground/85 leading-snug">{exItem.notes}</p>
+            <p className="text-foreground/85 leading-snug break-words [overflow-wrap:anywhere] min-w-0">{exItem.notes}</p>
           </div>
         )}
 

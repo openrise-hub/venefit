@@ -168,6 +168,7 @@ export default function EditExerciseTargetModal({
                 </label>
                 <input
                   id="edit-exercise-name"
+                  name="exercise-name"
                   type="text"
                   value={form.name}
                   onChange={(e) => setField('name', e.target.value)}
@@ -186,6 +187,8 @@ export default function EditExerciseTargetModal({
                   </label>
                   <input
                     id="edit-target-sets"
+                    name="target-sets"
+                    spellCheck={false}
                     type="number"
                     min="1"
                     max="10"
@@ -201,6 +204,8 @@ export default function EditExerciseTargetModal({
                   </label>
                   <input
                     id="edit-target-reps"
+                    name="target-reps"
+                    spellCheck={false}
                     type="text"
                     placeholder={t('Ej. 8-10, 12, Fallo', 'e.g. 8-10, 12, AMRAP')}
                     value={form.reps}
@@ -218,6 +223,8 @@ export default function EditExerciseTargetModal({
                   <div className="flex items-center gap-1.5">
                     <input
                       id="edit-target-weight"
+                      name="target-weight"
+                      spellCheck={false}
                       type="number"
                       step="0.5"
                       min="0"
@@ -274,6 +281,7 @@ export default function EditExerciseTargetModal({
                 </label>
                 <textarea
                   id="edit-target-notes"
+                  name="notes"
                   rows={2}
                   placeholder={t(
                     'Ej. Pausa de 1 s en contracción, mantener escápulas retraídas…',

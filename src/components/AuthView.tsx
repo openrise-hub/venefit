@@ -63,17 +63,154 @@ const AUTH_COPY: Record<Locale, Record<AuthMode, AuthCopy>> = {
   }
 };
 
-function validateAuthForm(mode: AuthMode, email: string, password: string, name: string, locale: Locale): string | null {
-  if (!email || !password) {
-    return locale === 'es' ? 'Completa tu correo y contraseña para continuar' : 'Enter your email and password to continue';
+type AuthFieldError = { field: 'name' | 'email' | 'password'; message: string } | null;
+
+function validateAuthForm(
+  mode: AuthMode,
+  email: string,
+  password: string,
+  name: string,
+  locale: Locale
+): AuthFieldError {
+  if (mode === 'register' && !name) {
+    return {
+      field: 'name',
+      message: locale === 'es' ? 'Ingresa tu nombre completo' : 'Enter your full name'
+    };
+  }
+  if (!email) {
+    return {
+      field: 'email',
+      message: locale === 'es' ? 'Ingresa tu correo electrónico' : 'Enter your email address'
+    };
+  }
+  if (!password) {
+    return {
+      field: 'password',
+      message: locale === 'es' ? 'Ingresa tu contraseña' : 'Enter your password'
+    };
   }
   if (password.length < 8) {
-    return locale === 'es' ? 'La contraseña debe tener al menos 8 caracteres' : 'Password must be at least 8 characters';
-  }
-  if (mode === 'register' && !name) {
-    return locale === 'es' ? 'Ingresa tu nombre completo' : 'Enter your full name';
+    return {
+      field: 'password',
+      message: locale === 'es' ? 'La contraseña debe tener al menos 8 caracteres' : 'Password must be at least 8 characters'
+    };
   }
   return null;
+}
+
+function focusAuthField(field: 'name' | 'email' | 'password'): void {
+  const el = document.getElementById(`auth-${field}`);
+  if (el instanceof HTMLInputElement) el.focus();
+}
+
+function AuthFieldErrorText({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <p id={id} role="alert" className="text-xs text-rose-500 font-medium">
+      {message}
+    </p>
+  );
+}
+
+function AuthTextInput({
+  id,
+  name,
+  type,
+  label,
+  placeholder,
+  autoComplete,
+  spellCheck,
+  value,
+  error,
+  onChange
+}: {
+  id: string;
+  name: string;
+  type: 'text' | 'email';
+  label: string;
+  placeholder: string;
+  autoComplete: string;
+  spellCheck?: boolean;
+  value: string;
+  error?: string;
+  onChange: (value: string) => void;
+}) {
+  const errId = `${id}-error`;
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="text-xs font-bold block text-foreground">
+        {label}
+      </label>
+      <input
+        id={id}
+        name={name}
+        type={type}
+        spellCheck={spellCheck}
+        placeholder={placeholder}
+        autoComplete={autoComplete}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? errId : undefined}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full h-11 px-3.5 rounded-xl border border-border bg-background text-foreground font-medium text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 transition-colors"
+      />
+      <AuthFieldErrorText id={errId} message={error} />
+    </div>
+  );
+}
+
+function AuthPasswordInput({
+  value,
+  showPassword,
+  autoComplete,
+  error,
+  onToggleShow,
+  onChange
+}: {
+  value: string;
+  showPassword: boolean;
+  autoComplete: string;
+  error?: string;
+  onToggleShow: () => void;
+  onChange: (value: string) => void;
+}) {
+  const { t } = useT();
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between">
+        <label htmlFor="auth-password" className="text-xs font-bold block text-foreground">
+          {t('Contraseña', 'Password')}
+        </label>
+        <button
+          type="button"
+          onClick={onToggleShow}
+          aria-label={showPassword ? t('Ocultar contraseña', 'Hide password') : t('Mostrar contraseña', 'Show password')}
+          className="text-[11px] text-muted hover:text-foreground flex items-center gap-1 transition-colors cursor-pointer"
+        >
+          {showPassword ? <EyeOff className="w-3.5 h-3.5" aria-hidden="true" /> : <Eye className="w-3.5 h-3.5" aria-hidden="true" />}
+          <span>{showPassword ? t('Ocultar', 'Hide') : t('Mostrar', 'Show')}</span>
+        </button>
+      </div>
+      <input
+        id="auth-password"
+        name="password"
+        type={showPassword ? 'text' : 'password'}
+        placeholder={t('Mínimo 8 caracteres', 'Minimum 8 characters')}
+        autoComplete={autoComplete}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? 'auth-password-error' : undefined}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full h-11 px-3.5 rounded-xl border border-border bg-background text-foreground font-medium text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 transition-colors"
+      />
+      <AuthFieldErrorText id="auth-password-error" message={error} />
+    </div>
+  );
+}
+
+function getErrorFor(fieldError: AuthFieldError, field: 'name' | 'email' | 'password'): string | undefined {
+  return fieldError?.field === field ? fieldError.message : undefined;
 }
 
 export default function AuthView({
@@ -92,6 +229,7 @@ export default function AuthView({
   const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(false);
+  const [fieldError, setFieldError] = useState<AuthFieldError>(null);
 
   const copy = AUTH_COPY[locale][mode];
 
@@ -102,9 +240,11 @@ export default function AuthView({
     const cleanName = name.trim();
     const validationError = validateAuthForm(mode, cleanEmail, cleanPassword, cleanName, locale);
     if (validationError) {
-      showToast(validationError, 'info');
+      setFieldError(validationError);
+      focusAuthField(validationError.field);
       return;
     }
+    setFieldError(null);
 
     try {
       setLoading(true);
@@ -159,64 +299,51 @@ export default function AuthView({
             <p className="text-xs text-muted leading-relaxed">{copy.subtitle}</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             {mode === 'register' && (
-              <div className="space-y-1.5">
-                <label htmlFor="auth-name" className="text-xs font-bold block text-foreground">
-                  {t('Nombre completo', 'Full name')}
-                </label>
-                <input
-                  id="auth-name"
-                  type="text"
-                  placeholder={t('Ej. Carlos Gómez', 'e.g. Alex Rivera')}
-                  autoComplete="name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full h-11 px-3.5 rounded-xl border border-border bg-background text-foreground font-medium text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 transition-colors"
-                />
-              </div>
+              <AuthTextInput
+                id="auth-name"
+                name="name"
+                type="text"
+                label={t('Nombre completo', 'Full name')}
+                placeholder={t('Ej. Carlos Gómez', 'e.g. Alex Rivera')}
+                autoComplete="name"
+                value={name}
+                error={getErrorFor(fieldError, 'name')}
+                onChange={(val) => {
+                  setName(val);
+                  if (fieldError?.field === 'name') setFieldError(null);
+                }}
+              />
             )}
 
-            <div className="space-y-1.5">
-              <label htmlFor="auth-email" className="text-xs font-bold block text-foreground">
-                {t('Correo electrónico', 'Email address')}
-              </label>
-              <input
-                id="auth-email"
-                type="email"
-                placeholder={t('tu@correo.com', 'you@studio.com')}
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full h-11 px-3.5 rounded-xl border border-border bg-background text-foreground font-medium text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 transition-colors"
-              />
-            </div>
+            <AuthTextInput
+              id="auth-email"
+              name="email"
+              type="email"
+              spellCheck={false}
+              label={t('Correo electrónico', 'Email address')}
+              placeholder={t('tu@correo.com', 'you@studio.com')}
+              autoComplete="email"
+              value={email}
+              error={getErrorFor(fieldError, 'email')}
+              onChange={(val) => {
+                setEmail(val);
+                if (fieldError?.field === 'email') setFieldError(null);
+              }}
+            />
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label htmlFor="auth-password" className="text-xs font-bold block text-foreground">
-                  {t('Contraseña', 'Password')}
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? t('Ocultar contraseña', 'Hide password') : t('Mostrar contraseña', 'Show password')}
-                  className="text-[11px] text-muted hover:text-foreground flex items-center gap-1 transition-colors cursor-pointer"
-                >
-                  {showPassword ? <EyeOff className="w-3.5 h-3.5" aria-hidden="true" /> : <Eye className="w-3.5 h-3.5" aria-hidden="true" />}
-                  <span>{showPassword ? t('Ocultar', 'Hide') : t('Mostrar', 'Show')}</span>
-                </button>
-              </div>
-              <input
-                id="auth-password"
-                type={showPassword ? 'text' : 'password'}
-                placeholder={t('Mínimo 8 caracteres', 'Minimum 8 characters')}
-                autoComplete={copy.passwordAutoComplete}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full h-11 px-3.5 rounded-xl border border-border bg-background text-foreground font-medium text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 transition-colors"
-              />
-            </div>
+            <AuthPasswordInput
+              value={password}
+              showPassword={showPassword}
+              autoComplete={copy.passwordAutoComplete}
+              error={getErrorFor(fieldError, 'password')}
+              onToggleShow={() => setShowPassword((prev) => !prev)}
+              onChange={(val) => {
+                setPassword(val);
+                if (fieldError?.field === 'password') setFieldError(null);
+              }}
+            />
 
             <Button
               type="submit"
@@ -242,7 +369,10 @@ export default function AuthView({
             <Button
               variant="ghost"
               size="sm"
-              onPress={() => setMode((prev) => (prev === 'login' ? 'register' : 'login'))}
+              onPress={() => {
+                setFieldError(null);
+                setMode((prev) => (prev === 'login' ? 'register' : 'login'));
+              }}
               className="text-xs font-semibold text-muted hover:text-foreground"
             >
               {copy.switchPrompt}

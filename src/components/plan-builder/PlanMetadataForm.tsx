@@ -1,6 +1,6 @@
 import { memo, useState, useEffect, useMemo } from 'react';
 import { Calendar, Minus, Plus } from 'lucide-react';
-import { getIntlLocale, getWeekdayLabel, getWeekdayOptions, useT } from '../../lib/i18n';
+import { formatPlural, getIntlLocale, getWeekdayLabel, getWeekdayOptions, useT } from '../../lib/i18n';
 import { calculatePlanDates } from '../../lib/utils';
 
 interface PlanMetadataFormProps {
@@ -86,7 +86,16 @@ function PlanMetadataForm({
     };
   }, [startDateStr, endDateStr, startedBefore, startDayId, todayTime, locale]);
 
-  const weekWord = durationWeeks === 1 ? t('semana', 'week') : t('semanas', 'weeks');
+  const durationLabel = formatPlural(
+    durationWeeks,
+    { es: ['semana', 'semanas'], en: ['week', 'weeks'] },
+    locale
+  );
+  const daysLabel = formatPlural(
+    durationWeeks * 7,
+    { es: ['día', 'días'], en: ['day', 'days'] },
+    locale
+  );
 
   const content = (
     <div className="space-y-4">
@@ -209,7 +218,7 @@ function PlanMetadataForm({
             <div className="text-xs font-bold text-foreground truncate">{computedRange.formattedText}</div>
             <div className="text-[11px] text-muted flex items-center gap-1.5 mt-0.5 flex-wrap">
               <span className="tabular-nums font-semibold">
-                {durationWeeks} {weekWord} ({durationWeeks * 7} {t('días', 'days')})
+                {durationLabel} ({daysLabel})
               </span>
               <span aria-hidden="true">·</span>
               <span className="text-emerald-500 font-bold">{computedRange.statusText}</span>

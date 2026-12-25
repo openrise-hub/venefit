@@ -18,7 +18,6 @@ import DayRoutineEditor from './plan-builder/DayRoutineEditor';
 import { usePlanDraft } from './plan-builder/usePlanDraft';
 import { createAndReplicatePlan } from '../lib/api';
 import { getWeekdayLabel, useT } from '../lib/i18n';
-import { showToast } from '../lib/toastStore';
 import type { Client, ClientPlan } from '../types';
 
 interface PlanBuilderModalProps {
@@ -62,6 +61,7 @@ export default function PlanBuilderModal({
 
   const draft = usePlanDraft(defaultPlanName);
   const [isPickingExercises, setIsPickingExercises] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const activeDayLabel = getWeekdayLabel(draft.activeDayTab, locale, true) || `${t('Día', 'Day')} ${draft.activeDayTab}`;
@@ -76,13 +76,15 @@ export default function PlanBuilderModal({
 
   const handleSave = async () => {
     if (!draft.planName.trim()) {
-      showToast(t('Ingresa un nombre para el plan', 'Enter a plan name'), 'info');
+      setFormError(t('Ingresa un nombre para el plan', 'Enter a plan name'));
+      document.getElementById('plan-name-input')?.focus();
       return;
     }
     if (draft.selectedDaysOfWeek.length === 0) {
-      showToast(t('Selecciona al menos un día a entrenar', 'Select at least one training day'), 'info');
+      setFormError(t('Selecciona al menos un día a entrenar', 'Select at least one training day'));
       return;
     }
+    setFormError(null);
     try {
       setSaving(true);
       await createAndReplicatePlan({
@@ -150,6 +152,11 @@ export default function PlanBuilderModal({
           ) : (
             <>
               <ModalBody className="py-4 sm:py-5 space-y-4 max-h-[70vh] overflow-y-auto">
+                {formError && (
+                  <p role="alert" className="text-xs font-medium text-rose-500 rounded-lg border border-rose-500/35 bg-rose-500/[0.06] px-3 py-2">
+                    {formError}
+                  </p>
+                )}
                 <PlanMetadataForm
                   planName={draft.planName}
                   onPlanNameChange={draft.setPlanName}
