@@ -4,28 +4,38 @@ import {
   Chip,
   ModalBackdrop,
   ModalBody,
-  ModalCloseTrigger,
   ModalContainer,
   ModalDialog,
   ModalFooter,
   ModalHeader,
   ModalHeading
 } from '@heroui/react';
-import { ArrowLeft, ArrowRight, CheckCircle2, RefreshCw, UserPlus } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, RefreshCw } from 'lucide-react';
 import { createAndReplicatePlan, createClient } from '../lib/api';
 import { getWeekdayLabel, useT, type Locale } from '../lib/i18n';
 import { showToast } from '../lib/toastStore';
+import ExerciseCatalogPicker from './ExerciseCatalogPicker';
+import ModalCloseButton from './ModalCloseButton';
 import PlanMetadataForm from './plan-builder/PlanMetadataForm';
 import DayTabSelector from './plan-builder/DayTabSelector';
 import DayRoutineEditor from './plan-builder/DayRoutineEditor';
 import { usePlanDraft } from './plan-builder/usePlanDraft';
-import ExerciseSelectorModal from './ExerciseSelectorModal';
 import type { Client } from '../types';
 
 interface ClientOnboardingModalProps {
   isOpen: boolean;
   onClose: () => void;
   onClientCreated: (client: Client) => void;
+}
+
+interface OnboardingProfile {
+  name: string;
+  email: string;
+  phone: string;
+  goal: string;
+  weight: string;
+  height: string;
+  notes: string;
 }
 
 const STEP_SUBTITLES: Record<Locale, Record<1 | 2 | 3, string>> = {
@@ -42,18 +52,224 @@ const STEP_SUBTITLES: Record<Locale, Record<1 | 2 | 3, string>> = {
 };
 
 const INPUT_CLASS =
-  'w-full h-10 px-3.5 rounded-xl border border-border bg-surface text-foreground font-medium text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-background transition-colors shadow-2xs';
+  'w-full h-10 px-3.5 rounded-xl border border-border bg-surface text-foreground font-medium text-xs sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 focus:bg-background transition-colors';
+
+function OnboardingProfileStep({
+  profile,
+  onChange
+}: {
+  profile: OnboardingProfile;
+  onChange: (key: keyof OnboardingProfile, value: string) => void;
+}) {
+  const { t } = useT();
+  return (
+    <div className="space-y-4">
+      <div className="space-y-1.5">
+        <label htmlFor="new-client-name" className="text-xs font-bold text-foreground block">
+          {t('Nombre', 'Name')} <span className="text-emerald-500">*</span>
+        </label>
+        <input id="new-client-name" name="name" autoComplete="name" type="text" placeholder={t('Ej. Juan Pérez', 'e.g. Jordan Blake')} value={profile.name} onChange={(e) => onChange('name', e.target.value)} className={INPUT_CLASS} />
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div className="space-y-1.5">
+          <label htmlFor="new-client-email" className="text-xs font-bold text-foreground block">{t('Correo electrónico', 'Email')}</label>
+          <input id="new-client-email" name="email" autoComplete="email" spellCheck={false} type="email" placeholder={t('juan@email.com', 'jordan@email.com')} value={profile.email} onChange={(e) => onChange('email', e.target.value)} className={INPUT_CLASS} />
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor="new-client-phone" className="text-xs font-bold text-foreground block">{t('Teléfono', 'Phone')}</label>
+          <input id="new-client-phone" name="phone" autoComplete="tel" spellCheck={false} type="tel" placeholder="+1 555 014 2890" value={profile.phone} onChange={(e) => onChange('phone', e.target.value)} className={INPUT_CLASS} />
+        </div>
+      </div>
+      <div className="space-y-1.5">
+        <label htmlFor="new-client-goal" className="text-xs font-bold text-foreground block">{t('Objetivo principal', 'Primary goal')}</label>
+        <input id="new-client-goal" name="goal" type="text" placeholder={t('Ej. Hipertrofia muscular y fuerza', 'e.g. Hypertrophy and strength')} value={profile.goal} onChange={(e) => onChange('goal', e.target.value)} className={INPUT_CLASS} />
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div className="space-y-1.5">
+          <label htmlFor="new-client-weight" className="text-xs font-bold text-foreground block">{t('Peso actual (kg)', 'Current weight (kg)')}</label>
+          <input id="new-client-weight" name="weight" type="number" step="0.1" placeholder="75.0" value={profile.weight} onChange={(e) => onChange('weight', e.target.value)} className={`${INPUT_CLASS} tabular-nums`} />
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor="new-client-height" className="text-xs font-bold text-foreground block">{t('Altura (cm)', 'Height (cm)')}</label>
+          <input id="new-client-height" name="height" type="number" step="0.1" placeholder="175.0" value={profile.height} onChange={(e) => onChange('height', e.target.value)} className={`${INPUT_CLASS} tabular-nums`} />
+        </div>
+      </div>
+      <div className="space-y-1.5">
+        <label htmlFor="new-client-notes" className="text-xs font-bold text-foreground block">{t('Notas / Observaciones', 'Notes / Considerations')}</label>
+        <input id="new-client-notes" name="notes" type="text" placeholder={t('Ej. Lesiones previas, disponibilidad…', 'e.g. Prior injuries, availability…')} value={profile.notes} onChange={(e) => onChange('notes', e.target.value)} className={INPUT_CLASS} />
+      </div>
+    </div>
+  );
+}
+
+function OnboardingDayTabs({
+  draft
+}: {
+  draft: ReturnType<typeof usePlanDraft>;
+}) {
+  const { locale, t } = useT();
+  return (
+    <div className="space-y-1.5">
+      <span className="text-xs font-bold text-foreground block">
+        {t('Selecciona el día para configurar su rutina:', 'Select a day to configure its workout:')}
+      </span>
+      <div role="tablist" aria-label={t('Días para configurar rutina', 'Days to configure workout')} className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl border border-border bg-surface-secondary/50 max-w-fit">
+        {draft.selectedDaysOfWeek.map((dayId) => {
+          const dayLabel = getWeekdayLabel(dayId, locale) || `${t('Día', 'Day')} ${dayId}`;
+          const isActive = draft.activeDayTab === dayId;
+          const count = draft.dayRoutinesConfig[dayId]?.exercises.length ?? 0;
+          return (
+            <button
+              key={dayId}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => draft.setActiveDayTab(dayId)}
+              className={`shrink-0 text-xs h-8 px-3 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 ${
+                isActive ? 'bg-emerald-500 text-slate-950 font-bold' : 'bg-surface border border-border text-muted hover:text-foreground hover:border-emerald-500/30 font-semibold'
+              }`}
+            >
+              <span>{dayLabel}</span>
+              <span
+                className={`text-[10px] font-bold px-1.5 py-0.5 rounded tabular-nums leading-none ${
+                  isActive ? 'bg-slate-950/15 text-slate-950' : 'bg-surface-secondary text-muted'
+                }`}
+              >
+                {count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function OnboardingHeader({
+  isPickingExercises,
+  activeDayLabel,
+  step,
+  onBackFromPicker,
+  onDismiss
+}: {
+  isPickingExercises: boolean;
+  activeDayLabel: string;
+  step: 1 | 2 | 3;
+  onBackFromPicker: () => void;
+  onDismiss: () => void;
+}) {
+  const { locale, t } = useT();
+  const closeAriaLabel = isPickingExercises
+    ? t('Volver al editor del día', 'Back to day editor')
+    : t('Cerrar ventana de nuevo cliente', 'Close new client dialog');
+
+  return (
+    <ModalHeader className="flex items-center justify-between border-b border-border pb-3.5 gap-2">
+      {isPickingExercises ? (
+        <div className="flex items-center gap-2 min-w-0">
+          <button
+            type="button"
+            onClick={onBackFromPicker}
+            className="inline-flex items-center gap-1 h-8 px-2 -ml-1 rounded-lg text-xs font-semibold text-muted hover:text-foreground hover:bg-surface-secondary transition-colors cursor-pointer shrink-0"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{t(`Volver a ${activeDayLabel}`, `Back to ${activeDayLabel}`)}</span>
+          </button>
+          <ModalHeading className="text-sm sm:text-base font-bold text-foreground truncate">
+            {t('Agregar ejercicios', 'Add exercises')}
+          </ModalHeading>
+        </div>
+      ) : (
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ModalHeading className="text-sm sm:text-base font-bold text-foreground tracking-tight">
+              {t('Nuevo cliente y plan', 'New client and program')}
+            </ModalHeading>
+            <Chip size="sm" variant="soft" className="font-semibold text-[11px] text-emerald-500 border border-emerald-500/30 h-5 px-1.5">
+              {t('Paso', 'Step')} {step}/3
+            </Chip>
+          </div>
+          <p className="text-xs font-medium text-muted truncate">{STEP_SUBTITLES[locale][step]}</p>
+        </div>
+      )}
+      <ModalCloseButton onClick={onDismiss} ariaLabel={closeAriaLabel} />
+    </ModalHeader>
+  );
+}
+
+function OnboardingFooter({
+  step,
+  saving,
+  onBack,
+  onClose,
+  onNext,
+  onSubmit
+}: {
+  step: 1 | 2 | 3;
+  saving: boolean;
+  onBack: () => void;
+  onClose: () => void;
+  onNext: () => void;
+  onSubmit: () => void;
+}) {
+  const { t } = useT();
+  return (
+    <ModalFooter className="border-t border-border pt-3.5 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+      <div className="flex items-center gap-2 w-full sm:w-auto">
+        {step > 1 && (
+          <Button variant="ghost" size="sm" onPress={onBack} className="font-semibold flex-1 sm:flex-initial">
+            <ArrowLeft className="w-4 h-4 mr-1" aria-hidden="true" />
+            <span>{t('Atrás', 'Back')}</span>
+          </Button>
+        )}
+        <Button variant="ghost" size="sm" onPress={onClose} className="font-semibold flex-1 sm:flex-initial">
+          {t('Cancelar', 'Cancel')}
+        </Button>
+      </div>
+      <div className="flex items-center gap-2 w-full sm:w-auto">
+        {step < 3 ? (
+          <Button variant="primary" size="sm" onPress={onNext} className="font-bold w-full sm:w-auto">
+            <span>{t('Siguiente', 'Next')}</span>
+          </Button>
+        ) : (
+          <Button variant="primary" size="sm" isDisabled={saving} onPress={onSubmit} className="font-bold w-full sm:w-auto min-w-0">
+            {saving ? (
+              <>
+                <RefreshCw className="w-4 h-4 animate-spin shrink-0 mr-1" aria-hidden="true" />
+                <span className="truncate">{t('Creando cliente y plan…', 'Creating client and plan…')}</span>
+              </>
+            ) : (
+              <>
+                <CheckCircle2 className="w-4 h-4 shrink-0 mr-1" aria-hidden="true" />
+                <span className="truncate">{t('Crear cliente y plan', 'Create client and plan')}</span>
+              </>
+            )}
+          </Button>
+        )}
+      </div>
+    </ModalFooter>
+  );
+}
 
 export default function ClientOnboardingModal({ isOpen, onClose, onClientCreated }: ClientOnboardingModalProps) {
   const { locale, t } = useT();
   const defaultTitle = t('Plan de Entrenamiento', 'Training Program');
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [profile, setProfile] = useState({ name: '', email: '', phone: '', goal: '', weight: '', height: '', notes: '' });
+  const [profile, setProfile] = useState<OnboardingProfile>({ name: '', email: '', phone: '', goal: '', weight: '', height: '', notes: '' });
   const draft = usePlanDraft(defaultTitle);
-  const [isExerciseSelectorOpen, setIsExerciseSelectorOpen] = useState(false);
+  const [isPickingExercises, setIsPickingExercises] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const setField = (key: keyof typeof profile, value: string) => setProfile((prev) => ({ ...prev, [key]: value }));
+  const setField = (key: keyof OnboardingProfile, value: string) => setProfile((prev) => ({ ...prev, [key]: value }));
+  const activeDayLabel = getWeekdayLabel(draft.activeDayTab, locale, true) || `${t('Día', 'Day')} ${draft.activeDayTab}`;
+
+  const handleDismiss = () => {
+    if (isPickingExercises) {
+      setIsPickingExercises(false);
+      return;
+    }
+    onClose();
+  };
 
   const handleNext = () => {
     if (step === 1) {
@@ -118,183 +334,77 @@ export default function ClientOnboardingModal({ isOpen, onClose, onClientCreated
   if (!isOpen) return null;
 
   return (
-    <>
-      <ModalBackdrop isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
-        <ModalContainer size="lg" placement="center" className="p-2 sm:p-4">
-          <ModalDialog className="w-full max-w-2xl mx-auto overflow-hidden border border-border bg-surface rounded-xl">
-            <ModalHeader className="flex items-start sm:items-center justify-between border-b border-border pb-3.5 gap-2">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-xl border border-emerald-500/30 bg-emerald-500/10 flex items-center justify-center shrink-0 text-emerald-400">
-                  <UserPlus className="w-5 h-5 shrink-0" aria-hidden="true" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <ModalHeading className="text-sm sm:text-base font-extrabold text-foreground tracking-tight">
-                      {t('Nuevo Cliente y Mesociclo', 'New Client & Program')}
-                    </ModalHeading>
-                    <Chip size="sm" variant="soft" className="font-bold text-[10px] text-emerald-400 border border-emerald-500/30 h-5 px-1.5">
-                      {t('Paso', 'Step')} {step}/3
-                    </Chip>
-                  </div>
-                  <p className="text-[11px] sm:text-xs font-medium text-muted truncate">{STEP_SUBTITLES[locale][step]}</p>
-                </div>
-              </div>
-              <ModalCloseTrigger onClick={onClose} aria-label={t('Cerrar ventana de nuevo cliente', 'Close new client dialog')} />
-            </ModalHeader>
+    <ModalBackdrop isOpen={isOpen} onOpenChange={(open) => !open && handleDismiss()}>
+      <ModalContainer size="lg" placement="center" className="p-2 sm:p-4">
+        <ModalDialog className="w-full max-w-2xl mx-auto overflow-hidden border border-border bg-surface rounded-xl">
+          <OnboardingHeader
+            isPickingExercises={isPickingExercises}
+            activeDayLabel={activeDayLabel}
+            step={step}
+            onBackFromPicker={() => setIsPickingExercises(false)}
+            onDismiss={handleDismiss}
+          />
 
-            <ModalBody className="py-4 sm:py-5 space-y-4 max-h-[70vh] overflow-y-auto">
-              {step === 1 && (
-                <div className="space-y-4">
-                  <div className="space-y-1.5">
-                    <label htmlFor="new-client-name" className="text-xs font-bold text-foreground block">
-                      {t('Nombre', 'Name')} <span className="text-emerald-500">*</span>
-                    </label>
-                    <input id="new-client-name" type="text" placeholder={t('Ej. Juan Pérez', 'e.g. Jordan Blake')} value={profile.name} onChange={(e) => setField('name', e.target.value)} className={INPUT_CLASS} />
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div className="space-y-1.5">
-                      <label htmlFor="new-client-email" className="text-xs font-bold text-foreground block">{t('Correo Electrónico', 'Email')}</label>
-                      <input id="new-client-email" type="email" placeholder={t('juan@email.com', 'jordan@email.com')} value={profile.email} onChange={(e) => setField('email', e.target.value)} className={INPUT_CLASS} />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label htmlFor="new-client-phone" className="text-xs font-bold text-foreground block">{t('Teléfono', 'Phone')}</label>
-                      <input id="new-client-phone" type="tel" placeholder="+1 555 014 2890" value={profile.phone} onChange={(e) => setField('phone', e.target.value)} className={INPUT_CLASS} />
-                    </div>
-                  </div>
-                  <div className="space-y-1.5">
-                    <label htmlFor="new-client-goal" className="text-xs font-bold text-foreground block">{t('Objetivo Principal', 'Primary Goal')}</label>
-                    <input id="new-client-goal" type="text" placeholder={t('Ej. Hipertrofia Muscular y Fuerza', 'e.g. Hypertrophy & Strength')} value={profile.goal} onChange={(e) => setField('goal', e.target.value)} className={INPUT_CLASS} />
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div className="space-y-1.5">
-                      <label htmlFor="new-client-weight" className="text-xs font-bold text-foreground block">{t('Peso Actual (kg)', 'Current Weight (kg)')}</label>
-                      <input id="new-client-weight" type="number" step="0.1" placeholder="75.0" value={profile.weight} onChange={(e) => setField('weight', e.target.value)} className={`${INPUT_CLASS} tabular-nums`} />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label htmlFor="new-client-height" className="text-xs font-bold text-foreground block">{t('Altura (cm)', 'Height (cm)')}</label>
-                      <input id="new-client-height" type="number" step="0.1" placeholder="175.0" value={profile.height} onChange={(e) => setField('height', e.target.value)} className={`${INPUT_CLASS} tabular-nums`} />
-                    </div>
-                  </div>
-                  <div className="space-y-1.5">
-                    <label htmlFor="new-client-notes" className="text-xs font-bold text-foreground block">{t('Notas / Observaciones', 'Notes / Considerations')}</label>
-                    <input id="new-client-notes" type="text" placeholder={t('Ej. Lesiones previas, disponibilidad…', 'e.g. Prior injuries, availability…')} value={profile.notes} onChange={(e) => setField('notes', e.target.value)} className={INPUT_CLASS} />
-                  </div>
-                </div>
-              )}
+          {isPickingExercises ? (
+            <ExerciseCatalogPicker
+              cancelLabel={t(`Volver a ${activeDayLabel}`, `Back to ${activeDayLabel}`)}
+              onCancel={() => setIsPickingExercises(false)}
+              onConfirm={(selected) => {
+                draft.addExercises(selected);
+                setIsPickingExercises(false);
+              }}
+            />
+          ) : (
+            <>
+              <ModalBody className="py-4 sm:py-5 space-y-4 max-h-[70vh] overflow-y-auto">
+                {step === 1 && <OnboardingProfileStep profile={profile} onChange={setField} />}
 
-              {step === 2 && (
-                <div className="space-y-4">
-                  <PlanMetadataForm
-                    embedded
-                    idPrefix="onboarding"
-                    planName={draft.planName}
-                    onPlanNameChange={draft.setPlanName}
-                    startDateStr={draft.startDateStr}
-                    onStartDateChange={draft.setStartDateStr}
-                    endDateStr={draft.endDateStr}
-                    onEndDateChange={draft.setEndDateStr}
-                  />
-                  <DayTabSelector selectedDaysOfWeek={draft.selectedDaysOfWeek} onToggleDay={draft.toggleDay} hideActiveTabs />
-                </div>
-              )}
-
-              {step === 3 && (
-                <div className="space-y-4">
-                  <div className="space-y-1.5">
-                    <span className="text-xs font-bold text-foreground block">
-                      {t('Selecciona el día para configurar su rutina:', 'Select a day to configure its workout:')}
-                    </span>
-                    <div role="tablist" aria-label={t('Días para configurar rutina', 'Days to configure workout')} className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl border border-border bg-surface-secondary/50 max-w-fit">
-                      {draft.selectedDaysOfWeek.map((dayId) => {
-                        const dayLabel = getWeekdayLabel(dayId, locale) || `${t('Día', 'Day')} ${dayId}`;
-                        const isActive = draft.activeDayTab === dayId;
-                        const count = draft.dayRoutinesConfig[dayId]?.exercises.length ?? 0;
-                        return (
-                          <button
-                            key={dayId}
-                            type="button"
-                            role="tab"
-                            aria-selected={isActive}
-                            onClick={() => draft.setActiveDayTab(dayId)}
-                            className={`shrink-0 font-bold text-xs h-8 px-3 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-                              isActive ? 'bg-emerald-500 text-slate-950 font-black shadow-xs' : 'bg-surface border border-border text-muted hover:text-foreground hover:border-emerald-500/30'
-                            }`}
-                          >
-                            <span>{dayLabel}</span>
-                            <span
-                              className={`text-[10px] font-black px-1.5 py-0.5 rounded tabular-nums leading-none ${
-                                isActive ? 'bg-slate-950/15 text-slate-950' : 'bg-surface-secondary text-muted'
-                              }`}
-                            >
-                              {count}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                {step === 2 && (
+                  <div className="space-y-4">
+                    <PlanMetadataForm
+                      embedded
+                      idPrefix="onboarding"
+                      planName={draft.planName}
+                      onPlanNameChange={draft.setPlanName}
+                      startDateStr={draft.startDateStr}
+                      onStartDateChange={draft.setStartDateStr}
+                      endDateStr={draft.endDateStr}
+                      onEndDateChange={draft.setEndDateStr}
+                    />
+                    <DayTabSelector selectedDaysOfWeek={draft.selectedDaysOfWeek} onToggleDay={draft.toggleDay} hideActiveTabs />
                   </div>
-                  <DayRoutineEditor
-                    activeDayTab={draft.activeDayTab}
-                    activeConfig={draft.activeConfig}
-                    onRoutineNameChange={draft.setRoutineName}
-                    onOpenExerciseSelector={() => setIsExerciseSelectorOpen(true)}
-                    onUpdateExerciseParam={draft.updateExerciseParam}
-                    onRemoveExercise={draft.removeExercise}
-                    onMoveExercise={draft.moveExercise}
-                    onDragStart={draft.handleDragStart}
-                    onDrop={draft.handleDrop}
-                  />
-                </div>
-              )}
-            </ModalBody>
-
-            <ModalFooter className="border-t border-border pt-3.5 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                {step > 1 && (
-                  <Button variant="ghost" size="sm" onPress={() => setStep((s) => (s === 3 ? 2 : 1))} className="font-bold flex-1 sm:flex-initial">
-                    <ArrowLeft className="w-4 h-4 mr-1" aria-hidden="true" />
-                    <span>{t('Atrás', 'Back')}</span>
-                  </Button>
                 )}
-                <Button variant="ghost" size="sm" onPress={onClose} className="font-bold flex-1 sm:flex-initial">{t('Cancelar', 'Cancel')}</Button>
-              </div>
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                {step < 3 ? (
-                  <Button variant="primary" size="sm" onPress={handleNext} className="font-bold w-full sm:w-auto shadow-sm">
-                    <span>{t('Siguiente', 'Next')}</span>
-                    <ArrowRight className="w-4 h-4 ml-1" aria-hidden="true" />
-                  </Button>
-                ) : (
-                  <Button variant="primary" size="sm" isDisabled={saving} onPress={handleSubmit} className="font-bold w-full sm:w-auto min-w-0 shadow-sm">
-                    {saving ? (
-                      <>
-                        <RefreshCw className="w-4 h-4 animate-spin shrink-0 mr-1" aria-hidden="true" />
-                        <span className="truncate">{t('Creando Cliente y Mesociclo…', 'Creating Client & Program…')}</span>
-                      </>
-                    ) : (
-                      <>
-                        <CheckCircle2 className="w-4 h-4 shrink-0 mr-1" aria-hidden="true" />
-                        <span className="truncate">{t('Crear Cliente y Mesociclo', 'Create Client & Program')}</span>
-                      </>
-                    )}
-                  </Button>
-                )}
-              </div>
-            </ModalFooter>
-          </ModalDialog>
-        </ModalContainer>
-      </ModalBackdrop>
 
-      {isExerciseSelectorOpen && (
-        <ExerciseSelectorModal
-          isOpen={isExerciseSelectorOpen}
-          onClose={() => setIsExerciseSelectorOpen(false)}
-          onAddExercises={(selected) => {
-            draft.addExercises(selected);
-            setIsExerciseSelectorOpen(false);
-          }}
-        />
-      )}
-    </>
+                {step === 3 && (
+                  <div className="space-y-4">
+                    <OnboardingDayTabs draft={draft} />
+                    <DayRoutineEditor
+                      activeDayTab={draft.activeDayTab}
+                      activeConfig={draft.activeConfig}
+                      onRoutineNameChange={draft.setRoutineName}
+                      onOpenExerciseSelector={() => setIsPickingExercises(true)}
+                      onUpdateExerciseParam={draft.updateExerciseParam}
+                      onRemoveExercise={draft.removeExercise}
+                      onMoveExercise={draft.moveExercise}
+                      onDragStart={draft.handleDragStart}
+                      onDrop={draft.handleDrop}
+                    />
+                  </div>
+                )}
+              </ModalBody>
+
+              <OnboardingFooter
+                step={step}
+                saving={saving}
+                onBack={() => setStep((s) => (s === 3 ? 2 : 1))}
+                onClose={onClose}
+                onNext={handleNext}
+                onSubmit={handleSubmit}
+              />
+            </>
+          )}
+        </ModalDialog>
+      </ModalContainer>
+    </ModalBackdrop>
   );
 }
