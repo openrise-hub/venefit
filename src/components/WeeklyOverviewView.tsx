@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Calendar, CheckCircle2, Coffee, Plus } from 'lucide-react';
+import { Calendar, CheckCircle2, ChevronRight, Coffee, Plus } from 'lucide-react';
 import { getIntlLocale, useT } from '../lib/i18n';
 import { translateExerciseName, translateMuscle } from '../lib/i18nCatalog';
 import { useWeekRoutinesList } from '../lib/useWorkoutData';
@@ -75,42 +75,46 @@ function WeekDayBody({ dayWorkout }: { dayWorkout: DayWorkout | null | undefined
   );
 }
 
-function WeekDayFooterButton({
-  hasRoutine,
+function WeekDayHeader({
   day,
-  onOpenDay
+  hasRoutine,
+  totalSets,
+  doneSets,
+  isToday
 }: {
-  hasRoutine: boolean;
   day: { dayName: string; dayNum: number };
-  onOpenDay: () => void;
+  hasRoutine: boolean;
+  totalSets: number;
+  doneSets: number;
+  isToday: boolean;
 }) {
   const { t } = useT();
-  if (hasRoutine) {
-    return (
-      <button
-        type="button"
-        onClick={onOpenDay}
-        aria-label={t(`Abrir rutina de ${day.dayName} ${day.dayNum}`, `Open workout for ${day.dayName} ${day.dayNum}`)}
-        className="w-full h-9 px-3 rounded-lg bg-surface-secondary hover:bg-emerald-500 hover:text-slate-950 border border-border hover:border-emerald-500 text-xs font-bold text-foreground flex items-center justify-between transition-colors cursor-pointer"
-      >
-        <span>{t('Abrir Sesión', 'Open Session')}</span>
-        <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-      </button>
-    );
-  }
+  const dayDone = totalSets > 0 && doneSets >= totalSets;
   return (
-    <button
-      type="button"
-      onClick={onOpenDay}
-      aria-label={t(
-        `Ir a ${day.dayName} ${day.dayNum} para asignar o iniciar sesión`,
-        `Go to ${day.dayName} ${day.dayNum} to assign or start session`
-      )}
-      className="w-full h-9 px-3 rounded-lg border border-dashed border-border hover:border-emerald-500/50 text-xs font-bold text-muted hover:text-emerald-500 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-    >
-      <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-      <span>{t('Programar o iniciar', 'Schedule or start')}</span>
-    </button>
+    <div className="w-full flex items-center justify-between border-b border-border/70 pb-2">
+      <div className="flex items-center gap-2">
+        <span className="text-xs font-semibold text-muted">{day.dayName}</span>
+        <span className="text-base font-bold text-foreground tabular-nums">{day.dayNum}</span>
+      </div>
+
+      <div className="flex items-center gap-1.5">
+        {hasRoutine && totalSets > 0 && (
+          <span
+            className={`text-[11px] font-semibold px-1.5 py-0.5 rounded tabular-nums inline-flex items-center gap-1 ${
+              dayDone ? 'bg-emerald-500 text-slate-950 font-bold' : 'bg-surface-secondary text-muted'
+            }`}
+          >
+            {dayDone && <CheckCircle2 className="w-3 h-3 stroke-[2.5]" aria-hidden="true" />}
+            {doneSets}/{totalSets}
+          </span>
+        )}
+        {isToday && (
+          <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/12 text-emerald-500 border border-emerald-500/30">
+            {t('Hoy', 'Today')}
+          </span>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -130,41 +134,37 @@ function WeekDayCard({
   const { t } = useT();
   const hasRoutine = Boolean(dayWorkout?.routine);
   const { totalSets, doneSets } = summarizeDaySets(dayWorkout?.exercises ?? []);
-  const dayDone = totalSets > 0 && doneSets >= totalSets;
+  const ariaLabel = hasRoutine
+    ? t(`Abrir rutina de ${day.dayName} ${day.dayNum}`, `Open workout for ${day.dayName} ${day.dayNum}`)
+    : t(
+        `Ir a ${day.dayName} ${day.dayNum} para asignar o iniciar sesión`,
+        `Go to ${day.dayName} ${day.dayNum} to assign or start session`
+      );
 
   return (
-    <article className={`rounded-xl border bg-surface p-3.5 flex flex-col justify-between gap-3 transition-colors ${resolveDayBorder(isSelected, isToday)}`}>
-      <div className="flex items-center justify-between border-b border-border/70 pb-2">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-black uppercase tracking-wider text-muted">{day.dayName}</span>
-          <span className="text-base font-black text-foreground tabular-nums">{day.dayNum}</span>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          {hasRoutine && totalSets > 0 && (
-            <span
-              className={`text-[10px] font-bold px-1.5 py-0.5 rounded tabular-nums inline-flex items-center gap-1 ${
-                dayDone ? 'bg-emerald-500 text-slate-950 font-black' : 'bg-surface-secondary text-muted'
-              }`}
-            >
-              {dayDone && <CheckCircle2 className="w-3 h-3 stroke-[2.75]" aria-hidden="true" />}
-              {doneSets}/{totalSets}
-            </span>
-          )}
-          {isToday && (
-            <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
-              {t('Hoy', 'Today')}
-            </span>
-          )}
-        </div>
-      </div>
+    <button
+      type="button"
+      onClick={onOpenDay}
+      aria-label={ariaLabel}
+      className={`group w-full min-h-[44px] text-left rounded-xl border bg-surface p-3.5 flex flex-col justify-between gap-3 transition-colors hover:bg-surface-secondary/35 cursor-pointer ${resolveDayBorder(isSelected, isToday)}`}
+    >
+      <WeekDayHeader
+        day={day}
+        hasRoutine={hasRoutine}
+        totalSets={totalSets}
+        doneSets={doneSets}
+        isToday={isToday}
+      />
 
       <WeekDayBody dayWorkout={dayWorkout} />
 
-      <div className="pt-2 border-t border-border/70">
-        <WeekDayFooterButton hasRoutine={hasRoutine} day={day} onOpenDay={onOpenDay} />
+      <div className="w-full pt-2 border-t border-border/70 flex items-center justify-between text-xs font-semibold">
+        <span className={hasRoutine ? 'text-foreground group-hover:text-emerald-500 transition-colors' : 'text-muted group-hover:text-emerald-500 transition-colors'}>
+          {hasRoutine ? t('Abrir sesión', 'Open session') : t('Programar o iniciar', 'Schedule or start')}
+        </span>
+        <ChevronRight className="w-4 h-4 text-muted group-hover:text-foreground shrink-0 transition-colors" aria-hidden="true" />
       </div>
-    </article>
+    </button>
   );
 }
 

@@ -4,18 +4,18 @@ import {
   Button,
   ModalBackdrop,
   ModalBody,
-  ModalCloseTrigger,
   ModalContainer,
   ModalDialog,
   ModalFooter,
   ModalHeader,
   ModalHeading
 } from '@heroui/react';
-import { RefreshCw, UserCheck } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { updateClient } from '../lib/api';
 import { useT } from '../lib/i18n';
 import { showToast } from '../lib/toastStore';
 import type { Client } from '../types';
+import ModalCloseButton from './ModalCloseButton';
 
 interface EditClientModalProps {
   isOpen: boolean;
@@ -97,21 +97,11 @@ export default function EditClientModal({
     <ModalBackdrop isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
       <ModalContainer size="lg" placement="center" className="p-2 sm:p-4">
         <ModalDialog className="w-full max-w-xl mx-auto overflow-hidden border border-border bg-surface rounded-xl">
-          <ModalHeader className="flex items-start sm:items-center justify-between border-b border-border pb-3.5 gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl border border-emerald-500/30 bg-emerald-500/10 flex items-center justify-center shrink-0 text-emerald-400">
-                <UserCheck className="w-5 h-5" aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <ModalHeading className="text-sm sm:text-base font-extrabold text-foreground tracking-tight">
-                  {t('Editar Datos del Cliente', 'Edit Client Profile')}
-                </ModalHeading>
-                <p className="text-[11px] sm:text-xs font-medium text-muted truncate">
-                  {t('Actualiza el perfil, métricas corporales y notas de seguimiento', 'Update profile, body metrics, and coaching notes')}
-                </p>
-              </div>
-            </div>
-            <ModalCloseTrigger onClick={onClose} aria-label={t('Cerrar modal de edición', 'Close edit modal')} />
+          <ModalHeader className="flex items-center justify-between border-b border-border pb-3.5 gap-2">
+            <ModalHeading className="text-sm sm:text-base font-bold text-foreground tracking-tight min-w-0 truncate">
+              {t('Editar perfil del cliente', 'Edit client profile')}
+            </ModalHeading>
+            <ModalCloseButton onClick={onClose} ariaLabel={t('Cerrar modal de edición', 'Close edit modal')} />
           </ModalHeader>
 
           <form onSubmit={handleSubmit}>

@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Users, Plus, Search, Edit3, ArrowRight, X, Weight, Ruler } from 'lucide-react';
+import { Users, Plus, Search, Edit3, ChevronRight, X, Weight, Ruler } from 'lucide-react';
 import { useT } from '../lib/i18n';
 import type { Client } from '../types';
 
@@ -125,75 +125,64 @@ export default function ClientsDirectory({
             return (
               <article
                 key={c.id}
-                className={`rounded-xl border bg-surface p-3.5 flex flex-col justify-between gap-3 transition-colors ${
+                className={`rounded-xl border bg-surface flex flex-col justify-between overflow-hidden transition-colors ${
                   isSelected
                     ? 'border-emerald-500/60'
                     : 'border-border hover:border-foreground/25'
                 }`}
               >
-                {/* Top clickable identity area (no nested buttons!) */}
-                <div className="flex items-start gap-3">
-                  <div
-                    className={`w-10 h-10 rounded-lg font-black flex items-center justify-center text-base shrink-0 border ${
-                      isSelected
-                        ? 'bg-emerald-500 text-slate-950 border-emerald-500'
-                        : 'bg-emerald-500/10 text-emerald-500 border-emerald-500/25'
-                    }`}
-                  >
-                    {c.name.charAt(0).toUpperCase()}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <h2 className="text-sm font-extrabold text-foreground truncate">
+                <button
+                  type="button"
+                  onClick={() => onSelectClient(c)}
+                  aria-label={t(`Abrir rutinas de ${c.name}`, `Open ${c.name} workouts`)}
+                  className="group w-full text-left p-3.5 min-h-[44px] flex-1 flex flex-col justify-between gap-3 hover:bg-surface-secondary/40 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-start gap-3 w-full">
+                    <div
+                      className={`w-10 h-10 rounded-lg font-bold flex items-center justify-center text-base shrink-0 border ${
+                        isSelected
+                          ? 'bg-emerald-500 text-slate-950 border-emerald-500'
+                          : 'bg-surface-secondary text-foreground border-border'
+                      }`}
+                    >
+                      {c.name.charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h2 className="text-sm font-bold text-foreground truncate">
                         {c.name}
                       </h2>
-                      {isSelected && (
-                        <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/12 text-emerald-500 shrink-0">
-                          {t('Activo', 'Active')}
-                        </span>
-                      )}
+                      <p className="text-xs text-muted mt-0.5 truncate">
+                        {c.goal || t('Sin objetivo registrado', 'No goal set')}
+                      </p>
                     </div>
-                    <p className="text-xs text-muted mt-0.5 truncate">
-                      {c.goal || t('Sin objetivo registrado', 'No goal set')}
-                    </p>
+                    <ChevronRight className="w-4 h-4 text-muted group-hover:text-foreground shrink-0 mt-1 transition-colors" aria-hidden="true" />
                   </div>
-                </div>
 
-                {/* Metrics Row */}
-                <div className="flex items-center gap-3 text-xs text-muted pt-2.5 border-t border-border/70">
-                  <span className="inline-flex items-center gap-1 tabular-nums">
-                    <Weight className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
-                    <strong className="text-foreground font-bold">
-                      {c.current_weight && c.current_weight > 0 ? `${c.current_weight} kg` : '--'}
-                    </strong>
-                  </span>
-                  <span className="inline-flex items-center gap-1 tabular-nums">
-                    <Ruler className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
-                    <strong className="text-foreground font-bold">
-                      {c.height && c.height > 0 ? `${c.height} cm` : '--'}
-                    </strong>
-                  </span>
-                </div>
+                  <div className="flex items-center gap-3 text-xs text-muted w-full">
+                    <span className="inline-flex items-center gap-1 tabular-nums">
+                      <Weight className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
+                      <strong className="text-foreground font-semibold">
+                        {c.current_weight && c.current_weight > 0 ? `${c.current_weight} kg` : '--'}
+                      </strong>
+                    </span>
+                    <span className="inline-flex items-center gap-1 tabular-nums">
+                      <Ruler className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
+                      <strong className="text-foreground font-semibold">
+                        {c.height && c.height > 0 ? `${c.height} cm` : '--'}
+                      </strong>
+                    </span>
+                  </div>
+                </button>
 
-                {/* Explicit Sibling Action Buttons (accessible, zero event bubbling conflict) */}
-                <div className="flex items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => onSelectClient(c)}
-                    aria-label={t(`Abrir rutinas de ${c.name}`, `Open ${c.name} workouts`)}
-                    className="flex-1 h-9 px-3 rounded-lg bg-surface-secondary hover:bg-emerald-500 hover:text-slate-950 border border-border hover:border-emerald-500 text-xs font-bold text-foreground flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                  >
-                    <span>{t('Ver Rutinas', 'View Workouts')}</span>
-                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                  </button>
+                <div className="flex items-center justify-end px-3.5 py-2 border-t border-border/70 bg-surface-secondary/20">
                   <button
                     type="button"
                     onClick={() => onEditClient(c)}
                     aria-label={t(`Editar datos de ${c.name}`, `Edit ${c.name} profile`)}
-                    className="h-9 px-3 rounded-lg border border-border bg-background hover:border-foreground/30 text-xs font-semibold text-muted hover:text-foreground flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="h-8 px-2.5 rounded-lg border border-border bg-background hover:border-foreground/30 text-xs font-semibold text-muted hover:text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{t('Editar', 'Edit')}</span>
+                    <span>{t('Editar perfil', 'Edit profile')}</span>
                   </button>
                 </div>
               </article>

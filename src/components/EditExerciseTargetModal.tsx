@@ -4,17 +4,17 @@ import {
   Button,
   ModalBackdrop,
   ModalBody,
-  ModalCloseTrigger,
   ModalContainer,
   ModalDialog,
   ModalFooter,
   ModalHeader,
   ModalHeading
 } from '@heroui/react';
-import { RefreshCw, Save, Settings2, Timer } from 'lucide-react';
+import { RefreshCw, Save, Timer } from 'lucide-react';
 import { useT, type Locale } from '../lib/i18n';
 import { translateExerciseName } from '../lib/i18nCatalog';
 import type { RoutineExercise, WeightUnit } from '../types';
+import ModalCloseButton from './ModalCloseButton';
 import VenefitSelect, { type VenefitSelectOption } from './VenefitSelect';
 import WeightUnitSwitch from './WeightUnitSwitch';
 
@@ -151,18 +151,13 @@ export default function EditExerciseTargetModal({
       <ModalContainer size="md" placement="center" className="p-3 sm:p-4">
         <ModalDialog className="w-full max-w-lg mx-auto overflow-hidden border border-border bg-surface rounded-xl">
           <ModalHeader className="flex items-center justify-between border-b border-border pb-3.5 gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
-                <Settings2 className="w-4 h-4" aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <ModalHeading className="text-sm sm:text-base font-extrabold text-foreground truncate">
-                  {t('Editar Metas del Ejercicio', 'Edit Exercise Targets')}
-                </ModalHeading>
-                <p className="text-[11px] font-medium text-muted truncate">{form.name}</p>
-              </div>
+            <div className="min-w-0">
+              <ModalHeading className="text-sm sm:text-base font-bold text-foreground truncate">
+                {t('Editar metas del ejercicio', 'Edit exercise targets')}
+              </ModalHeading>
+              <p className="text-xs font-medium text-muted truncate">{form.name}</p>
             </div>
-            <ModalCloseTrigger onClick={onClose} aria-label={t('Cerrar modal de edición', 'Close edit modal')} />
+            <ModalCloseButton onClick={onClose} ariaLabel={t('Cerrar modal de edición', 'Close edit modal')} />
           </ModalHeader>
 
           <form onSubmit={handleFormSubmit}>
