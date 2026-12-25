@@ -11,7 +11,7 @@ import type {
   RoutineExercise,
   SetInputPayload
 } from '../types';
-import { DEMO_STORAGE_KEYS, initDemoStorage } from './demoData';
+import { DEMO_STORAGE_KEYS, initDemoStorage, markDemoDirty } from './demoData';
 import { DEFAULT_EXERCISES } from './exerciseCatalog';
 import { readJson, writeJson } from './storage';
 
@@ -117,6 +117,7 @@ export const previewStore = {
       created: new Date().toISOString()
     };
     writeJson(DEMO_STORAGE_KEYS.CLIENTS, [client, ...this.getClients()]);
+    markDemoDirty();
     return client;
   },
 
@@ -128,11 +129,13 @@ export const previewStore = {
       return updated;
     });
     writeJson(DEMO_STORAGE_KEYS.CLIENTS, next);
+    markDemoDirty();
     return updated;
   },
 
   deleteClient(clientId: string): boolean {
     writeJson(DEMO_STORAGE_KEYS.CLIENTS, this.getClients().filter((c) => c.id !== clientId));
+    markDemoDirty();
     return true;
   },
 
@@ -172,6 +175,7 @@ export const previewStore = {
       (s) => !(s.routine_exercise_id === result.routine_exercise_id && s.date === result.date && s.set_number === result.set_number)
     );
     writeJson(DEMO_STORAGE_KEYS.SET_RESULTS, [...filtered, result]);
+    markDemoDirty();
     return result;
   },
 
@@ -220,6 +224,7 @@ export const previewStore = {
     writeJson(DEMO_STORAGE_KEYS.PLANS, [plan, ...readJson<ClientPlan[]>(DEMO_STORAGE_KEYS.PLANS, [])]);
     writeJson(DEMO_STORAGE_KEYS.ROUTINES, [...newRoutines, ...readJson<DayRoutine[]>(DEMO_STORAGE_KEYS.ROUTINES, [])]);
     writeJson(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, [...newExercises, ...readJson<RoutineExercise[]>(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, [])]);
+    markDemoDirty();
     return { plan, replicatedDays: dates.length };
   },
 
@@ -230,6 +235,7 @@ export const previewStore = {
       return order !== undefined ? { ...re, sort_order: order } : re;
     });
     writeJson(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, next);
+    markDemoDirty();
     return true;
   },
 
@@ -238,6 +244,7 @@ export const previewStore = {
       r.id === routineId ? { ...r, routine_name: routineName } : r
     );
     writeJson(DEMO_STORAGE_KEYS.ROUTINES, next);
+    markDemoDirty();
     return true;
   },
 
@@ -255,6 +262,7 @@ export const previewStore = {
       muscle_groups: []
     };
     writeJson(DEMO_STORAGE_KEYS.ROUTINES, [routine, ...routines]);
+    markDemoDirty();
     return routine;
   },
 
@@ -265,6 +273,7 @@ export const previewStore = {
         : re
     );
     writeJson(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, next);
+    markDemoDirty();
     return true;
   },
 
@@ -273,12 +282,14 @@ export const previewStore = {
     const count = all.filter((re) => re.routine_id === routineId).length;
     const item = buildRoutineExercise(routineId, exerciseId, count + 1, params);
     writeJson(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, [...all, item]);
+    markDemoDirty();
     return item;
   },
 
   deleteRoutineExercise(reId: string): boolean {
     writeJson(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, readJson<RoutineExercise[]>(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, []).filter((re) => re.id !== reId));
     writeJson(DEMO_STORAGE_KEYS.SET_RESULTS, readJson<ExerciseSetResult[]>(DEMO_STORAGE_KEYS.SET_RESULTS, []).filter((s) => s.routine_exercise_id !== reId));
+    markDemoDirty();
     return true;
   },
 
@@ -292,6 +303,7 @@ export const previewStore = {
     const droppedEx = new Set(exercises.filter((re) => droppedRoutines.has(re.routine_id)).map((re) => re.id));
     writeJson(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, exercises.filter((re) => !droppedEx.has(re.id)));
     writeJson(DEMO_STORAGE_KEYS.SET_RESULTS, readJson<ExerciseSetResult[]>(DEMO_STORAGE_KEYS.SET_RESULTS, []).filter((s) => !droppedEx.has(s.routine_exercise_id)));
+    markDemoDirty();
     return true;
   },
 
@@ -302,6 +314,7 @@ export const previewStore = {
       return { ...p, notes: shouldArchive ? `[ARCHIVADO] ${base}`.trim() : base };
     });
     writeJson(DEMO_STORAGE_KEYS.PLANS, next);
+    markDemoDirty();
     return true;
   }
 };
