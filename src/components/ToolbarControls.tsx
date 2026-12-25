@@ -93,7 +93,7 @@ export function SignOutButton({
   const triggerClass =
     variant === 'header'
       ? 'w-9 h-9 rounded-lg border border-border bg-surface text-muted hover:text-rose-400 flex items-center justify-center active:scale-95 transition-[background-color,color,transform] duration-150 cursor-pointer'
-      : 'w-8 h-8 rounded-lg flex items-center justify-center text-muted hover:text-rose-400 hover:bg-surface-secondary transition-colors cursor-pointer shrink-0';
+      : 'w-8 h-8 rounded-lg flex items-center justify-center text-muted hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer shrink-0';
 
   return (
     <button
