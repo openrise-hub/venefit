@@ -9,7 +9,7 @@ export default function LandingReducedMotion({ onRegister, onLogin, onPreview }:
 
   return (
     <div className="min-h-dvh bg-[#0c0d10] text-[#f2f2ee]">
-      <header className="sticky top-0 z-30 flex items-center justify-between px-5 sm:px-8 py-4 bg-[#0c0d10]/94 border-b border-[#f2f2ee]/10">
+      <header className="sticky top-0 z-30 flex items-center justify-between px-5 sm:px-8 py-4 bg-[#0c0d10]/88 backdrop-blur-md border-b border-[#f2f2ee]/10">
         <div className="inline-flex items-center gap-2.5">
           <VenefitLogo className="w-7 h-7 rounded-md shrink-0" label="Venefit" />
           <span translate="no" className="font-display font-bold text-base tracking-normal">Venefit</span>
@@ -42,7 +42,7 @@ export default function LandingReducedMotion({ onRegister, onLogin, onPreview }:
               className="absolute inset-0 w-full h-full object-cover opacity-55"
             />
             <div className="relative z-10 max-w-2xl mx-auto px-6 py-16 text-center">
-              <h2 className="font-display font-extrabold uppercase tracking-[-0.015em] leading-none text-4xl sm:text-6xl text-[#f2f2ee]">
+              <h2 className="font-display font-black uppercase tracking-[-0.015em] leading-none text-4xl sm:text-6xl text-[#f2f2ee]">
                 {textFor(scene.headline, locale)}
               </h2>
               <p className="mt-4 text-base sm:text-lg text-[#d5d8d3] leading-relaxed">
