@@ -172,15 +172,8 @@ function SessionSummaryHeader({
   };
 
   return (
-    <section aria-label={t('Resumen de la sesión de hoy', 'Today’s session summary')} className="rounded-xl border border-border bg-surface overflow-hidden">
-      <div className="h-1 w-full bg-surface-secondary">
-        <div
-          className="h-full w-full bg-emerald-500 origin-left transition-transform duration-200 ease-out"
-          style={{ transform: `scaleX(${Math.max(0, Math.min(1, stats.pct / 100))})` }}
-        />
-      </div>
-
-      <div className="px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+    <section aria-label={t('Resumen de la sesión de hoy', 'Today’s session summary')} className="space-y-2.5 pb-1">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             {titleEdit.kind === 'editing' ? (
@@ -283,6 +276,13 @@ function SessionSummaryHeader({
             <span>{t('Agregar ejercicio', 'Add exercise')}</span>
           </button>
         </div>
+      </div>
+
+      <div className="h-1 w-full rounded-full bg-surface-secondary overflow-hidden">
+        <div
+          className="h-full w-full bg-emerald-500 origin-left transition-transform duration-200 ease-out"
+          style={{ transform: `scaleX(${Math.max(0, Math.min(1, stats.pct / 100))})` }}
+        />
       </div>
     </section>
   );

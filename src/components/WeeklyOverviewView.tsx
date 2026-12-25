@@ -213,7 +213,7 @@ function WeeklyOverviewHeader({
   return (
     <section
       aria-label={t('Resumen semanal', 'Weekly overview')}
-      className="rounded-xl border border-border bg-surface px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-1"
     >
       <div className="flex items-center gap-2.5 min-w-0">
         <Calendar className="w-4 h-4 text-emerald-500 shrink-0" aria-hidden="true" />
