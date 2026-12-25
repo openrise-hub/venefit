@@ -59,7 +59,7 @@ export default function Header({
               type="button"
               onClick={onOpenNewClientModal}
               aria-label={t('Agregar nuevo cliente', 'Add new client')}
-              title={t('Nuevo Cliente', 'New Client')}
+              title={t('Nuevo cliente', 'New client')}
               className="w-9 h-9 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 flex items-center justify-center transition-transform cursor-pointer"
             >
               <Plus className="w-4 h-4 stroke-[2.75]" aria-hidden="true" />

@@ -307,7 +307,7 @@ export default function EditExerciseTargetModal({
                 ) : (
                   <>
                     <Save className="w-4 h-4 mr-1" aria-hidden="true" />
-                    <span>{t('Guardar Metas', 'Save Targets')}</span>
+                    <span>{t('Guardar metas', 'Save targets')}</span>
                   </>
                 )}
               </Button>

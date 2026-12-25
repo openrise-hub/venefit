@@ -95,7 +95,7 @@ export default function PlanManagementModal({
                 <CardContent className="p-8 text-center">
                   <Calendar className="w-10 h-10 mx-auto mb-2.5 text-emerald-400/80" aria-hidden="true" />
                   <h4 className="text-sm font-bold text-foreground mb-1">
-                    {t('Sin Planes Registrados', 'No Plans Yet')}
+                    {t('Sin planes registrados', 'No plans yet')}
                   </h4>
                   <p className="text-xs text-muted max-w-xs mx-auto mb-4">
                     {t('Este cliente aún no tiene un plan replicado asignado.', 'This athlete does not have a replicated training block yet.')}
@@ -110,7 +110,7 @@ export default function PlanManagementModal({
                     className="font-bold text-xs"
                   >
                     <Plus className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
-                    <span>{t('Crear Plan', 'Create Plan')}</span>
+                    <span>{t('Crear plan', 'Create plan')}</span>
                   </Button>
                 </CardContent>
               </Card>
@@ -239,7 +239,7 @@ export default function PlanManagementModal({
               className="font-bold text-xs sm:text-sm h-9 sm:h-10 px-3.5 border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10 rounded-xl"
             >
               <Plus className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
-              <span>{t('Nuevo Mesociclo', 'New Program')}</span>
+              <span>{t('Nuevo mesociclo', 'New program')}</span>
             </Button>
 
             <Button

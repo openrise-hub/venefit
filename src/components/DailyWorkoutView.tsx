@@ -136,7 +136,7 @@ function EmptyWorkoutCard({
           className="h-10 px-4 rounded-lg border border-border bg-surface-secondary hover:border-foreground/30 text-foreground font-bold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
-          <span>{t('Crear Mesociclo', 'Build Program')}</span>
+          <span>{t('Crear mesociclo', 'Build program')}</span>
         </button>
       </div>
     </section>
