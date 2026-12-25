@@ -27,7 +27,7 @@ export default function Navigation({
           aria-current={activeTab === 'workout' ? 'page' : undefined}
           className={`relative h-12 rounded-lg flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-transform cursor-pointer ${
             activeTab === 'workout'
-              ? 'text-emerald-500 font-black'
+              ? 'text-emerald-500 font-bold'
               : 'text-muted hover:text-foreground font-semibold'
           }`}
         >
@@ -48,7 +48,7 @@ export default function Navigation({
           type="button"
           onClick={onOpenPlanBuilder}
           aria-label={t('Crear nuevo plan de entrenamiento', 'Create new training plan')}
-          className="h-11 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 transition-transform cursor-pointer"
+          className="h-11 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 transition-transform cursor-pointer"
         >
           <Plus className="w-4 h-4 stroke-[2.75]" aria-hidden="true" />
           <span>{t('Plan', 'Plan')}</span>
@@ -61,7 +61,7 @@ export default function Navigation({
           aria-current={activeTab === 'clients' ? 'page' : undefined}
           className={`relative h-12 rounded-lg flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-transform cursor-pointer ${
             activeTab === 'clients'
-              ? 'text-emerald-500 font-black'
+              ? 'text-emerald-500 font-bold'
               : 'text-muted hover:text-foreground font-semibold'
           }`}
         >

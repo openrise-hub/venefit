@@ -28,8 +28,8 @@ export default function DemoBanner({ onResetData }: DemoBannerProps) {
     >
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="flex items-center gap-1 bg-emerald-500/12 border border-emerald-500/30 text-emerald-500 px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider shrink-0">
-            <Eye className="w-3 h-3 shrink-0" aria-hidden="true" />
+          <div className="flex items-center gap-1.5 text-emerald-500 text-xs font-semibold shrink-0">
+            <Eye className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>{t('Vista previa', 'Preview')}</span>
           </div>
           <span className="text-[11px] text-muted truncate hidden sm:inline">
