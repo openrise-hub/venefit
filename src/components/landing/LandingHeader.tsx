@@ -30,10 +30,10 @@ export default function LandingHeader({ visibility, onScrollTop, onLogin, onRegi
         type="button"
         onClick={onScrollTop}
         aria-label={t('Volver al inicio de Venefit', 'Back to top of Venefit')}
-        className="group inline-flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg bg-[#0c0d10]/55 backdrop-blur-md border border-[#f2f2ee]/10 hover:border-[#f2f2ee]/25 transition-colors cursor-pointer"
+        className="group inline-flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg bg-[#0c0d10]/88 border border-[#f2f2ee]/12 hover:border-[#f2f2ee]/28 transition-colors cursor-pointer"
       >
         <VenefitLogo className="w-7 h-7 rounded-md shrink-0" label="Venefit" />
-        <span className="font-display font-extrabold tracking-[0.06em] uppercase text-sm text-[#f2f2ee]">
+        <span translate="no" className="font-display font-bold text-base tracking-normal text-[#f2f2ee]">
           Venefit
         </span>
       </button>
@@ -43,7 +43,7 @@ export default function LandingHeader({ visibility, onScrollTop, onLogin, onRegi
         <button
           type="button"
           onClick={onLogin}
-          className="h-10 px-3 sm:px-4 rounded-lg bg-[#0c0d10]/65 hover:bg-[#17191f]/85 backdrop-blur-md border border-[#f2f2ee]/16 text-xs sm:text-sm font-semibold text-[#f2f2ee] transition-colors cursor-pointer"
+          className="h-10 px-3 sm:px-4 rounded-lg bg-[#0c0d10]/88 hover:bg-[#17191f] border border-[#f2f2ee]/18 text-xs sm:text-sm font-semibold text-[#f2f2ee] transition-colors cursor-pointer"
         >
           {t('Iniciar sesión', 'Log in')}
         </button>

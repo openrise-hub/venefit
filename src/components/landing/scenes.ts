@@ -324,12 +324,12 @@ export const LANDING_SCENES: readonly SceneConfig[] = [
     copyEnd: 1.01,
     pocket: 'finale',
     headline: {
-      es: 'Tu estudio merece herramientas a su altura.',
-      en: 'Your studio deserves tools built to match.'
+      es: 'Tu sala, ordenada desde hoy.',
+      en: 'Your floor, organized from day one.'
     },
     body: {
-      es: 'Empieza hoy con tus atletas o explora una sala de ejemplo al instante, sin tarjetas ni configuraciones eternas.',
-      en: 'Start coaching your roster today or explore a live sample floor instantly, with no card and no setup drag.'
+      es: 'Sin tarjeta. Crea tu cuenta o entra ahora a la vista previa con atletas de ejemplo.',
+      en: 'No card required. Create your account or open the live preview with sample athletes.'
     },
     scene: {
       src: '/landing/s5-scene.webp',

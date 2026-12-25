@@ -70,11 +70,11 @@ function SceneCopyOverlay({
       <div
         style={{ transform: `translate3d(0, ${state.copyShiftY.toFixed(2)}px, 0)` }}
         className={`relative w-full ${POCKET_WIDTH_CLASSES[scene.pocket]} ${
-          isSidePocket ? 'rounded-2xl lg:rounded-none bg-[#0c0d10]/72 lg:bg-transparent p-5 sm:p-6 lg:p-0 backdrop-blur-sm lg:backdrop-blur-none' : ''
+          isSidePocket ? 'rounded-2xl lg:rounded-none bg-[#0c0d10]/88 lg:bg-transparent p-5 sm:p-6 lg:p-0' : ''
         }`}
       >
         <h2
-          className="font-display font-black uppercase tracking-[-0.015em] leading-[0.98] text-[#f2f2ee]"
+          className="font-display font-extrabold uppercase tracking-[-0.015em] leading-[0.98] text-[#f2f2ee]"
           style={{
             fontSize: 'clamp(2.15rem, min(5.4vw, 8.2dvh), 4.6rem)',
             textShadow: '0 2px 24px rgba(8, 9, 12, 0.72)'
@@ -97,10 +97,9 @@ function SceneCopyOverlay({
             <button
               type="button"
               onClick={actions.onPreview}
-              className="h-11 px-5 rounded-xl bg-[#121419]/80 hover:bg-[#1a1d24]/95 border border-[#f2f2ee]/20 text-sm font-semibold text-[#f2f2ee] inline-flex items-center gap-2 backdrop-blur-md transition-colors cursor-pointer"
+              className="h-11 px-5 rounded-xl bg-[#121419]/92 hover:bg-[#1a1d24] border border-[#f2f2ee]/22 text-sm font-semibold text-[#f2f2ee] inline-flex items-center gap-2 transition-colors cursor-pointer"
             >
               <span>{t('Probar vista previa', 'Try live preview')}</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         )}
@@ -119,7 +118,7 @@ function SceneCopyOverlay({
               <button
                 type="button"
                 onClick={actions.onPreview}
-                className="h-12 px-5 rounded-xl bg-[#121419]/82 hover:bg-[#1b1f27]/95 border border-[#f2f2ee]/22 text-sm sm:text-base font-semibold text-[#f2f2ee] backdrop-blur-md transition-colors cursor-pointer"
+                className="h-12 px-5 rounded-xl bg-[#121419]/92 hover:bg-[#1b1f27] border border-[#f2f2ee]/24 text-sm sm:text-base font-semibold text-[#f2f2ee] transition-colors cursor-pointer"
               >
                 {t('Explorar vista previa', 'Explore live preview')}
               </button>
@@ -152,7 +151,8 @@ function CoverWordmark({ progress }: { progress: number }) {
       className="absolute inset-x-0 top-[25.5%] z-[3] flex justify-center pointer-events-none select-none"
     >
       <h1
-        className="font-display font-black uppercase text-[#f2f2ee] tracking-[-0.02em] leading-[0.82]"
+        translate="no"
+        className="font-display font-extrabold uppercase text-[#f2f2ee] tracking-[-0.02em] leading-[0.82]"
         style={{
           fontSize: 'clamp(4.6rem, min(19.5vw, 31dvh), 18.5rem)',
           textShadow: '0 10px 44px rgba(6, 7, 10, 0.65)'
@@ -268,7 +268,7 @@ function CoverActionDock({ progress, actions }: { progress: number; actions: Lan
         <button
           type="button"
           onClick={actions.onLogin}
-          className="h-12 px-5 rounded-xl bg-[#111318]/85 hover:bg-[#1a1d24]/95 border border-[#f2f2ee]/24 text-sm sm:text-base font-semibold text-[#f2f2ee] backdrop-blur-md transition-colors cursor-pointer"
+          className="h-12 px-5 rounded-xl bg-[#111318]/92 hover:bg-[#1a1d24] border border-[#f2f2ee]/24 text-sm sm:text-base font-semibold text-[#f2f2ee] transition-colors cursor-pointer"
         >
           {t('Iniciar sesión', 'Log in')}
         </button>
