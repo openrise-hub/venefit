@@ -426,7 +426,7 @@ function ExerciseHeaderActions({
         onClick={() => onStartRestTimer(restSec, displayName)}
         aria-label={t(`Iniciar descanso de ${restSec} segundos`, `Start ${restSec}-second rest timer`)}
         title={`${t('Descanso', 'Rest')}: ${restSec} s`}
-        className="h-8 px-2 rounded-lg border border-border bg-surface-secondary hover:border-emerald-500/50 active:scale-95 text-emerald-500 text-[11px] font-semibold flex items-center gap-1 transition-[background-color,border-color,transform] duration-150 cursor-pointer tabular-nums"
+        className="h-8 px-2 rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/18 active:scale-95 text-emerald-500 text-[11px] font-semibold flex items-center gap-1 transition-[background-color,border-color,transform] duration-150 cursor-pointer tabular-nums"
       >
         <Timer className="w-3.5 h-3.5" aria-hidden="true" />
         <span>{restSec}s</span>
@@ -455,7 +455,7 @@ function ExerciseHeaderActions({
       </div>
 
       {onOpenDelete && (
-        <button type="button" onClick={onOpenDelete} aria-label={t(`Eliminar ${displayName} de la rutina de hoy`, `Remove ${displayName} from today’s workout`)} title={t('Quitar de hoy', 'Remove from today')} className="w-8 h-8 rounded-lg text-muted hover:text-rose-400 hover:bg-surface-secondary flex items-center justify-center transition-colors cursor-pointer">
+        <button type="button" onClick={onOpenDelete} aria-label={t(`Eliminar ${displayName} de la rutina de hoy`, `Remove ${displayName} from today’s workout`)} title={t('Quitar de hoy', 'Remove from today')} className="w-8 h-8 rounded-lg text-muted hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center transition-colors cursor-pointer">
           <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
       )}

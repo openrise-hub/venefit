@@ -231,7 +231,7 @@ function WeeklyOverviewHeader({
         type="button"
         onClick={onOpenPlanBuilder}
         aria-label={t('Crear o modificar plan de entrenamiento', 'Create or edit training plan')}
-        className="h-8 px-3 rounded-lg border border-border bg-surface-secondary hover:border-emerald-500/50 text-emerald-500 font-semibold text-xs inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+        className="h-8 px-3 rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/18 text-emerald-500 font-semibold text-xs inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
       >
         <Plus className="w-3.5 h-3.5 stroke-[2.25]" aria-hidden="true" />
         <span>{t('Nuevo plan', 'New plan')}</span>
