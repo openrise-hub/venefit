@@ -92,7 +92,7 @@ function ExerciseParamRow({ ex, idx, totalExercises, onUpdateParam, onRemove, on
 
   return (
     <div draggable onDragStart={(e) => onDragStart(e, idx)} onDragOver={(e) => e.preventDefault()} onDrop={(e) => onDrop(e, idx)}>
-      <Card className={`p-2.5 sm:p-3 transition-all border border-border bg-surface ${hasGroup ? 'border-l-4 border-l-emerald-400' : ''}`}>
+      <Card className={`p-2.5 sm:p-3 transition-colors border bg-surface ${hasGroup ? 'border-emerald-500/35' : 'border-border'}`}>
         <CardContent className="p-0 space-y-3">
           <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
             <div className="flex items-center gap-2 min-w-0">
@@ -107,12 +107,15 @@ function ExerciseParamRow({ ex, idx, totalExercises, onUpdateParam, onRemove, on
                 <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                   {hasGroup && <Chip size="sm" variant="primary" className="text-[10px] font-bold">{t('Bloque', 'Block')} {ex.group_tag}</Chip>}
                   {isSpecialTechnique && (
-                    <Chip size="sm" variant="soft" className="text-[10px] font-semibold text-emerald-400 border border-emerald-500/30">
+                    <Chip size="sm" variant="soft" className="text-[10px] font-semibold text-emerald-500 border border-emerald-500/30">
                       {techOptions.find((opt) => opt.key === ex.technique)?.label ?? ex.technique}
                     </Chip>
                   )}
-                  {ex.primary_muscle && <Chip size="sm" variant="soft" className="text-[10px] text-muted">{translateMuscle(ex.primary_muscle, locale)}</Chip>}
-                  {ex.modality && <Chip size="sm" variant="soft" className="text-[10px] opacity-75">{translateModality(ex.modality, locale)}</Chip>}
+                  {(ex.primary_muscle || ex.modality) && (
+                    <span className="text-[11px] text-muted">
+                      {[ex.primary_muscle ? translateMuscle(ex.primary_muscle, locale) : '', ex.modality ? translateModality(ex.modality, locale) : ''].filter(Boolean).join(' · ')}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>

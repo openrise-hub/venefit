@@ -76,7 +76,7 @@ function focusSetInput(exId: string, field: 'weight' | 'reps', setNum: number): 
 }
 
 function resolveCardBorder(groupLabel: string | undefined, allCompleted: boolean): string {
-  if (groupLabel) return 'border-border border-l-[3px] border-l-emerald-500';
+  if (groupLabel) return 'border-emerald-500/35';
   return allCompleted ? 'border-emerald-500/40' : 'border-border';
 }
 
