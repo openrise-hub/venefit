@@ -194,7 +194,8 @@ function SessionSummaryHeader({
                     if (e.key === 'Escape') setTitleEdit({ kind: 'idle' });
                   }}
                   aria-label={t('Nombre de la sesión', 'Session name')}
-                  className="h-8 px-2.5 rounded-lg border border-emerald-500 bg-background text-sm font-bold text-foreground focus:outline-none w-52 sm:w-64"
+                  name="session-name"
+                  className="h-8 px-2.5 rounded-lg border border-emerald-500 bg-background text-sm font-bold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 focus-visible:border-emerald-500 w-52 sm:w-64"
                 />
                 <button type="submit" aria-label={t('Guardar nombre de sesión', 'Save session name')} className="w-8 h-8 rounded-lg bg-emerald-500 text-slate-950 flex items-center justify-center cursor-pointer">
                   <Check className="w-4 h-4 stroke-[2.75]" aria-hidden="true" />

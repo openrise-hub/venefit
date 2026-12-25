@@ -172,7 +172,7 @@ export default function AuthView({
                   autoComplete="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full h-11 px-3.5 rounded-xl border border-border bg-background text-foreground font-medium text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 transition-colors"
+                  className="w-full h-11 px-3.5 rounded-xl border border-border bg-background text-foreground font-medium text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 transition-colors"
                 />
               </div>
             )}
@@ -188,7 +188,7 @@ export default function AuthView({
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full h-11 px-3.5 rounded-xl border border-border bg-background text-foreground font-medium text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 transition-colors"
+                className="w-full h-11 px-3.5 rounded-xl border border-border bg-background text-foreground font-medium text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 transition-colors"
               />
             </div>
 
@@ -214,7 +214,7 @@ export default function AuthView({
                 autoComplete={copy.passwordAutoComplete}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full h-11 px-3.5 rounded-xl border border-border bg-background text-foreground font-medium text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 transition-colors"
+                className="w-full h-11 px-3.5 rounded-xl border border-border bg-background text-foreground font-medium text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 transition-colors"
               />
             </div>
 

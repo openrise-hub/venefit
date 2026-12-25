@@ -288,7 +288,7 @@ function SetTableRow({
               `Peso en ${view.unitVal} para serie ${setNum} de ${displayName}`,
               `Weight in ${view.unitVal} for set ${setNum} of ${displayName}`
             )}
-            className="w-14 sm:w-20 h-10 sm:h-9 rounded-lg border border-border px-1.5 sm:px-2 text-center text-sm sm:text-xs font-bold bg-background text-foreground placeholder:text-muted/60 focus:outline-none focus:border-emerald-500 tabular-nums"
+            className="w-14 sm:w-20 h-10 sm:h-9 rounded-lg border border-border px-1.5 sm:px-2 text-center text-sm sm:text-xs font-bold bg-background text-foreground placeholder:text-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 tabular-nums"
           />
           <WeightUnitSwitch
             value={view.unitVal}
@@ -312,7 +312,7 @@ function SetTableRow({
           onKeyDown={handleRepsKeyDown}
           onBlur={() => onSetBlur?.(exItem.id, setNum)}
           aria-label={t(`Repeticiones para serie ${setNum} de ${displayName}`, `Reps for set ${setNum} of ${displayName}`)}
-          className="w-11 sm:w-14 h-10 sm:h-9 rounded-lg border border-border px-1 text-center text-sm sm:text-xs font-bold bg-background text-foreground placeholder:text-muted/60 focus:outline-none focus:border-emerald-500 tabular-nums"
+          className="w-11 sm:w-14 h-10 sm:h-9 rounded-lg border border-border px-1 text-center text-sm sm:text-xs font-bold bg-background text-foreground placeholder:text-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 tabular-nums"
         />
       </td>
 

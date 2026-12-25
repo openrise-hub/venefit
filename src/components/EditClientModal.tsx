@@ -47,7 +47,7 @@ function buildInitialForm(client: Client): ClientFormState {
 }
 
 const INPUT_CLASS =
-  'w-full h-10 px-3.5 rounded-xl border border-border bg-surface text-foreground font-medium text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-background transition-colors shadow-2xs';
+  'w-full h-10 px-3.5 rounded-xl border border-border bg-surface text-foreground font-medium text-xs sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 focus:bg-background transition-colors';
 
 export default function EditClientModal({
   isOpen,
@@ -210,7 +210,7 @@ export default function EditClientModal({
                   )}
                   value={form.notes}
                   onChange={(e) => setField('notes', e.target.value)}
-                  className="w-full p-3 rounded-xl border border-border bg-surface text-foreground font-medium text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-background transition-colors shadow-2xs resize-none"
+                  className="w-full p-3 rounded-xl border border-border bg-surface text-foreground font-medium text-xs sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 focus:bg-background transition-colors resize-none"
                 />
               </div>
             </ModalBody>

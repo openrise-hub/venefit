@@ -70,7 +70,7 @@ function ClientRoster({
             onChange={(e) => setFilter(e.target.value)}
             placeholder={t('Filtrar atleta…', 'Filter athlete…')}
             aria-label={t('Filtrar lista de clientes', 'Filter client list')}
-            className="w-full h-8 pl-8 pr-7 rounded-lg border border-border bg-background text-xs text-foreground placeholder:text-muted focus:outline-none focus:border-emerald-500"
+            className="w-full h-8 pl-8 pr-7 rounded-lg border border-border bg-background text-xs text-foreground placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500"
           />
           {filter && (
             <button

@@ -63,9 +63,9 @@ function buildTriggerClasses(opts: {
   triggerClassName?: string;
 }): string {
   return [
-    'group relative flex items-center justify-between gap-1.5 rounded-lg border border-solid border-border text-foreground outline-none cursor-pointer select-none',
+    'group relative flex items-center justify-between gap-1.5 rounded-lg border border-solid border-border text-foreground cursor-pointer select-none',
     'transition-colors duration-150 motion-reduce:transition-none hover:border-foreground/30',
-    'data-[pressed=true]:border-emerald-500 focus-visible:outline-none focus-visible:border-emerald-500 focus-visible:ring-2 focus-visible:ring-emerald-500/35',
+    'data-[pressed=true]:border-emerald-500 focus-visible:outline-none focus-visible:border-emerald-500 focus-visible:ring-2 focus-visible:ring-emerald-500/60',
     'disabled:opacity-50 disabled:cursor-not-allowed',
     opts.fullWidth ? 'w-full' : 'w-auto',
     TRIGGER_TONES[opts.surfaceTone],
@@ -167,7 +167,7 @@ export default function VenefitSelect({
       >
         <ListBox
           aria-label={ariaLabel}
-          className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-1.5 space-y-0.5 outline-none"
+          className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-1.5 space-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
         >
           {options.map((opt) => {
             const itemKey = encodeKey(opt.value);
@@ -180,7 +180,7 @@ export default function VenefitSelect({
                 className={[
                   'group relative flex items-center justify-between gap-2.5 min-h-[44px] sm:min-h-9 rounded-xl px-2.5 py-2 sm:py-1.5',
                   'text-xs font-semibold text-foreground/90 border border-transparent',
-                  'transition-colors duration-100 motion-reduce:transition-none cursor-pointer select-none outline-none',
+                  'transition-colors duration-100 motion-reduce:transition-none cursor-pointer select-none focus-visible:outline-none',
                   'hover:bg-surface-secondary hover:text-foreground',
                   'data-[hovered=true]:bg-surface-secondary data-[hovered=true]:text-foreground',
                   'data-[focused=true]:bg-surface-secondary data-[focused=true]:text-foreground',

@@ -57,6 +57,7 @@ export function applyTheme(pref: ThemePreference = getThemePreference()): void {
   root.classList.toggle('dark', isDark);
   root.classList.toggle('light', !isDark);
   root.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  root.style.colorScheme = isDark ? 'dark' : 'light';
 
   const themeColorHex = isDark ? '#09090b' : '#f8fafc';
   const metaTags = document.querySelectorAll('meta[name="theme-color"]');

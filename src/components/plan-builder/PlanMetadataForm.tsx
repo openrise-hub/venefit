@@ -96,11 +96,13 @@ function PlanMetadataForm({
         </label>
         <input
           id={`${idPrefix}-name-input`}
+          name="plan-name"
+          aria-label={t('Nombre del mesociclo o plan', 'Program or mesocycle name')}
           type="text"
           placeholder={t('Ej. Plan de Carlos', 'e.g. Alex Strength Block')}
           value={planName}
           onChange={(e) => onPlanNameChange(e.target.value)}
-          className="w-full h-10 px-3 rounded-lg border border-border bg-background text-foreground font-bold text-sm focus:outline-none focus:border-emerald-500 transition-colors"
+          className="w-full h-10 px-3 rounded-lg border border-border bg-background text-foreground font-bold text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 transition-colors"
         />
       </div>
 
@@ -133,7 +135,7 @@ function PlanMetadataForm({
                 }
               }}
               aria-label={t('Número de semanas de duración', 'Duration in weeks')}
-              className="w-14 h-9 text-center font-bold text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:border-emerald-500 tabular-nums"
+              className="w-14 h-9 text-center font-bold text-sm rounded-lg border border-border bg-background text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 tabular-nums"
             />
             <button
               type="button"

@@ -172,7 +172,7 @@ export default function EditExerciseTargetModal({
                   value={form.name}
                   onChange={(e) => setField('name', e.target.value)}
                   placeholder={t('Ej. Press Banca Plano con Barra', 'e.g. Flat Barbell Bench Press')}
-                  className="w-full h-10 rounded-xl border border-border px-3 text-xs sm:text-sm font-bold bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-400 shadow-2xs"
+                  className="w-full h-10 rounded-xl border border-border px-3 text-xs sm:text-sm font-bold bg-background text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500"
                 />
                 <span className="text-[11px] text-muted block">
                   {t('Solo afecta la fecha de hoy.', 'Applies to today only.')}
@@ -191,7 +191,7 @@ export default function EditExerciseTargetModal({
                     max="10"
                     value={form.sets}
                     onChange={(e) => setField('sets', Math.max(1, Number.parseInt(e.target.value, 10) || 1))}
-                    className="w-full h-10 rounded-xl border border-border px-3 text-xs font-bold bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-400 tabular-nums shadow-2xs"
+                    className="w-full h-10 rounded-xl border border-border px-3 text-xs font-bold bg-background text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 tabular-nums"
                   />
                 </div>
 
@@ -205,7 +205,7 @@ export default function EditExerciseTargetModal({
                     placeholder={t('Ej. 8-10, 12, Fallo', 'e.g. 8-10, 12, AMRAP')}
                     value={form.reps}
                     onChange={(e) => setField('reps', e.target.value)}
-                    className="w-full h-10 rounded-xl border border-border px-3 text-xs font-bold bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-400 tabular-nums shadow-2xs"
+                    className="w-full h-10 rounded-xl border border-border px-3 text-xs font-bold bg-background text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 tabular-nums"
                   />
                 </div>
               </div>
@@ -223,7 +223,7 @@ export default function EditExerciseTargetModal({
                       min="0"
                       value={form.weight || ''}
                       onChange={(e) => setField('weight', Number.parseFloat(e.target.value) || 0)}
-                      className="w-full h-10 rounded-xl border border-border px-3 text-xs font-bold bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-400 tabular-nums shadow-2xs"
+                      className="w-full h-10 rounded-xl border border-border px-3 text-xs font-bold bg-background text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 tabular-nums"
                       placeholder="0"
                     />
                     <WeightUnitSwitch
@@ -281,7 +281,7 @@ export default function EditExerciseTargetModal({
                   )}
                   value={form.notes}
                   onChange={(e) => setField('notes', e.target.value)}
-                  className="w-full rounded-xl border border-border p-2.5 text-xs bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-400 resize-none shadow-2xs"
+                  className="w-full rounded-xl border border-border p-2.5 text-xs bg-background text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 resize-none"
                 />
               </div>
             </ModalBody>

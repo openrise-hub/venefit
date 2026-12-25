@@ -56,7 +56,7 @@ export default function ClientsDirectory({
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('Buscar por nombre u objetivo…', 'Search by name or goal…')}
               aria-label={t('Buscar clientes', 'Search clients')}
-              className="w-full h-10 sm:h-9 pl-9 pr-8 rounded-lg border border-border bg-surface text-foreground text-sm sm:text-xs font-medium placeholder:text-muted focus:outline-none focus:border-emerald-500"
+              className="w-full h-10 sm:h-9 pl-9 pr-8 rounded-lg border border-border bg-surface text-foreground text-sm sm:text-xs font-medium placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500"
             />
             {query && (
               <button
