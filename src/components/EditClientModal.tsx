@@ -250,7 +250,7 @@ export default function EditClientModal({
                     <span>{t('Guardando…', 'Saving…')}</span>
                   </>
                 ) : (
-                  <span>{t('Guardar Cambios', 'Save Changes')}</span>
+                  <span>{t('Guardar cambios', 'Save changes')}</span>
                 )}
               </Button>
             </ModalFooter>

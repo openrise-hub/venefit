@@ -178,7 +178,7 @@ export default function DesktopSidebar({
             className="w-full h-9 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 transition-[background-color,transform] duration-150 cursor-pointer"
           >
             <Plus className="w-4 h-4 stroke-[2.75]" aria-hidden="true" />
-            <span>{t('Nuevo Plan', 'New Plan')}</span>
+            <span>{t('Nuevo plan', 'New plan')}</span>
           </button>
         </div>
       </div>

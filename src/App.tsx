@@ -17,7 +17,8 @@ import EditClientModal from './components/EditClientModal';
 import { WorkspaceSkeleton } from './components/LoadingSkeletons';
 import { deleteClient, getClientPlans, getClients } from './lib/api';
 import { getAuthSession, restoreCloudSession, subscribeAuthChange, enablePreviewSession } from './lib/auth';
-import { useT } from './lib/i18n';
+import { initDemoStorage } from './lib/demoData';
+import { subscribeLocale, useT } from './lib/i18n';
 import { readString, writeString } from './lib/storage';
 import { showToast } from './lib/toastStore';
 import { useWeekRoutinesList } from './lib/useWorkoutData';
@@ -334,7 +335,7 @@ export default function App() {
     };
     void boot();
 
-    return subscribeAuthChange((nextSession) => {
+    const unsubscribeAuth = subscribeAuthChange((nextSession) => {
       void mutateGlobal(() => true, undefined, { revalidate: false });
       setSession(nextSession);
       if (nextSession.kind !== 'anonymous') {
@@ -345,6 +346,18 @@ export default function App() {
         setClientPlans([]);
       }
     });
+
+    const unsubscribeLocale = subscribeLocale(() => {
+      if (getAuthSession().kind !== 'preview') return;
+      if (!initDemoStorage(false)) return;
+      void mutateGlobal(() => true, undefined, { revalidate: false });
+      void loadClientsData();
+    });
+
+    return () => {
+      unsubscribeAuth();
+      unsubscribeLocale();
+    };
   }, [loadClientsData, mutateGlobal]);
 
   const handleSelectClient = useCallback(

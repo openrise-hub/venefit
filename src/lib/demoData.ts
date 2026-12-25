@@ -8,15 +8,17 @@ import type {
   TrainingTechnique,
   WeightUnit
 } from '../types';
+import { type DemoSeedMeta, shouldRefreshDemoSeed } from './demoSeedMeta';
 import { DEFAULT_EXERCISES } from './exerciseCatalog';
 import { getLocale, type Locale } from './i18n';
-import { readString, writeJson, writeString } from './storage';
+import { readJson, readString, writeJson, writeString } from './storage';
 import { buildStressFixture, readStressMode } from './stressFixtures';
 import { formatDateISO } from './utils';
 
 export const DEMO_STORAGE_KEYS = {
   DEV_MODE: 'venefit_dev_mode',
   SEED_MODE: 'venefit_demo_seed_mode',
+  SEED_META: 'venefit_demo_seed_meta',
   CLIENTS: 'venefit_mock_clients',
   PLANS: 'venefit_mock_plans',
   ROUTINES: 'venefit_mock_routines',
@@ -327,34 +329,53 @@ export function generateDemoSeedData(locale: Locale = getLocale()) {
   return { clients, plans, routines, routineExercises, setResults };
 }
 
-export function initDemoStorage(force = false, mode: DemoSeedMode = 'populated'): void {
+export function markDemoDirty(): void {
+  const existing = readJson<DemoSeedMeta | null>(DEMO_STORAGE_KEYS.SEED_META, null);
+  const meta: DemoSeedMeta = {
+    date: existing?.date ?? formatDateISO(new Date()),
+    locale: existing?.locale ?? getLocale(),
+    dirty: true
+  };
+  writeJson(DEMO_STORAGE_KEYS.SEED_META, meta);
+}
+
+export function initDemoStorage(force = false, mode: DemoSeedMode = 'populated'): boolean {
+  const currentLocale = getLocale();
+  const todayStr = formatDateISO(new Date());
   const stressMode = readStressMode();
   if (stressMode) {
     writeString(DEMO_STORAGE_KEYS.DEV_MODE, 'true');
     writeString(DEMO_STORAGE_KEYS.SEED_MODE, stressMode === 'empty' ? 'empty' : 'populated');
-    const data = buildStressFixture(stressMode, getLocale());
+    const data = buildStressFixture(stressMode, currentLocale);
     writeJson(DEMO_STORAGE_KEYS.CLIENTS, data.clients);
     writeJson(DEMO_STORAGE_KEYS.PLANS, data.plans);
     writeJson(DEMO_STORAGE_KEYS.ROUTINES, data.routines);
     writeJson(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, data.routineExercises);
     writeJson(DEMO_STORAGE_KEYS.SET_RESULTS, data.setResults);
-    return;
+    writeJson(DEMO_STORAGE_KEYS.SEED_META, { date: todayStr, locale: currentLocale, dirty: true });
+    return true;
   }
 
-  if (!force && readString(DEMO_STORAGE_KEYS.CLIENTS)) return;
+  const hasClients = Boolean(readString(DEMO_STORAGE_KEYS.CLIENTS));
+  const meta = readJson<DemoSeedMeta | null>(DEMO_STORAGE_KEYS.SEED_META, null);
+  if (!force && hasClients && !shouldRefreshDemoSeed(meta, todayStr, currentLocale)) {
+    return false;
+  }
 
   writeString(DEMO_STORAGE_KEYS.DEV_MODE, 'true');
   writeString(DEMO_STORAGE_KEYS.SEED_MODE, mode);
 
   const data = mode === 'empty'
     ? { clients: [], plans: [], routines: [], routineExercises: [], setResults: [] }
-    : generateDemoSeedData();
+    : generateDemoSeedData(currentLocale);
 
   writeJson(DEMO_STORAGE_KEYS.CLIENTS, data.clients);
   writeJson(DEMO_STORAGE_KEYS.PLANS, data.plans);
   writeJson(DEMO_STORAGE_KEYS.ROUTINES, data.routines);
   writeJson(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, data.routineExercises);
   writeJson(DEMO_STORAGE_KEYS.SET_RESULTS, data.setResults);
+  writeJson(DEMO_STORAGE_KEYS.SEED_META, { date: todayStr, locale: currentLocale, dirty: false });
+  return true;
 }
 
 export function resetDemoDataToPopulated(): void {

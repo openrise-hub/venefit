@@ -543,7 +543,7 @@ function DeleteExerciseDialog({
               {t('Cancelar', 'Cancel')}
             </Button>
             <Button size="sm" variant="danger" onPress={onConfirm} className="text-xs font-bold">
-              {t('Eliminar Ejercicio', 'Remove Exercise')}
+              {t('Eliminar ejercicio', 'Remove exercise')}
             </Button>
           </div>
         </ModalDialog>
