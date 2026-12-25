@@ -146,7 +146,7 @@ export default function ClientHeader({
   );
 
   return (
-    <section aria-label={t(`Perfil de ${client.name}`, `${client.name} profile`)} className="mb-3 rounded-xl border border-border bg-surface px-3 py-2.5 sm:px-4 sm:py-3">
+    <section aria-label={t(`Perfil de ${client.name}`, `${client.name} profile`)} className="pb-3 mb-3 border-b border-border/80">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 rounded-lg flex items-center justify-center text-sm font-bold shrink-0 border border-emerald-500/30 bg-emerald-500/12 text-emerald-500">

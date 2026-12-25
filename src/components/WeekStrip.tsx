@@ -40,7 +40,7 @@ function resolveDateShortcut(e: KeyboardEvent): 'prev' | 'next' | 'today' | null
 function resolveDayButtonClass(isSelected: boolean, isToday: boolean): string {
   if (isSelected) return 'bg-emerald-500 border-emerald-500 text-slate-950 font-bold';
   if (isToday) return 'bg-emerald-500/10 border-emerald-500/45 text-emerald-500 font-bold hover:bg-emerald-500/18';
-  return 'bg-surface-secondary/50 border-transparent hover:border-border hover:bg-surface-secondary text-foreground/85';
+  return 'bg-surface/60 border-transparent hover:border-border hover:bg-surface text-foreground/85';
 }
 
 export default function WeekStrip({
@@ -85,7 +85,7 @@ export default function WeekStrip({
   const monthName = rawMonthName.charAt(0).toUpperCase() + rawMonthName.slice(1);
 
   return (
-    <section aria-label={t('Selector de fecha y semana', 'Date and week selector')} className="mb-3 rounded-xl border border-border bg-surface p-2.5 sm:p-3 space-y-2.5">
+    <section aria-label={t('Selector de fecha y semana', 'Date and week selector')} className="pb-3 mb-4 border-b border-border/80 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <span className="text-xs sm:text-sm font-bold tracking-tight text-foreground truncate font-heading">
