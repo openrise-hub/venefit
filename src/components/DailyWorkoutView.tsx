@@ -27,6 +27,7 @@ import {
 import type { DayRoutine, DayWorkoutState, Exercise, RoutineExercise, SetFieldUpdate, TitleEditState, WeightUnit } from '../types';
 import ExerciseCard from './ExerciseCard';
 import ExerciseSelectorModal from './ExerciseSelectorModal';
+import { DailyWorkoutSkeleton } from './LoadingSkeletons';
 import RestTimer from './RestTimer';
 
 const IMMEDIATE_SET_FIELDS = new Set<SetFieldUpdate['field']>(['completed', 'rir', 'prefill']);
@@ -523,13 +524,7 @@ export default function DailyWorkoutView({
   );
 
   if (viewState.status === 'loading') {
-    return (
-      <div className="space-y-3" role="status" aria-busy="true" aria-label={t('Cargando entrenamiento', 'Loading workout')}>
-        <div className="h-16 rounded-xl border border-border bg-surface animate-pulse" />
-        <div className="h-52 rounded-xl border border-border bg-surface animate-pulse" />
-        <div className="h-52 rounded-xl border border-border bg-surface animate-pulse" />
-      </div>
-    );
+    return <DailyWorkoutSkeleton />;
   }
 
   if (viewState.status === 'error') {

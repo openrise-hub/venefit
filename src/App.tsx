@@ -14,6 +14,7 @@ import PwaPrompt from './components/PwaPrompt';
 import ToastContainer from './components/ToastContainer';
 import DemoBanner from './components/DemoBanner';
 import EditClientModal from './components/EditClientModal';
+import { WorkspaceSkeleton } from './components/LoadingSkeletons';
 import { deleteClient, getClientPlans, getClients } from './lib/api';
 import { getAuthSession, restoreCloudSession, subscribeAuthChange, enablePreviewSession } from './lib/auth';
 import { useT } from './lib/i18n';
@@ -91,13 +92,7 @@ function ClientsStatusView({
 }) {
   const { t } = useT();
   if (state.status === 'loading') {
-    return (
-      <div role="status" aria-busy="true" aria-label={t('Cargando clientes', 'Loading clients')} className="space-y-3">
-        <div className="h-16 rounded-xl bg-surface border border-border animate-pulse" />
-        <div className="h-24 rounded-xl bg-surface border border-border animate-pulse" />
-        <div className="h-48 rounded-xl bg-surface border border-border animate-pulse" />
-      </div>
-    );
+    return <WorkspaceSkeleton />;
   }
   if (state.status === 'error') {
     return (
