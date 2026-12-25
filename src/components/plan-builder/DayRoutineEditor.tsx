@@ -128,7 +128,7 @@ function DayRoutineEditor({
           type="button"
           onClick={onOpenExerciseSelector}
           aria-label={t('Agregar ejercicio al día actual', 'Add exercise to current day')}
-          className="h-8 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-xs inline-flex items-center gap-1 transition-transform cursor-pointer"
+          className="h-8 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-bold text-xs inline-flex items-center gap-1 transition-transform cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5 stroke-[2.75]" aria-hidden="true" />
           <span>{t('Agregar Ejercicio', 'Add Exercise')}</span>

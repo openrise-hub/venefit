@@ -89,14 +89,14 @@ function DayTabSelector({
                   onClick={() => onSelectActiveTab(dayId)}
                   className={`shrink-0 font-bold text-xs h-8 px-3 rounded-md transition-colors cursor-pointer flex items-center gap-1.5 ${
                     isActive
-                      ? 'bg-emerald-500 text-slate-950 font-black'
+                      ? 'bg-emerald-500 text-slate-950 font-bold'
                       : 'text-muted hover:text-foreground hover:bg-surface'
                   }`}
                 >
                   <span>{dayName}</span>
                   {count !== undefined && (
                     <span
-                      className={`text-[10px] font-black px-1.5 py-0.5 rounded tabular-nums leading-none ${
+                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded tabular-nums leading-none ${
                         isActive ? 'bg-slate-950/15 text-slate-950' : 'bg-background text-muted'
                       }`}
                     >

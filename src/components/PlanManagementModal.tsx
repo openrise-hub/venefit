@@ -129,16 +129,18 @@ export default function PlanManagementModal({
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <h4 className="text-sm font-extrabold text-foreground truncate">
-                              {p.name || t('Plan de Entrenamiento', 'Training Plan')}
+                            <h4 className="text-sm font-bold text-foreground truncate">
+                              {p.name || t('Plan de entrenamiento', 'Training plan')}
                             </h4>
-                            <Chip
-                              size="sm"
-                              variant="soft"
-                              className={`text-[10px] uppercase font-bold border h-5 px-1.5 ${status.chipClass}`}
-                            >
-                              {status.label}
-                            </Chip>
+                            {status.kind !== 'active' && (
+                              <Chip
+                                size="sm"
+                                variant="soft"
+                                className={`text-[10px] font-semibold border h-5 px-1.5 ${status.chipClass}`}
+                              >
+                                {status.label}
+                              </Chip>
+                            )}
                           </div>
                           <p className="text-[11px] sm:text-xs text-muted font-medium mt-0.5 tabular-nums">
                             {p.start_date || '--'} {t('a', 'to')} {p.end_date || '--'}

@@ -1,7 +1,7 @@
 import type React from 'react';
 import { useState } from 'react';
 import { Button } from '@heroui/react';
-import { ArrowLeft, ArrowRight, Eye, EyeOff, LogIn, RefreshCw, UserPlus } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, LogIn, RefreshCw, UserPlus } from 'lucide-react';
 import { enablePreviewSession, loginTrainer, registerTrainer } from '../lib/auth';
 import { useT, type Locale } from '../lib/i18n';
 import { showToast } from '../lib/toastStore';
@@ -24,7 +24,7 @@ const AUTH_COPY: Record<Locale, Record<AuthMode, AuthCopy>> = {
   es: {
     login: {
       title: 'Iniciar sesión',
-      subtitle: 'Gestiona tus atletas, rutinas semanales y registro de series en un solo lugar',
+      subtitle: 'Atletas, programas semanales y registro de series.',
       submitLabel: 'Iniciar sesión',
       loadingLabel: 'Iniciando sesión…',
       switchPrompt: '¿Aún no tienes cuenta? Regístrate',
@@ -33,7 +33,7 @@ const AUTH_COPY: Record<Locale, Record<AuthMode, AuthCopy>> = {
     },
     register: {
       title: 'Crear cuenta',
-      subtitle: 'Crea tu cuenta de entrenador para gestionar clientes, planes y progreso',
+      subtitle: 'Crea tu cuenta de entrenador.',
       submitLabel: 'Crear cuenta',
       loadingLabel: 'Creando cuenta…',
       switchPrompt: '¿Ya tienes cuenta? Inicia sesión',
@@ -44,7 +44,7 @@ const AUTH_COPY: Record<Locale, Record<AuthMode, AuthCopy>> = {
   en: {
     login: {
       title: 'Log in',
-      subtitle: 'Manage your athletes, weekly programs, and set logging in one place',
+      subtitle: 'Athletes, weekly programs, and set logs.',
       submitLabel: 'Log in',
       loadingLabel: 'Logging in…',
       switchPrompt: "Don't have an account yet? Sign up",
@@ -53,7 +53,7 @@ const AUTH_COPY: Record<Locale, Record<AuthMode, AuthCopy>> = {
     },
     register: {
       title: 'Create account',
-      subtitle: 'Create your coach account to manage clients, training blocks, and progress',
+      subtitle: 'Set up your coach account.',
       submitLabel: 'Create account',
       loadingLabel: 'Creating account…',
       switchPrompt: 'Already have an account? Log in',
@@ -155,7 +155,7 @@ export default function AuthView({
 
           <div className="flex flex-col items-center text-center space-y-2">
             <VenefitLogo className="w-14 h-14 rounded-2xl border border-border shrink-0" label="Venefit" />
-            <h1 className="text-xl font-black font-heading tracking-tight text-foreground">{copy.title}</h1>
+            <h1 className="text-xl font-bold font-heading tracking-tight text-foreground">{copy.title}</h1>
             <p className="text-xs text-muted leading-relaxed">{copy.subtitle}</p>
           </div>
 
@@ -221,7 +221,7 @@ export default function AuthView({
             <Button
               type="submit"
               variant="primary"
-              className="w-full h-11 mt-1 font-black text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl flex items-center justify-center gap-2"
+              className="w-full h-11 mt-1 font-bold text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl flex items-center justify-center gap-2"
               isDisabled={loading}
             >
               {loading ? (
@@ -256,7 +256,6 @@ export default function AuthView({
               className="w-full h-10 px-3 rounded-xl border border-border bg-surface-secondary/40 hover:bg-surface-secondary text-xs font-semibold text-muted hover:text-foreground flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
               <span>{t('Explorar con datos de ejemplo', 'Explore with sample data')}</span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           </div>
         </div>

@@ -133,7 +133,7 @@ function PlanMetadataForm({
                 }
               }}
               aria-label={t('Número de semanas de duración', 'Duration in weeks')}
-              className="w-14 h-9 text-center font-black text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:border-emerald-500 tabular-nums"
+              className="w-14 h-9 text-center font-bold text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:border-emerald-500 tabular-nums"
             />
             <button
               type="button"
@@ -167,7 +167,7 @@ function PlanMetadataForm({
                 onClick={() => setStartDayId(d.id)}
                 className={`w-full h-9 rounded-lg text-xs font-bold border transition-colors cursor-pointer flex items-center justify-center active:scale-95 ${
                   isSelected
-                    ? 'bg-surface-secondary border-emerald-500 text-emerald-500 font-black ring-1 ring-emerald-500/30'
+                    ? 'bg-surface-secondary border-emerald-500 text-emerald-500 font-bold ring-1 ring-emerald-500/30'
                     : 'bg-background border-border text-muted hover:text-foreground hover:border-foreground/30'
                 }`}
               >
@@ -193,18 +193,16 @@ function PlanMetadataForm({
           <span className="font-bold text-foreground block">{t('Comencé antes de hoy', 'Started before today')}</span>
           <span className="text-[11px] text-muted">
             {t(
-              'Ajusta el inicio al día seleccionado de la semana en curso (retroactivo) en lugar de la próxima ocurrencia.',
-              'Anchors the start to the selected day in the current week (retroactive) instead of the next upcoming occurrence.'
+              'Inicia en la semana actual en lugar de la próxima.',
+              'Starts in the current week instead of the next.'
             )}
           </span>
         </div>
       </label>
 
       {computedRange && (
-        <div className="flex items-center gap-3 p-2.5 rounded-lg border border-border bg-surface-secondary/50">
-          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-500 shrink-0">
-            <Calendar className="w-4 h-4" aria-hidden="true" />
-          </div>
+        <div className="flex items-center gap-2.5 p-2.5 rounded-lg border border-border bg-surface-secondary/50">
+          <Calendar className="w-4 h-4 text-emerald-500 shrink-0" aria-hidden="true" />
           <div className="min-w-0 flex-1">
             <div className="text-xs font-bold text-foreground truncate">{computedRange.formattedText}</div>
             <div className="text-[11px] text-muted flex items-center gap-1.5 mt-0.5 flex-wrap">

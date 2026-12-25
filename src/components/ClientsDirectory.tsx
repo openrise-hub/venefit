@@ -36,7 +36,7 @@ export default function ClientsDirectory({
     <section aria-label={t('Directorio de Clientes', 'Client Directory')} className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <h1 className="text-lg sm:text-xl font-black tracking-tight text-foreground font-heading">
+          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground font-heading">
             {t('Clientes', 'Clients')}
           </h1>
           <span className="h-6 px-2 rounded-md border border-border bg-surface text-xs font-bold text-muted flex items-center tabular-nums">
@@ -54,7 +54,7 @@ export default function ClientsDirectory({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={t('Buscar por nombre u objetivo...', 'Search by name or goal...')}
+              placeholder={t('Buscar por nombre u objetivo…', 'Search by name or goal…')}
               aria-label={t('Buscar clientes', 'Search clients')}
               className="w-full h-10 sm:h-9 pl-9 pr-8 rounded-lg border border-border bg-surface text-foreground text-sm sm:text-xs font-medium placeholder:text-muted focus:outline-none focus:border-emerald-500"
             />
@@ -74,19 +74,17 @@ export default function ClientsDirectory({
             type="button"
             onClick={onOpenNewClient}
             aria-label={t('Crear nuevo cliente', 'Create new client')}
-            className="h-10 sm:h-9 px-3.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-xs flex items-center gap-1.5 shrink-0 transition-transform cursor-pointer"
+            className="h-10 sm:h-9 px-3.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-bold text-xs flex items-center gap-1.5 shrink-0 transition-transform cursor-pointer"
           >
-            <Plus className="w-4 h-4 stroke-[2.75]" aria-hidden="true" />
-            <span>{t('Nuevo', 'New')}</span>
+            <Plus className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
+            <span>{t('Nuevo cliente', 'New client')}</span>
           </button>
         </div>
       </div>
 
       {clients.length === 0 && (
         <div className="rounded-xl border border-border bg-surface p-8 text-center">
-          <div className="w-12 h-12 mx-auto rounded-xl border border-emerald-500/30 bg-emerald-500/10 flex items-center justify-center text-emerald-500 mb-3">
-            <Users className="w-6 h-6" aria-hidden="true" />
-          </div>
+          <Users className="w-6 h-6 text-emerald-500 mx-auto mb-2.5" aria-hidden="true" />
           <h2 className="text-base font-bold text-foreground mb-1">
             {t('Sin clientes registrados', 'No clients registered yet')}
           </h2>
@@ -99,10 +97,10 @@ export default function ClientsDirectory({
           <button
             type="button"
             onClick={onOpenNewClient}
-            className="h-10 px-4 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs inline-flex items-center gap-1.5 cursor-pointer"
+            className="h-10 px-4 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <Plus className="w-4 h-4 stroke-[2.75]" aria-hidden="true" />
-            <span>{t('Agregar Primer Cliente', 'Add First Client')}</span>
+            <Plus className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
+            <span>{t('Agregar cliente', 'Add client')}</span>
           </button>
         </div>
       )}
