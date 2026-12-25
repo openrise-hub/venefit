@@ -213,19 +213,14 @@ function WeeklyOverviewHeader({
       className="rounded-xl border border-border bg-surface px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
     >
       <div className="flex items-center gap-2.5 min-w-0">
-        <div className="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-500 shrink-0">
-          <Calendar className="w-4 h-4" aria-hidden="true" />
-        </div>
+        <Calendar className="w-4 h-4 text-emerald-500 shrink-0" aria-hidden="true" />
         <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-sm sm:text-base font-black font-heading text-foreground">
-              {t('Resumen Semanal', 'Weekly Overview')}
-            </h2>
-            <span className="h-5 px-2 rounded-md bg-emerald-500 text-slate-950 text-[10px] font-black uppercase tracking-wider inline-flex items-center tabular-nums">
-              {totalRoutinesInWeek} {activeDayLabel}
-            </span>
-          </div>
-          <p className="text-xs text-muted mt-0.5 truncate">{dateRangeLabel}</p>
+          <h2 className="text-sm sm:text-base font-bold font-heading text-foreground">
+            {t('Resumen semanal', 'Weekly overview')}
+          </h2>
+          <p className="text-xs text-muted mt-0.5 truncate tabular-nums">
+            {dateRangeLabel} · {totalRoutinesInWeek} {activeDayLabel}
+          </p>
         </div>
       </div>
 
@@ -233,10 +228,10 @@ function WeeklyOverviewHeader({
         type="button"
         onClick={onOpenPlanBuilder}
         aria-label={t('Crear o modificar plan de entrenamiento', 'Create or edit training plan')}
-        className="h-8 px-3 rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/18 text-emerald-500 font-bold text-xs inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+        className="h-8 px-3 rounded-lg border border-border bg-surface-secondary hover:border-emerald-500/50 text-emerald-500 font-semibold text-xs inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
       >
-        <Plus className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
-        <span>{t('Nuevo Plan', 'New Plan')}</span>
+        <Plus className="w-3.5 h-3.5 stroke-[2.25]" aria-hidden="true" />
+        <span>{t('Nuevo plan', 'New plan')}</span>
       </button>
     </section>
   );

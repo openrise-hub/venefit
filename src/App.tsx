@@ -116,26 +116,24 @@ function ClientsStatusView({
   if (state.status === 'empty') {
     return (
       <div className="my-6 rounded-xl border border-border bg-surface p-8 flex flex-col items-center justify-center text-center">
-        <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-500 mb-3">
-          <Users className="w-6 h-6" aria-hidden="true" />
-        </div>
-        <h1 className="text-lg font-black mb-1 text-foreground font-heading">
-          {t('Bienvenido a Venefit', 'Welcome to Venefit')}
+        <Users className="w-6 h-6 text-emerald-500 mb-2.5" aria-hidden="true" />
+        <h1 className="text-lg font-bold mb-1 text-foreground font-heading">
+          {t('Sin clientes todavía', 'No clients yet')}
         </h1>
         <p className="text-xs text-muted max-w-sm mb-4 leading-relaxed">
           {t(
-            'Agrega un cliente para comenzar a crear mesociclos de entrenamiento y registrar rutinas diarias.',
-            'Add a client to start building training mesocycles and logging daily sessions.'
+            'Agrega un cliente para crear planes de entrenamiento y registrar sesiones diarias.',
+            'Add a client to build training programs and log daily sessions.'
           )}
         </p>
         <button
           type="button"
           onClick={onOpenNewClient}
           aria-label={t('Agregar primer cliente', 'Add first client')}
-          className="h-10 px-4 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-xs inline-flex items-center gap-1.5 transition-transform cursor-pointer"
+          className="h-10 px-4 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 transition-transform cursor-pointer"
         >
-          <Plus className="w-4 h-4 stroke-[2.75]" aria-hidden="true" />
-          <span>{t('Agregar Primer Cliente', 'Add First Client')}</span>
+          <Plus className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
+          <span>{t('Agregar cliente', 'Add client')}</span>
         </button>
       </div>
     );
@@ -399,7 +397,7 @@ export default function App() {
 
   return (
     <div className="min-h-dvh flex flex-col font-sans antialiased bg-background text-foreground transition-colors">
-      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-emerald-500 focus:text-slate-950 focus:font-black focus:rounded-lg">
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-emerald-500 focus:text-slate-950 focus:font-bold focus:rounded-lg">
         {t('Saltar al contenido principal', 'Skip to main content')}
       </a>
 

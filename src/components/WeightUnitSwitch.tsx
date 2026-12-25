@@ -40,8 +40,8 @@ export default function WeightUnitSwitch({
             }}
             className={`h-full rounded-md uppercase tracking-wide transition-colors cursor-pointer select-none ${itemClass} ${
               active
-                ? 'bg-emerald-500 text-slate-950 font-black'
-                : 'text-muted hover:text-foreground font-bold'
+                ? 'bg-emerald-500 text-slate-950 font-bold'
+                : 'text-muted hover:text-foreground font-semibold'
             }`}
           >
             {unit}

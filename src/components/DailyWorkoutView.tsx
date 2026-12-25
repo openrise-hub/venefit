@@ -100,10 +100,8 @@ function EmptyWorkoutCard({
   const { t } = useT();
   return (
     <section aria-label={t('Sin rutina programada', 'No workout scheduled')} className="rounded-xl border border-border bg-surface p-7 sm:p-9 text-center">
-      <div className="w-11 h-11 rounded-xl border border-border bg-surface-secondary flex items-center justify-center text-emerald-500 mx-auto mb-3">
-        <CalendarX className="w-5 h-5" aria-hidden="true" />
-      </div>
-      <h2 className="text-base font-black text-foreground mb-1 font-heading">
+      <CalendarX className="w-5 h-5 text-muted mx-auto mb-2.5" aria-hidden="true" />
+      <h2 className="text-base font-bold text-foreground mb-1 font-heading">
         {hasRoutine ? t('Sesión sin ejercicios', 'Session has no exercises') : t('Día sin rutina asignada', 'No workout scheduled')}
       </h2>
       <p className="text-xs max-w-sm mx-auto mb-5 text-muted leading-relaxed">
@@ -116,20 +114,20 @@ function EmptyWorkoutCard({
           <button
             type="button"
             onClick={onOpenSelector}
-            className="h-10 px-4 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-xs inline-flex items-center gap-1.5 transition-transform cursor-pointer"
+            className="h-10 px-4 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 transition-transform cursor-pointer"
           >
-            <Plus className="w-4 h-4 stroke-[2.75]" aria-hidden="true" />
-            <span>{t('Agregar Ejercicios Hoy', 'Add Exercises Today')}</span>
+            <Plus className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
+            <span>{t('Agregar ejercicios hoy', 'Add exercises today')}</span>
           </button>
         ) : (
           <button
             type="button"
             disabled={startingSession}
             onClick={onStartAdHoc}
-            className="h-10 px-4 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 disabled:opacity-60 text-slate-950 font-black text-xs inline-flex items-center gap-1.5 transition-transform cursor-pointer"
+            className="h-10 px-4 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 disabled:opacity-60 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 transition-transform cursor-pointer"
           >
             <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
-            <span>{startingSession ? t('Iniciando...', 'Starting...') : t('Iniciar Sesión Hoy', 'Start Session Today')}</span>
+            <span>{startingSession ? t('Iniciando…', 'Starting…') : t('Iniciar sesión hoy', 'Start session today')}</span>
           </button>
         )}
         <button
@@ -218,7 +216,7 @@ function SessionSummaryHeader({
                 title={t('Toca para renombrar esta sesión', 'Tap to rename this session')}
                 className="group inline-flex items-center gap-1.5 min-w-0 max-w-full min-h-[36px] -ml-1.5 px-1.5 py-1 rounded-lg hover:bg-surface-secondary active:bg-surface-secondary transition-colors cursor-pointer text-left"
               >
-                <h2 className="text-base sm:text-lg font-black tracking-tight font-heading text-foreground truncate">
+                <h2 className="text-base sm:text-lg font-bold tracking-tight font-heading text-foreground truncate">
                   {routine.routine_name}
                 </h2>
                 <span
@@ -230,8 +228,8 @@ function SessionSummaryHeader({
               </button>
             )}
             {isSessionComplete && (
-              <span className="inline-flex items-center gap-1 h-5 px-2 rounded-md bg-emerald-500 text-slate-950 text-[10px] font-black uppercase tracking-wider">
-                <CheckCircle2 className="w-3 h-3 stroke-[2.75]" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-500">
+                <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
                 <span>{t('Completa', 'Complete')}</span>
               </span>
             )}
@@ -278,10 +276,10 @@ function SessionSummaryHeader({
             type="button"
             onClick={onOpenSelector}
             aria-label={t('Agregar ejercicio a esta rutina', 'Add exercise to this workout')}
-            className="h-8 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-xs flex items-center gap-1 transition-transform cursor-pointer"
+            className="h-8 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-bold text-xs flex items-center gap-1 transition-transform cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5 stroke-[2.75]" aria-hidden="true" />
-            <span>{t('Ejercicio', 'Exercise')}</span>
+            <Plus className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
+            <span>{t('Agregar ejercicio', 'Add exercise')}</span>
           </button>
         </div>
       </div>

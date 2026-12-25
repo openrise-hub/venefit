@@ -174,11 +174,8 @@ export default function EditExerciseTargetModal({
                   placeholder={t('Ej. Press Banca Plano con Barra', 'e.g. Flat Barbell Bench Press')}
                   className="w-full h-10 rounded-xl border border-border px-3 text-xs sm:text-sm font-bold bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-400 shadow-2xs"
                 />
-                <span className="text-[10px] text-muted block">
-                  {t(
-                    'Solo se aplica a la rutina de esta fecha y no modifica el catálogo general.',
-                    'Applies only to this date’s workout and leaves the master catalog unchanged.'
-                  )}
+                <span className="text-[11px] text-muted block">
+                  {t('Solo afecta la fecha de hoy.', 'Applies to today only.')}
                 </span>
               </div>
 

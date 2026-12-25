@@ -236,8 +236,8 @@ function SetTableRow({
       <td className="py-2 pl-3 pr-1.5 sm:pl-4 font-bold tabular-nums">
         <div className="flex flex-col items-start gap-0.5">
           <div className="flex items-center gap-1">
-            <span className={`text-xs font-black ${view.isCompleted ? 'text-emerald-500' : 'text-muted'}`}>{setNum}</span>
-            {view.isDropSet && <span className="text-[9px] font-black uppercase px-1 rounded bg-amber-500/15 text-amber-500">D</span>}
+            <span className={`text-xs font-bold ${view.isCompleted ? 'text-emerald-500' : 'text-muted'}`}>{setNum}</span>
+            {view.isDropSet && <span className="text-[9px] font-bold uppercase px-1 rounded bg-amber-500/15 text-amber-500">D</span>}
             {view.beatPrevious && (
               <TrendingUp className="w-3 h-3 text-emerald-500" aria-label={t('Superaste la sesión anterior', 'Beat last session')} />
             )}
@@ -375,9 +375,9 @@ function ExerciseHeaderTitle({
   return (
     <div className="min-w-0 flex-1">
       <div className="flex items-center gap-1.5 flex-wrap">
-        <span className="text-[11px] font-black text-muted tabular-nums font-mono">#{exIdx + 1}</span>
+        <span className="text-[11px] font-semibold text-muted tabular-nums font-mono">#{exIdx + 1}</span>
         {groupLabel && (
-          <span className="h-5 px-1.5 rounded bg-emerald-500 text-slate-950 text-[10px] font-black uppercase tracking-wider inline-flex items-center">
+          <span className="h-5 px-1.5 rounded bg-emerald-500 text-slate-950 text-[10px] font-bold inline-flex items-center">
             {groupLabel}
           </span>
         )}
@@ -426,7 +426,7 @@ function ExerciseHeaderActions({
         onClick={() => onStartRestTimer(restSec, displayName)}
         aria-label={t(`Iniciar descanso de ${restSec} segundos`, `Start ${restSec}-second rest timer`)}
         title={`${t('Descanso', 'Rest')}: ${restSec} s`}
-        className="h-8 px-2 rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/18 active:scale-95 text-emerald-500 text-[11px] font-bold flex items-center gap-1 transition-[background-color,border-color,transform] duration-150 cursor-pointer tabular-nums"
+        className="h-8 px-2 rounded-lg border border-border bg-surface-secondary hover:border-emerald-500/50 active:scale-95 text-emerald-500 text-[11px] font-semibold flex items-center gap-1 transition-[background-color,border-color,transform] duration-150 cursor-pointer tabular-nums"
       >
         <Timer className="w-3.5 h-3.5" aria-hidden="true" />
         <span>{restSec}s</span>
@@ -455,7 +455,7 @@ function ExerciseHeaderActions({
       </div>
 
       {onOpenDelete && (
-        <button type="button" onClick={onOpenDelete} aria-label={t(`Eliminar ${displayName} de la rutina de hoy`, `Remove ${displayName} from today’s workout`)} title={t('Quitar de hoy', 'Remove from today')} className="w-8 h-8 rounded-lg text-muted hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center transition-colors cursor-pointer">
+        <button type="button" onClick={onOpenDelete} aria-label={t(`Eliminar ${displayName} de la rutina de hoy`, `Remove ${displayName} from today’s workout`)} title={t('Quitar de hoy', 'Remove from today')} className="w-8 h-8 rounded-lg text-muted hover:text-rose-400 hover:bg-surface-secondary flex items-center justify-center transition-colors cursor-pointer">
           <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
       )}
@@ -523,10 +523,8 @@ function DeleteExerciseDialog({
     <ModalBackdrop isOpen onOpenChange={(open) => !open && onClose()}>
       <ModalContainer size="sm" placement="center" className="p-4">
         <ModalDialog className="w-full max-w-sm mx-auto p-5 border border-border bg-surface rounded-xl">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-9 h-9 rounded-lg bg-rose-500/12 border border-rose-500/25 flex items-center justify-center text-rose-400 shrink-0">
-              <Trash2 className="w-4 h-4" aria-hidden="true" />
-            </div>
+          <div className="flex items-start gap-2.5 mb-3">
+            <Trash2 className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" aria-hidden="true" />
             <div>
               <ModalHeading className="text-sm font-bold text-foreground">
                 {t('¿Quitar de la rutina de hoy?', 'Remove from today’s workout?')}
@@ -671,7 +669,7 @@ function ExerciseCard({
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left border-collapse" aria-label={t(`Tabla de series para ${displayName}`, `Set log table for ${displayName}`)}>
             <thead>
-              <tr className="text-[10px] font-bold uppercase tracking-wider text-muted border-b border-border bg-surface-secondary/40">
+              <tr className="text-[11px] font-semibold text-muted border-b border-border bg-surface-secondary/40">
                 <th scope="col" className="py-2 pl-3 pr-1.5 sm:pl-4 w-10">{t('Set', 'Set')}</th>
                 {hasPrevious && <th scope="col" className="hidden sm:table-cell py-2 px-1.5 w-24">{t('Anterior', 'Previous')}</th>}
                 <th scope="col" className="py-2 px-1.5 sm:px-2.5">{t('Peso', 'Weight')}</th>

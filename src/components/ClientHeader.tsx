@@ -61,7 +61,7 @@ function ClientDeleteControl({
       onClick={onAskConfirm}
       aria-label={t(`Eliminar cliente ${clientName}`, `Delete client ${clientName}`)}
       title={t('Eliminar cliente', 'Delete client')}
-      className="w-8 h-8 rounded-lg text-muted hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center transition-colors cursor-pointer"
+      className="w-8 h-8 rounded-lg text-muted hover:text-rose-400 hover:bg-surface-secondary flex items-center justify-center transition-colors cursor-pointer"
     >
       <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
     </button>
@@ -145,12 +145,12 @@ export default function ClientHeader({
     <section aria-label={t(`Perfil de ${client.name}`, `${client.name} profile`)} className="mb-3 rounded-xl border border-border bg-surface px-3 py-2.5 sm:px-4 sm:py-3">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-lg flex items-center justify-center text-sm font-black shrink-0 border border-emerald-500/30 bg-emerald-500/12 text-emerald-500">
+          <div className="w-9 h-9 rounded-lg flex items-center justify-center text-sm font-semibold shrink-0 border border-border bg-surface-secondary text-foreground">
             {client.name.charAt(0).toUpperCase() || 'C'}
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 min-w-0">
-              <h1 className="text-sm sm:text-base font-black tracking-tight text-foreground truncate font-heading">
+              <h1 className="text-sm sm:text-base font-bold tracking-tight text-foreground truncate font-heading">
                 {client.name}
               </h1>
               <button
@@ -158,7 +158,7 @@ export default function ClientHeader({
                 onClick={() => setOverlay('plan_manager')}
                 aria-label={t(`Gestionar planes de ${client.name}. ${planCountLabel}`, `Manage plans for ${client.name}. ${planCountLabel}`)}
                 title={t('Ver y gestionar mesociclos', 'View and manage training blocks')}
-                className="inline-flex items-center gap-1 h-6 pl-2 pr-1.5 rounded-md border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 hover:border-emerald-500/60 active:scale-95 text-emerald-500 text-[11px] font-bold shrink-0 transition-[background-color,border-color,color,transform] duration-150 cursor-pointer tabular-nums"
+                className="inline-flex items-center gap-1 h-6 pl-2 pr-1.5 rounded-md border border-border bg-surface-secondary hover:border-emerald-500/50 active:scale-95 text-foreground hover:text-emerald-500 text-[11px] font-semibold shrink-0 transition-[background-color,border-color,color,transform] duration-150 cursor-pointer tabular-nums"
               >
                 <Calendar className="w-3 h-3" aria-hidden="true" />
                 <span>{planCountLabel}</span>
@@ -183,10 +183,10 @@ export default function ClientHeader({
               type="button"
               onClick={onOpenPlanBuilder}
               aria-label={t('Crear nuevo plan de entrenamiento', 'Create new training plan')}
-              className="h-8 px-2.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/18 text-emerald-500 font-bold text-xs flex items-center gap-1 active:scale-95 transition-[background-color,border-color,color,transform] duration-150 cursor-pointer"
+              className="h-8 px-2.5 rounded-lg border border-border bg-surface-secondary hover:border-emerald-500/50 text-emerald-500 font-semibold text-xs flex items-center gap-1 active:scale-95 transition-[background-color,border-color,color,transform] duration-150 cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
-              <span>{t('Plan', 'Plan')}</span>
+              <Plus className="w-3.5 h-3.5 stroke-[2.25]" aria-hidden="true" />
+              <span>{t('Nuevo plan', 'New plan')}</span>
             </button>
 
             {onUpdateClient && (

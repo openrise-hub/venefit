@@ -38,7 +38,7 @@ function resolveDateShortcut(e: KeyboardEvent): 'prev' | 'next' | 'today' | null
 }
 
 function resolveDayButtonClass(isSelected: boolean, isToday: boolean): string {
-  if (isSelected) return 'bg-emerald-500 border-emerald-500 text-slate-950 font-black';
+  if (isSelected) return 'bg-emerald-500 border-emerald-500 text-slate-950 font-bold';
   if (isToday) return 'bg-emerald-500/10 border-emerald-500/45 text-emerald-500 font-bold hover:bg-emerald-500/18';
   return 'bg-surface-secondary/50 border-transparent hover:border-border hover:bg-surface-secondary text-foreground/85';
 }
@@ -88,7 +88,7 @@ export default function WeekStrip({
     <section aria-label={t('Selector de fecha y semana', 'Date and week selector')} className="mb-3 rounded-xl border border-border bg-surface p-2.5 sm:p-3 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-xs sm:text-sm font-black tracking-tight text-foreground truncate font-heading">
+          <span className="text-xs sm:text-sm font-bold tracking-tight text-foreground truncate font-heading">
             {monthName}
           </span>
 
@@ -149,7 +149,7 @@ export default function WeekStrip({
                 onClick={() => onToggleViewMode('daily')}
                 aria-pressed={viewMode === 'daily'}
                 className={`h-full px-2.5 rounded-md text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  viewMode === 'daily' ? 'bg-emerald-500 text-slate-950 font-black' : 'text-muted hover:text-foreground'
+                  viewMode === 'daily' ? 'bg-emerald-500 text-slate-950 font-bold' : 'text-muted hover:text-foreground'
                 }`}
               >
                 <CalendarDays className="w-3.5 h-3.5" aria-hidden="true" />
@@ -160,7 +160,7 @@ export default function WeekStrip({
                 onClick={() => onToggleViewMode('weekly')}
                 aria-pressed={viewMode === 'weekly'}
                 className={`h-full px-2.5 rounded-md text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  viewMode === 'weekly' ? 'bg-emerald-500 text-slate-950 font-black' : 'text-muted hover:text-foreground'
+                  viewMode === 'weekly' ? 'bg-emerald-500 text-slate-950 font-bold' : 'text-muted hover:text-foreground'
                 }`}
               >
                 <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
@@ -189,10 +189,10 @@ export default function WeekStrip({
               aria-label={`${day.dayName} ${day.dayNum} ${monthName}${todaySuffix}${workoutSuffix}${selectedSuffix}`}
               className={`w-full min-h-[54px] flex flex-col items-center justify-center py-1.5 px-0.5 rounded-lg border transition-colors active:scale-95 cursor-pointer text-center ${resolveDayButtonClass(isSelected, isToday)}`}
             >
-              <span className="text-[10px] font-bold uppercase tracking-wider opacity-80 leading-none">{day.dayName}</span>
-              <span className="text-sm font-black mt-1 leading-none tabular-nums">{day.dayNum}</span>
-              <span className="mt-1.5 h-1.5 flex items-center justify-center" aria-hidden="true">
-                {hasWorkout && <span className={`w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-slate-950' : 'bg-emerald-500'}`} />}
+              <span className="text-[11px] font-medium opacity-85 leading-none">{day.dayName}</span>
+              <span className="text-sm font-bold mt-1 leading-none tabular-nums">{day.dayNum}</span>
+              <span className="mt-1.5 h-1 flex items-center justify-center" aria-hidden="true">
+                {hasWorkout && <span className={`w-4 h-0.5 rounded-full ${isSelected ? 'bg-slate-950' : 'bg-emerald-500'}`} />}
               </span>
             </button>
           );

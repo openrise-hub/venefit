@@ -68,7 +68,7 @@ function ClientRoster({
             type="text"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            placeholder={t('Filtrar atleta...', 'Filter athlete...')}
+            placeholder={t('Filtrar atleta…', 'Filter athlete…')}
             aria-label={t('Filtrar lista de clientes', 'Filter client list')}
             className="w-full h-8 pl-8 pr-7 rounded-lg border border-border bg-background text-xs text-foreground placeholder:text-muted focus:outline-none focus:border-emerald-500"
           />
@@ -106,7 +106,7 @@ function ClientRoster({
                 }`}
               >
                 <div
-                  className={`w-7 h-7 rounded-md flex items-center justify-center text-xs font-black shrink-0 ${
+                  className={`w-7 h-7 rounded-md flex items-center justify-center text-xs font-bold shrink-0 ${
                     isSelected ? 'bg-emerald-500 text-slate-950' : 'bg-surface-secondary text-muted border border-border'
                   }`}
                 >
@@ -145,12 +145,9 @@ export default function DesktopSidebar({
       <div className="h-14 px-3.5 border-b border-border flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <VenefitLogo className="w-8 h-8 rounded-lg border border-border shrink-0" />
-          <div className="flex items-center gap-1.5 min-w-0">
-            <span className="font-black text-base tracking-tight font-heading text-foreground">Venefit</span>
-            <span className="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/12 text-emerald-500 border border-emerald-500/25">
-              PRO
-            </span>
-          </div>
+          <span translate="no" className="font-bold text-base tracking-tight font-heading text-foreground truncate">
+            Venefit
+          </span>
         </div>
         <div className="flex items-center gap-1 shrink-0">
           <LanguageSwitch variant="workspace" notifyOnSwitch />
@@ -178,7 +175,7 @@ export default function DesktopSidebar({
           <button
             type="button"
             onClick={onOpenPlanBuilder}
-            className="w-full h-9 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 transition-[background-color,transform] duration-150 cursor-pointer"
+            className="w-full h-9 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 transition-[background-color,transform] duration-150 cursor-pointer"
           >
             <Plus className="w-4 h-4 stroke-[2.75]" aria-hidden="true" />
             <span>{t('Nuevo Plan', 'New Plan')}</span>
@@ -188,18 +185,18 @@ export default function DesktopSidebar({
 
       <div className="flex-1 min-h-0 flex flex-col p-3">
         <div className="flex items-center justify-between mb-2 px-1">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-muted">
-            {t('Atletas activos', 'Active athletes')}
+          <span className="text-xs font-semibold text-muted">
+            {t('Atletas', 'Athletes')}
           </span>
           <button
             type="button"
             onClick={onOpenNewClient}
             aria-label={t('Agregar nuevo cliente', 'Add new client')}
             title={t('Agregar nuevo cliente', 'Add new client')}
-            className="h-6 px-2 rounded-md text-[11px] font-bold text-emerald-500 hover:bg-emerald-500/10 flex items-center gap-1 transition-colors cursor-pointer"
+            className="h-6 px-2 rounded-md text-[11px] font-semibold text-emerald-500 hover:bg-surface-secondary flex items-center gap-1 transition-colors cursor-pointer"
           >
             <Plus className="w-3 h-3 stroke-[2.5]" aria-hidden="true" />
-            <span>{t('Nuevo', 'New')}</span>
+            <span>{t('Agregar', 'Add')}</span>
           </button>
         </div>
 

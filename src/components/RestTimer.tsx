@@ -150,20 +150,14 @@ export default function RestTimer({ initialSeconds = 90, exerciseLabel, onClose 
 
       <div className="px-3 py-2.5 flex items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div
-            className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${
-              isFinished ? 'bg-rose-500/15 border-rose-500/40 text-rose-500' : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500'
-            }`}
-          >
-            <Timer className="w-4 h-4" aria-hidden="true" />
-          </div>
+          <Timer className={`w-4 h-4 shrink-0 ${isFinished ? 'text-rose-500' : 'text-emerald-500'}`} aria-hidden="true" />
 
           <div className="min-w-0">
             <div className="flex items-baseline gap-1.5">
-              <span className={`text-lg sm:text-xl font-black tracking-tight tabular-nums font-mono leading-none ${isFinished ? 'text-rose-500' : 'text-foreground'}`}>
+              <span className={`text-lg sm:text-xl font-bold tracking-tight tabular-nums font-mono leading-none ${isFinished ? 'text-rose-500' : 'text-foreground'}`}>
                 {formatTime(timeLeft)}
               </span>
-              <span className={`text-[10px] font-bold uppercase tracking-wider shrink-0 ${isFinished ? 'text-rose-500 inline' : 'text-muted hidden sm:inline'}`}>
+              <span className={`text-xs font-medium shrink-0 ${isFinished ? 'text-rose-500 inline' : 'text-muted hidden sm:inline'}`}>
                 {isFinished ? t('Listo', 'Done') : t('Descanso', 'Rest')}
               </span>
             </div>
