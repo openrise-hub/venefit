@@ -148,6 +148,11 @@
   overscroll-behavior: contain;
 }
 
+.catalog-row {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 58px;
+}
+
 .font-display {
   font-family: var(--font-display);
 }

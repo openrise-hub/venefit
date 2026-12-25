@@ -7,7 +7,6 @@ import {
   ModalHeading,
   ModalBody,
   ModalFooter,
-  ModalCloseTrigger,
   Button,
   Chip,
   Card,
@@ -18,6 +17,7 @@ import type { ClientPlan, PlanStatus } from '../types';
 import { deletePlan, toggleArchivePlan } from '../lib/api';
 import { useT } from '../lib/i18n';
 import { formatDateISO } from '../lib/utils';
+import ModalCloseButton from './ModalCloseButton';
 
 interface PlanManagementModalProps {
   isOpen: boolean;
@@ -82,21 +82,11 @@ export default function PlanManagementModal({
     <ModalBackdrop isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
       <ModalContainer size="lg" placement="center" className="p-2 sm:p-4">
         <ModalDialog className="w-full max-w-2xl mx-auto overflow-hidden border border-border bg-surface rounded-xl">
-          <ModalHeader className="flex items-start sm:items-center justify-between border-b border-border pb-3.5 gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl border border-emerald-500/30 bg-emerald-500/10 flex items-center justify-center shrink-0 text-emerald-400">
-                <Calendar className="w-5 h-5" aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <ModalHeading className="text-sm sm:text-base font-extrabold text-foreground tracking-tight">
-                  {t(`Mesociclos y Planes: ${clientName}`, `Programs & Blocks: ${clientName}`)}
-                </ModalHeading>
-                <p className="text-[11px] sm:text-xs font-medium text-muted truncate">
-                  {t('Historial de periodización, estado de mesociclos y archivado', 'Periodization history, active blocks, and archiving')}
-                </p>
-              </div>
-            </div>
-            <ModalCloseTrigger onClick={onClose} aria-label={t('Cerrar modal de gestión de planes', 'Close plans modal')} />
+          <ModalHeader className="flex items-center justify-between border-b border-border pb-3.5 gap-2">
+            <ModalHeading className="text-sm sm:text-base font-bold text-foreground tracking-tight min-w-0 truncate">
+              {t(`Planes de ${clientName}`, `Programs: ${clientName}`)}
+            </ModalHeading>
+            <ModalCloseButton onClick={onClose} ariaLabel={t('Cerrar modal de gestión de planes', 'Close plans modal')} />
           </ModalHeader>
 
           <ModalBody className="py-4 sm:py-5 space-y-3.5 max-h-[70vh] overflow-y-auto">
