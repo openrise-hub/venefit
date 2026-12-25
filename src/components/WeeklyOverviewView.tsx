@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Calendar, CheckCircle2, ChevronRight, Coffee, Plus } from 'lucide-react';
+import { AlertCircle, Calendar, CheckCircle2, ChevronRight, Coffee, Plus, RotateCcw } from 'lucide-react';
 import { getIntlLocale, useT } from '../lib/i18n';
 import { translateExerciseName, translateMuscle } from '../lib/i18nCatalog';
 import { useWeekRoutinesList } from '../lib/useWorkoutData';
@@ -177,10 +177,11 @@ export default function WeeklyOverviewView({
 }: WeeklyOverviewViewProps) {
   const { locale, t } = useT();
   const currentWeekDays = getWeekDates(selectedDateStr, locale);
-  const { weekData } = useWeekRoutinesList(clientId, currentWeekDays.map((d) => d.dateStr));
+  const { weekData, isError, mutateWeek } = useWeekRoutinesList(clientId, currentWeekDays.map((d) => d.dateStr));
   const [todayStr] = useState(() => formatDateISO(new Date()));
 
   const totalRoutinesInWeek = Object.values(weekData).filter((d) => Boolean(d?.routine)).length;
+  const hasWeekError = Boolean(isError) && Object.keys(weekData).length === 0;
   const monthName = new Date(`${selectedDateStr}T00:00:00`).toLocaleDateString(getIntlLocale(locale), {
     month: 'long',
     year: 'numeric'
@@ -227,21 +228,43 @@ export default function WeeklyOverviewView({
         </button>
       </section>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-        {currentWeekDays.map((day) => (
-          <WeekDayCard
-            key={day.dateStr}
-            day={day}
-            dayWorkout={weekData[day.dateStr]}
-            isSelected={day.dateStr === selectedDateStr}
-            isToday={day.dateStr === todayStr}
-            onOpenDay={() => {
-              onSelectDate(day.dateStr);
-              onSwitchToDailyView();
-            }}
-          />
-        ))}
-      </div>
+      {hasWeekError ? (
+        <section role="alert" className="rounded-xl border border-rose-500/35 bg-surface p-7 text-center">
+          <AlertCircle className="w-6 h-6 text-rose-500 mx-auto mb-2.5" aria-hidden="true" />
+          <h3 className="text-base font-bold text-foreground mb-1 font-heading">
+            {t('No se pudo cargar la semana', 'Could not load this week')}
+          </h3>
+          <p className="text-xs text-muted max-w-sm mx-auto mb-4 leading-relaxed">
+            {isError instanceof Error && isError.message
+              ? isError.message
+              : t('Revisa tu conexión e intenta de nuevo.', 'Check your connection and try again.')}
+          </p>
+          <button
+            type="button"
+            onClick={() => void mutateWeek()}
+            className="h-10 px-4 rounded-lg border border-border bg-surface-secondary hover:border-foreground/30 text-foreground font-semibold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{t('Reintentar', 'Retry')}</span>
+          </button>
+        </section>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          {currentWeekDays.map((day) => (
+            <WeekDayCard
+              key={day.dateStr}
+              day={day}
+              dayWorkout={weekData[day.dateStr]}
+              isSelected={day.dateStr === selectedDateStr}
+              isToday={day.dateStr === todayStr}
+              onOpenDay={() => {
+                onSelectDate(day.dateStr);
+                onSwitchToDailyView();
+              }}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

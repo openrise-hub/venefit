@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSWRConfig } from 'swr';
-import { Plus, Users } from 'lucide-react';
+import { AlertCircle, Plus, RotateCcw, Users } from 'lucide-react';
 import Header from './components/Header';
 import Navigation from './components/Navigation';
 import DesktopSidebar from './components/DesktopSidebar';
@@ -80,7 +80,15 @@ function AnonymousEntry({ onAuthenticated }: { onAuthenticated: () => void }) {
 
 const LAST_CLIENT_KEY = 'venefit_last_client_id';
 
-function ClientsStatusView({ state, onOpenNewClient }: { state: ClientsState; onOpenNewClient: () => void }) {
+function ClientsStatusView({
+  state,
+  onOpenNewClient,
+  onRetry
+}: {
+  state: ClientsState;
+  onOpenNewClient: () => void;
+  onRetry: () => void;
+}) {
   const { t } = useT();
   if (state.status === 'loading') {
     return (
@@ -88,6 +96,25 @@ function ClientsStatusView({ state, onOpenNewClient }: { state: ClientsState; on
         <div className="h-16 rounded-xl bg-surface border border-border animate-pulse" />
         <div className="h-24 rounded-xl bg-surface border border-border animate-pulse" />
         <div className="h-48 rounded-xl bg-surface border border-border animate-pulse" />
+      </div>
+    );
+  }
+  if (state.status === 'error') {
+    return (
+      <div role="alert" className="my-6 rounded-xl border border-rose-500/35 bg-surface p-7 flex flex-col items-center justify-center text-center">
+        <AlertCircle className="w-6 h-6 text-rose-500 mb-2.5" aria-hidden="true" />
+        <h1 className="text-base font-bold mb-1 text-foreground font-heading">
+          {t('No se pudieron cargar tus clientes', 'Could not load your clients')}
+        </h1>
+        <p className="text-xs text-muted max-w-sm mb-4 leading-relaxed">{state.message}</p>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="h-10 px-4 rounded-lg border border-border bg-surface-secondary hover:border-foreground/30 text-foreground font-semibold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+        >
+          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>{t('Reintentar', 'Retry')}</span>
+        </button>
       </div>
     );
   }
@@ -280,18 +307,30 @@ export default function App() {
         return;
       }
       setClientsState({ status: 'loading' });
-      const data = await getClients();
-      const nextState = buildClientsState(data, targetClientId);
-      setClientsState(nextState);
-      if (nextState.status === 'ready') {
-        writeString(LAST_CLIENT_KEY, nextState.selected.id);
-        void fetchClientPlans(nextState.selected.id);
-      } else {
-        writeString(LAST_CLIENT_KEY, null);
+      try {
+        const data = await getClients();
+        const nextState = buildClientsState(data, targetClientId);
+        setClientsState(nextState);
+        if (nextState.status === 'ready') {
+          writeString(LAST_CLIENT_KEY, nextState.selected.id);
+          void fetchClientPlans(nextState.selected.id);
+        } else {
+          writeString(LAST_CLIENT_KEY, null);
+          setClientPlans([]);
+        }
+      } catch (err: unknown) {
+        const message =
+          err instanceof Error && err.message
+            ? err.message
+            : t(
+                'Revisa tu conexión e intenta cargar tu lista de clientes de nuevo.',
+                'Check your connection and try loading your client list again.'
+              );
+        setClientsState({ status: 'error', message });
         setClientPlans([]);
       }
     },
-    [fetchClientPlans]
+    [fetchClientPlans, t]
   );
 
   useEffect(() => {
@@ -401,7 +440,11 @@ export default function App() {
 
           <main id="main-content" className="flex-1 min-w-0 pb-24 lg:pb-10 px-3 sm:px-5 lg:px-7 py-3 sm:py-5">
             <div className="max-w-5xl mx-auto">
-              <ClientsStatusView state={clientsState} onOpenNewClient={openNewClient} />
+              <ClientsStatusView
+                state={clientsState}
+                onOpenNewClient={openNewClient}
+                onRetry={() => void loadClientsData()}
+              />
 
               {selectedClient && activeTab === 'workout' && (
                 <WorkoutWorkspace

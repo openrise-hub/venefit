@@ -68,8 +68,7 @@ export const getClients = (): Promise<Client[]> =>
   runApiAction({
     tag: 'getClients',
     preview: () => previewStore.getClients(),
-    cloud: async () => (await apiRequest<{ clients: Client[] }>('/api/clients')).clients,
-    fallback: []
+    cloud: async () => (await apiRequest<{ clients: Client[] }>('/api/clients')).clients
   });
 
 export const createClient = (input: ClientInput): Promise<Client> =>
@@ -146,8 +145,7 @@ export const getRoutineForDay = (clientId: string, dateStr: string): Promise<Day
         await apiRequest<{ data: DayWorkout | null }>(
           `/api/clients/${encodeURIComponent(clientId)}/routines?date=${encodeURIComponent(dateStr)}`
         )
-      ).data,
-    fallback: null
+      ).data
   });
 
 export async function getWeekRoutines(
@@ -163,8 +161,7 @@ export async function getWeekRoutines(
         await apiRequest<{ week: Record<string, DayWorkout | null> }>(
           `/api/clients/${encodeURIComponent(clientId)}/routines?dates=${encodeURIComponent(dateStrings.join(','))}`
         )
-      ).week,
-    fallback: Object.fromEntries(dateStrings.map((d) => [d, null]))
+      ).week
   });
 }
 
