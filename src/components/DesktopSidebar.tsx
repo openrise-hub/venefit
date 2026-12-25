@@ -70,7 +70,7 @@ function ClientRoster({
             onChange={(e) => setFilter(e.target.value)}
             placeholder={t('Filtrar atleta…', 'Filter athlete…')}
             aria-label={t('Filtrar lista de clientes', 'Filter client list')}
-            className="w-full h-8 pl-8 pr-7 rounded-lg border border-border bg-background text-xs text-foreground placeholder:text-muted focus:outline-none focus:border-emerald-500"
+            className="w-full h-8 pl-8 pr-7 rounded-lg border border-border bg-background text-xs text-foreground placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500"
           />
           {filter && (
             <button
@@ -113,8 +113,8 @@ function ClientRoster({
                   {c.name.charAt(0).toUpperCase()}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs font-bold truncate leading-tight">{c.name}</div>
-                  {c.goal && <div className="text-[10px] text-muted truncate mt-0.5 leading-tight">{c.goal}</div>}
+                  <div className="text-xs font-bold truncate [overflow-wrap:anywhere] leading-tight">{c.name}</div>
+                  {c.goal && <div className="text-[10px] text-muted truncate [overflow-wrap:anywhere] mt-0.5 leading-tight">{c.goal}</div>}
                 </div>
               </button>
             );
@@ -213,10 +213,10 @@ export default function DesktopSidebar({
       {currentTrainer && (
         <div className="p-3 border-t border-border flex items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">
-            <div className="text-xs font-bold text-foreground truncate">
+            <div className="text-xs font-bold text-foreground truncate [overflow-wrap:anywhere]">
               {currentTrainer.name || currentTrainer.email.split('@')[0]}
             </div>
-            <div className="text-[10px] text-muted truncate">{currentTrainer.email}</div>
+            <div className="text-[10px] text-muted truncate [overflow-wrap:anywhere]">{currentTrainer.email}</div>
           </div>
           <SignOutButton trainerLabel={currentTrainer.name || currentTrainer.email} variant="sidebar" />
         </div>

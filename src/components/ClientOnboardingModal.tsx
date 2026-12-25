@@ -251,6 +251,33 @@ function OnboardingFooter({
   );
 }
 
+function validateOnboardingStep(
+  step: 1 | 2 | 3,
+  profileName: string,
+  planName: string,
+  daysCount: number,
+  locale: Locale
+): { message: string; focusId?: string } | null {
+  if (step === 1 && !profileName.trim()) {
+    return {
+      message: locale === 'es' ? 'Ingresa el nombre del cliente' : 'Enter the client name',
+      focusId: 'new-client-name'
+    };
+  }
+  if (step === 2 && !planName.trim()) {
+    return {
+      message: locale === 'es' ? 'Ingresa el nombre del mesociclo' : 'Enter a program name',
+      focusId: 'onboarding-name-input'
+    };
+  }
+  if (step === 2 && daysCount === 0) {
+    return {
+      message: locale === 'es' ? 'Selecciona al menos un día de entrenamiento' : 'Select at least one training day'
+    };
+  }
+  return null;
+}
+
 export default function ClientOnboardingModal({ isOpen, onClose, onClientCreated }: ClientOnboardingModalProps) {
   const { locale, t } = useT();
   const defaultTitle = t('Plan de Entrenamiento', 'Training Program');
@@ -258,9 +285,13 @@ export default function ClientOnboardingModal({ isOpen, onClose, onClientCreated
   const [profile, setProfile] = useState<OnboardingProfile>({ name: '', email: '', phone: '', goal: '', weight: '', height: '', notes: '' });
   const draft = usePlanDraft(defaultTitle);
   const [isPickingExercises, setIsPickingExercises] = useState(false);
+  const [stepError, setStepError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const setField = (key: keyof OnboardingProfile, value: string) => setProfile((prev) => ({ ...prev, [key]: value }));
+  const setField = (key: keyof OnboardingProfile, value: string) => {
+    setProfile((prev) => ({ ...prev, [key]: value }));
+    if (key === 'name' && stepError) setStepError(null);
+  };
   const activeDayLabel = getWeekdayLabel(draft.activeDayTab, locale, true) || `${t('Día', 'Day')} ${draft.activeDayTab}`;
 
   const handleDismiss = () => {
@@ -272,24 +303,19 @@ export default function ClientOnboardingModal({ isOpen, onClose, onClientCreated
   };
 
   const handleNext = () => {
+    const err = validateOnboardingStep(step, profile.name, draft.planName, draft.selectedDaysOfWeek.length, locale);
+    if (err) {
+      setStepError(err.message);
+      if (err.focusId) document.getElementById(err.focusId)?.focus();
+      return;
+    }
+    setStepError(null);
     if (step === 1) {
-      if (!profile.name.trim()) {
-        showToast(t('Ingresa el nombre del cliente', 'Enter the client’s name'), 'info');
-        return;
-      }
       const firstName = profile.name.trim().split(/\s+/)[0] || t('Cliente', 'Client');
       if (!draft.planName || draft.planName === defaultTitle) {
         draft.setPlanName(locale === 'es' ? `Plan de ${firstName}` : `${firstName}'s Plan`);
       }
       setStep(2);
-      return;
-    }
-    if (!draft.planName.trim()) {
-      showToast(t('Ingresa el nombre del mesociclo', 'Enter a program name'), 'info');
-      return;
-    }
-    if (draft.selectedDaysOfWeek.length === 0) {
-      showToast(t('Selecciona al menos un día de entrenamiento', 'Select at least one training day'), 'info');
       return;
     }
     setStep(3);
@@ -357,6 +383,11 @@ export default function ClientOnboardingModal({ isOpen, onClose, onClientCreated
           ) : (
             <>
               <ModalBody className="py-4 sm:py-5 space-y-4 max-h-[70vh] overflow-y-auto">
+                {stepError && (
+                  <p role="alert" className="text-xs font-medium text-rose-500 rounded-lg border border-rose-500/35 bg-rose-500/[0.06] px-3 py-2">
+                    {stepError}
+                  </p>
+                )}
                 {step === 1 && <OnboardingProfileStep profile={profile} onChange={setField} />}
 
                 {step === 2 && (
@@ -396,7 +427,10 @@ export default function ClientOnboardingModal({ isOpen, onClose, onClientCreated
               <OnboardingFooter
                 step={step}
                 saving={saving}
-                onBack={() => setStep((s) => (s === 3 ? 2 : 1))}
+                onBack={() => {
+                  setStepError(null);
+                  setStep((s) => (s === 3 ? 2 : 1));
+                }}
                 onClose={onClose}
                 onNext={handleNext}
                 onSubmit={handleSubmit}

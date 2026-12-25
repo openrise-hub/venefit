@@ -1,6 +1,6 @@
 import { memo, useState, useEffect, useMemo } from 'react';
 import { Calendar, Minus, Plus } from 'lucide-react';
-import { getIntlLocale, getWeekdayLabel, getWeekdayOptions, useT } from '../../lib/i18n';
+import { formatPlural, getIntlLocale, getWeekdayLabel, getWeekdayOptions, useT } from '../../lib/i18n';
 import { calculatePlanDates } from '../../lib/utils';
 
 interface PlanMetadataFormProps {
@@ -86,7 +86,16 @@ function PlanMetadataForm({
     };
   }, [startDateStr, endDateStr, startedBefore, startDayId, todayTime, locale]);
 
-  const weekWord = durationWeeks === 1 ? t('semana', 'week') : t('semanas', 'weeks');
+  const durationLabel = formatPlural(
+    durationWeeks,
+    { es: ['semana', 'semanas'], en: ['week', 'weeks'] },
+    locale
+  );
+  const daysLabel = formatPlural(
+    durationWeeks * 7,
+    { es: ['día', 'días'], en: ['day', 'days'] },
+    locale
+  );
 
   const content = (
     <div className="space-y-4">
@@ -96,11 +105,13 @@ function PlanMetadataForm({
         </label>
         <input
           id={`${idPrefix}-name-input`}
+          name="plan-name"
+          aria-label={t('Nombre del mesociclo o plan', 'Program or mesocycle name')}
           type="text"
           placeholder={t('Ej. Plan de Carlos', 'e.g. Alex Strength Block')}
           value={planName}
           onChange={(e) => onPlanNameChange(e.target.value)}
-          className="w-full h-10 px-3 rounded-lg border border-border bg-background text-foreground font-bold text-sm focus:outline-none focus:border-emerald-500 transition-colors"
+          className="w-full h-10 px-3 rounded-lg border border-border bg-background text-foreground font-bold text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 transition-colors"
         />
       </div>
 
@@ -133,7 +144,7 @@ function PlanMetadataForm({
                 }
               }}
               aria-label={t('Número de semanas de duración', 'Duration in weeks')}
-              className="w-14 h-9 text-center font-bold text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:border-emerald-500 tabular-nums"
+              className="w-14 h-9 text-center font-bold text-sm rounded-lg border border-border bg-background text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 tabular-nums"
             />
             <button
               type="button"
@@ -207,7 +218,7 @@ function PlanMetadataForm({
             <div className="text-xs font-bold text-foreground truncate">{computedRange.formattedText}</div>
             <div className="text-[11px] text-muted flex items-center gap-1.5 mt-0.5 flex-wrap">
               <span className="tabular-nums font-semibold">
-                {durationWeeks} {weekWord} ({durationWeeks * 7} {t('días', 'days')})
+                {durationLabel} ({daysLabel})
               </span>
               <span aria-hidden="true">·</span>
               <span className="text-emerald-500 font-bold">{computedRange.statusText}</span>

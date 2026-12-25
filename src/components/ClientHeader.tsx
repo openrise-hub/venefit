@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Calendar, Check, ChevronRight, Edit3, Plus, Ruler, Target, Trash2, Weight } from 'lucide-react';
-import { useT } from '../lib/i18n';
+import { formatPlural, useT } from '../lib/i18n';
 import type { Client, ClientPlan } from '../types';
 import EditClientModal from './EditClientModal';
 import PlanManagementModal from './PlanManagementModal';
@@ -134,12 +134,16 @@ export default function ClientHeader({
   onUpdateClient,
   onPlansChanged
 }: ClientHeaderProps) {
-  const { t } = useT();
+  const { locale, t } = useT();
   const [overlay, setOverlay] = useState<HeaderOverlay>('none');
 
   if (!client) return null;
 
-  const planCountLabel = `${plans.length} ${plans.length === 1 ? t('Plan', 'Plan') : t('Planes', 'Plans')}`;
+  const planCountLabel = formatPlural(
+    plans.length,
+    { es: ['plan', 'planes'], en: ['plan', 'plans'] },
+    locale
+  );
 
   return (
     <section aria-label={t(`Perfil de ${client.name}`, `${client.name} profile`)} className="mb-3 rounded-xl border border-border bg-surface px-3 py-2.5 sm:px-4 sm:py-3">
@@ -150,7 +154,7 @@ export default function ClientHeader({
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 min-w-0">
-              <h1 className="text-sm sm:text-base font-bold tracking-tight text-foreground truncate font-heading">
+              <h1 className="text-sm sm:text-base font-bold tracking-tight text-foreground truncate [overflow-wrap:anywhere] font-heading">
                 {client.name}
               </h1>
               <button

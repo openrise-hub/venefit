@@ -288,7 +288,7 @@ function SetTableRow({
               `Peso en ${view.unitVal} para serie ${setNum} de ${displayName}`,
               `Weight in ${view.unitVal} for set ${setNum} of ${displayName}`
             )}
-            className="w-14 sm:w-20 h-10 sm:h-9 rounded-lg border border-border px-1.5 sm:px-2 text-center text-sm sm:text-xs font-bold bg-background text-foreground placeholder:text-muted/60 focus:outline-none focus:border-emerald-500 tabular-nums"
+            className="w-14 sm:w-20 h-10 sm:h-9 rounded-lg border border-border px-1.5 sm:px-2 text-center text-sm sm:text-xs font-bold bg-background text-foreground placeholder:text-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 tabular-nums"
           />
           <WeightUnitSwitch
             value={view.unitVal}
@@ -312,7 +312,7 @@ function SetTableRow({
           onKeyDown={handleRepsKeyDown}
           onBlur={() => onSetBlur?.(exItem.id, setNum)}
           aria-label={t(`Repeticiones para serie ${setNum} de ${displayName}`, `Reps for set ${setNum} of ${displayName}`)}
-          className="w-11 sm:w-14 h-10 sm:h-9 rounded-lg border border-border px-1 text-center text-sm sm:text-xs font-bold bg-background text-foreground placeholder:text-muted/60 focus:outline-none focus:border-emerald-500 tabular-nums"
+          className="w-11 sm:w-14 h-10 sm:h-9 rounded-lg border border-border px-1 text-center text-sm sm:text-xs font-bold bg-background text-foreground placeholder:text-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 tabular-nums"
         />
       </td>
 
@@ -386,7 +386,7 @@ function ExerciseHeaderTitle({
             {TECHNIQUE_LABELS[locale][exItem.technique]}
           </span>
         )}
-        <h3 className="text-sm sm:text-base font-extrabold text-foreground leading-snug truncate">{displayName}</h3>
+        <h3 className="text-sm sm:text-base font-extrabold text-foreground leading-snug truncate [overflow-wrap:anywhere]">{displayName}</h3>
       </div>
 
       <div className="flex items-center flex-wrap gap-x-1.5 gap-y-0.5 mt-1 text-[11px] text-muted">
@@ -662,7 +662,7 @@ function ExerciseCard({
         {exItem.notes && (
           <div className="px-3 py-2 sm:px-4 bg-surface-secondary/50 border-b border-border flex items-start gap-2 text-xs">
             <Info className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" aria-hidden="true" />
-            <p className="text-foreground/85 leading-snug">{exItem.notes}</p>
+            <p className="text-foreground/85 leading-snug break-words [overflow-wrap:anywhere] min-w-0">{exItem.notes}</p>
           </div>
         )}
 

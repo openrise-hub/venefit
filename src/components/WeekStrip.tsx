@@ -118,7 +118,7 @@ export default function WeekStrip({
             onChange={(e) => {
               if (e.target.value) onSelectDate(e.target.value);
             }}
-            className="h-8 text-xs font-bold rounded-lg px-2 cursor-pointer border border-border bg-background text-foreground focus:outline-none focus:border-emerald-500 w-[124px] sm:w-auto tabular-nums"
+            className="h-8 text-xs font-bold rounded-lg px-2 cursor-pointer border border-border bg-background text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 w-[124px] sm:w-auto tabular-nums"
           />
 
           <div className="flex items-center border border-border rounded-lg bg-background overflow-hidden">

@@ -79,7 +79,7 @@ interface ExerciseParamRowProps {
 }
 
 const INPUT_NUM =
-  'w-full h-9 rounded-xl border border-border px-2.5 text-xs font-bold bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-400 tabular-nums shadow-2xs';
+  'w-full h-9 rounded-xl border border-border px-2.5 text-xs font-bold bg-background text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 tabular-nums';
 
 function ExerciseParamRow({ ex, idx, totalExercises, onUpdateParam, onRemove, onMove, onDragStart, onDrop }: ExerciseParamRowProps) {
   const { locale, t } = useT();
@@ -171,7 +171,7 @@ function ExerciseParamRow({ ex, idx, totalExercises, onUpdateParam, onRemove, on
                 value={ex.notes}
                 onChange={(e) => onUpdateParam(idx, 'notes', e.target.value)}
                 aria-label={t(`Notas e indicaciones para ${displayName}`, `Notes and cues for ${displayName}`)}
-                className="w-full h-9 rounded-xl border border-border px-3 text-xs font-medium bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-400 shadow-2xs"
+                className="w-full h-9 rounded-xl border border-border px-3 text-xs font-medium bg-background text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500"
               />
             </div>
           </div>
@@ -205,7 +205,7 @@ function ExerciseParamRow({ ex, idx, totalExercises, onUpdateParam, onRemove, on
             <div className="space-y-1 col-span-2 sm:col-span-1">
               <label htmlFor={`${fieldPrefix}-weight`} className="text-[10px] font-bold text-foreground block">{t('Peso & Unidad', 'Weight & Unit')}</label>
               <div className="flex gap-1.5 items-center">
-                <input id={`${fieldPrefix}-weight`} type="number" step="0.5" value={ex.target_weight} onChange={(e) => onUpdateParam(idx, 'target_weight', parseFloat(e.target.value) || 0)} aria-label={t(`Peso meta para ${displayName}`, `Target weight for ${displayName}`)} className="w-full min-w-0 flex-1 h-9 rounded-xl border border-border px-2.5 sm:px-2 text-xs font-bold bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-400 tabular-nums shadow-2xs" />
+                <input id={`${fieldPrefix}-weight`} type="number" step="0.5" value={ex.target_weight} onChange={(e) => onUpdateParam(idx, 'target_weight', parseFloat(e.target.value) || 0)} aria-label={t(`Peso meta para ${displayName}`, `Target weight for ${displayName}`)} className="w-full min-w-0 flex-1 h-9 rounded-xl border border-border px-2.5 sm:px-2 text-xs font-bold bg-background text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 tabular-nums" />
                 <VenefitSelect
                   aria-label={t(`Unidad de peso para ${displayName}`, `Weight unit for ${displayName}`)}
                   value={ex.weight_unit}

@@ -2,6 +2,7 @@ import type { AuthSession, TrainerUser } from '../types';
 import { DEMO_TRAINER, type DemoSeedMode, initDemoStorage } from './demoData';
 import { pickText } from './i18n';
 import { readJson, readString, writeJson, writeString } from './storage';
+import { readStressMode } from './stressFixtures';
 
 const LEGACY_TOKEN_KEY = 'venefit_auth_session';
 const PROFILE_KEY = 'venefit_trainer_profile';
@@ -39,6 +40,10 @@ function writeCachedTrainer(trainer: TrainerUser | null): void {
 }
 
 export function getAuthSession(): AuthSession {
+  if (readStressMode()) {
+    initDemoStorage(false);
+    return { kind: 'preview', trainer: DEMO_TRAINER };
+  }
   if (readString(DEV_MODE_KEY) === 'true') {
     return { kind: 'preview', trainer: DEMO_TRAINER };
   }

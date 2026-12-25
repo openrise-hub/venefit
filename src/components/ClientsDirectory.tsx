@@ -56,7 +56,7 @@ export default function ClientsDirectory({
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('Buscar por nombre u objetivo…', 'Search by name or goal…')}
               aria-label={t('Buscar clientes', 'Search clients')}
-              className="w-full h-10 sm:h-9 pl-9 pr-8 rounded-lg border border-border bg-surface text-foreground text-sm sm:text-xs font-medium placeholder:text-muted focus:outline-none focus:border-emerald-500"
+              className="w-full h-10 sm:h-9 pl-9 pr-8 rounded-lg border border-border bg-surface text-foreground text-sm sm:text-xs font-medium placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500"
             />
             {query && (
               <button
@@ -146,10 +146,10 @@ export default function ClientsDirectory({
                       {c.name.charAt(0).toUpperCase()}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <h2 className="text-sm font-bold text-foreground truncate">
+                      <h2 className="text-sm font-bold text-foreground truncate [overflow-wrap:anywhere]">
                         {c.name}
                       </h2>
-                      <p className="text-xs text-muted mt-0.5 truncate">
+                      <p className="text-xs text-muted mt-0.5 truncate [overflow-wrap:anywhere]">
                         {c.goal || t('Sin objetivo registrado', 'No goal set')}
                       </p>
                     </div>

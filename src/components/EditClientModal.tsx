@@ -13,7 +13,6 @@ import {
 import { RefreshCw } from 'lucide-react';
 import { updateClient } from '../lib/api';
 import { useT } from '../lib/i18n';
-import { showToast } from '../lib/toastStore';
 import type { Client } from '../types';
 import ModalCloseButton from './ModalCloseButton';
 
@@ -47,7 +46,7 @@ function buildInitialForm(client: Client): ClientFormState {
 }
 
 const INPUT_CLASS =
-  'w-full h-10 px-3.5 rounded-xl border border-border bg-surface text-foreground font-medium text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-background transition-colors shadow-2xs';
+  'w-full h-10 px-3.5 rounded-xl border border-border bg-surface text-foreground font-medium text-xs sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 focus:bg-background transition-colors';
 
 export default function EditClientModal({
   isOpen,
@@ -57,18 +56,22 @@ export default function EditClientModal({
 }: EditClientModalProps) {
   const { t } = useT();
   const [form, setForm] = useState<ClientFormState>(() => buildInitialForm(client));
+  const [nameError, setNameError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const setField = <K extends keyof ClientFormState>(key: K, value: ClientFormState[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
+    if (key === 'name' && nameError) setNameError(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim()) {
-      showToast(t('El nombre del cliente es obligatorio', 'Client name is required'), 'info');
+      setNameError(t('El nombre del cliente es obligatorio', 'Client name is required'));
+      document.getElementById('edit-client-name')?.focus();
       return;
     }
+    setNameError(null);
 
     try {
       setSaving(true);
@@ -104,7 +107,7 @@ export default function EditClientModal({
             <ModalCloseButton onClick={onClose} ariaLabel={t('Cerrar modal de edición', 'Close edit modal')} />
           </ModalHeader>
 
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={handleSubmit} noValidate>
             <ModalBody className="py-4 sm:py-5 space-y-4 max-h-[70vh] overflow-y-auto">
               <div className="space-y-1.5 min-w-0">
                 <label htmlFor="edit-client-name" className="text-xs font-bold text-foreground block">
@@ -112,13 +115,22 @@ export default function EditClientModal({
                 </label>
                 <input
                   id="edit-client-name"
+                  name="name"
+                  autoComplete="name"
                   type="text"
                   required
+                  aria-invalid={Boolean(nameError)}
+                  aria-describedby={nameError ? 'edit-client-name-error' : undefined}
                   placeholder={t('Ej. Juan Pérez', 'e.g. Jordan Blake')}
                   value={form.name}
                   onChange={(e) => setField('name', e.target.value)}
                   className={INPUT_CLASS}
                 />
+                {nameError && (
+                  <p id="edit-client-name-error" role="alert" className="text-xs text-rose-500 font-medium">
+                    {nameError}
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
@@ -128,6 +140,9 @@ export default function EditClientModal({
                   </label>
                   <input
                     id="edit-client-email"
+                    name="email"
+                    autoComplete="email"
+                    spellCheck={false}
                     type="email"
                     placeholder={t('juan@email.com', 'jordan@email.com')}
                     value={form.email}
@@ -142,6 +157,9 @@ export default function EditClientModal({
                   </label>
                   <input
                     id="edit-client-phone"
+                    name="phone"
+                    autoComplete="tel"
+                    spellCheck={false}
                     type="tel"
                     placeholder="+1 555 014 2890"
                     value={form.phone}
@@ -157,6 +175,7 @@ export default function EditClientModal({
                 </label>
                 <input
                   id="edit-client-goal"
+                  name="goal"
                   type="text"
                   placeholder={t('Ej. Hipertrofia y Ganancia de Fuerza', 'e.g. Hypertrophy & Strength Gain')}
                   value={form.goal}
@@ -172,6 +191,8 @@ export default function EditClientModal({
                   </label>
                   <input
                     id="edit-client-weight"
+                    name="weight"
+                    spellCheck={false}
                     type="number"
                     step="0.1"
                     placeholder="75.0"
@@ -187,6 +208,8 @@ export default function EditClientModal({
                   </label>
                   <input
                     id="edit-client-height"
+                    name="height"
+                    spellCheck={false}
                     type="number"
                     step="0.5"
                     placeholder="175"
@@ -203,6 +226,7 @@ export default function EditClientModal({
                 </label>
                 <textarea
                   id="edit-client-notes"
+                  name="notes"
                   rows={3}
                   placeholder={t(
                     'Antecedentes de lesiones, preferencias, disponibilidad horaria o indicaciones específicas…',
@@ -210,7 +234,7 @@ export default function EditClientModal({
                   )}
                   value={form.notes}
                   onChange={(e) => setField('notes', e.target.value)}
-                  className="w-full p-3 rounded-xl border border-border bg-surface text-foreground font-medium text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:bg-background transition-colors shadow-2xs resize-none"
+                  className="w-full p-3 rounded-xl border border-border bg-surface text-foreground font-medium text-xs sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 focus:bg-background transition-colors resize-none"
                 />
               </div>
             </ModalBody>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AlertCircle, Calendar, CheckCircle2, ChevronRight, Coffee, Plus, RotateCcw } from 'lucide-react';
-import { getIntlLocale, useT } from '../lib/i18n';
+import { formatPlural, getIntlLocale, useT } from '../lib/i18n';
 import { translateExerciseName, translateMuscle } from '../lib/i18nCatalog';
 import { useWeekRoutinesList } from '../lib/useWorkoutData';
 import { formatDateISO, getWeekDates } from '../lib/utils';
@@ -48,7 +48,7 @@ function WeekDayBody({ dayWorkout }: { dayWorkout: DayWorkout | null | undefined
   return (
     <div className="space-y-2 flex-1">
       <div>
-        <h3 className="text-sm font-extrabold text-foreground line-clamp-1">{routine.routine_name}</h3>
+        <h3 className="text-sm font-extrabold text-foreground line-clamp-1 [overflow-wrap:anywhere]">{routine.routine_name}</h3>
         {translatedMuscles.length > 0 && (
           <p className="text-[11px] text-muted truncate mt-0.5">{translatedMuscles.join(', ')}</p>
         )}
@@ -203,9 +203,12 @@ function WeeklyOverviewHeader({
   dateRangeLabel: string;
   onOpenPlanBuilder: () => void;
 }) {
-  const { t } = useT();
-  const activeDayLabel =
-    totalRoutinesInWeek === 1 ? t('día activo', 'active day') : t('días activos', 'active days');
+  const { locale, t } = useT();
+  const activeDayLabel = formatPlural(
+    totalRoutinesInWeek,
+    { es: ['día activo', 'días activos'], en: ['active day', 'active days'] },
+    locale
+  );
 
   return (
     <section
@@ -219,7 +222,7 @@ function WeeklyOverviewHeader({
             {t('Resumen semanal', 'Weekly overview')}
           </h2>
           <p className="text-xs text-muted mt-0.5 truncate tabular-nums">
-            {dateRangeLabel} · {totalRoutinesInWeek} {activeDayLabel}
+            {dateRangeLabel} · {activeDayLabel}
           </p>
         </div>
       </div>

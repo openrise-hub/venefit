@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DEFAULT_EXERCISES } from '../src/lib/exerciseCatalog.ts';
-import { detectBrowserLocale, getWeekdayLabel, getWeekdayOptions, parseLocaleTag } from '../src/lib/i18n.ts';
+import {
+  detectBrowserLocale,
+  formatNumber,
+  formatPlural,
+  getWeekdayLabel,
+  getWeekdayOptions,
+  parseLocaleTag
+} from '../src/lib/i18n.ts';
 import {
   getExerciseSearchText,
   registerExerciseCatalogLookup,
@@ -49,4 +56,23 @@ test('exercise catalog has English translations for all 98 default exercises and
   assert.ok(bench);
   const searchBlob = getExerciseSearchText(bench);
   assert.ok(searchBlob.includes('bench press') && searchBlob.includes('press de banca'));
+});
+
+test('formatPlural and formatNumber format singular, plural, zero, and large values in ES and EN', () => {
+  const planForms = {
+    es: ['plan', 'planes'] as const,
+    en: ['plan', 'plans'] as const
+  };
+  assert.equal(formatPlural(0, planForms, 'es'), '0 planes');
+  assert.equal(formatPlural(1, planForms, 'es'), '1 plan');
+  assert.equal(formatPlural(2, planForms, 'es'), '2 planes');
+  assert.equal(formatPlural(100, planForms, 'es'), '100 planes');
+
+  assert.equal(formatPlural(0, planForms, 'en'), '0 plans');
+  assert.equal(formatPlural(1, planForms, 'en'), '1 plan');
+  assert.equal(formatPlural(2, planForms, 'en'), '2 plans');
+  assert.equal(formatPlural(100, planForms, 'en'), '100 plans');
+
+  assert.equal(formatNumber(1250, 'en'), '1,250');
+  assert.ok(formatNumber(1250, 'es').includes('1') && formatNumber(1250, 'es').includes('250'));
 });

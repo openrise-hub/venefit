@@ -114,7 +114,7 @@ function DayRoutineEditor({
               placeholder={t('Ej. Fuerza Tren Superior + Core', 'e.g. Upper Strength + Core')}
               value={currentRoutineName === customSentinel ? '' : currentRoutineName}
               onChange={(e) => onRoutineNameChange(activeDayTab, e.target.value)}
-              className="w-full h-9 px-3 rounded-lg border border-border bg-background text-foreground text-xs font-bold focus:outline-none focus:border-emerald-500"
+              className="w-full h-9 px-3 rounded-lg border border-border bg-background text-foreground text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500"
             />
           </div>
         )}

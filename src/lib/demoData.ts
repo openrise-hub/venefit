@@ -11,6 +11,7 @@ import type {
 import { DEFAULT_EXERCISES } from './exerciseCatalog';
 import { getLocale, type Locale } from './i18n';
 import { readString, writeJson, writeString } from './storage';
+import { buildStressFixture, readStressMode } from './stressFixtures';
 import { formatDateISO } from './utils';
 
 export const DEMO_STORAGE_KEYS = {
@@ -327,6 +328,19 @@ export function generateDemoSeedData(locale: Locale = getLocale()) {
 }
 
 export function initDemoStorage(force = false, mode: DemoSeedMode = 'populated'): void {
+  const stressMode = readStressMode();
+  if (stressMode) {
+    writeString(DEMO_STORAGE_KEYS.DEV_MODE, 'true');
+    writeString(DEMO_STORAGE_KEYS.SEED_MODE, stressMode === 'empty' ? 'empty' : 'populated');
+    const data = buildStressFixture(stressMode, getLocale());
+    writeJson(DEMO_STORAGE_KEYS.CLIENTS, data.clients);
+    writeJson(DEMO_STORAGE_KEYS.PLANS, data.plans);
+    writeJson(DEMO_STORAGE_KEYS.ROUTINES, data.routines);
+    writeJson(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, data.routineExercises);
+    writeJson(DEMO_STORAGE_KEYS.SET_RESULTS, data.setResults);
+    return;
+  }
+
   if (!force && readString(DEMO_STORAGE_KEYS.CLIENTS)) return;
 
   writeString(DEMO_STORAGE_KEYS.DEV_MODE, 'true');
