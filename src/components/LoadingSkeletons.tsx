@@ -35,7 +35,7 @@ export function WorkspaceSkeleton() {
   const { t } = useT();
   return (
     <div role="status" aria-busy="true" aria-label={t('Cargando clientes', 'Loading clients')} className="space-y-3">
-      <div className="rounded-xl border border-border bg-surface px-3 py-2.5 sm:px-4 sm:py-3 flex items-center justify-between gap-3">
+      <div className="pb-3 border-b border-border/80 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <div className="skeleton-block w-9 h-9 shrink-0" />
           <div className="space-y-1.5 min-w-0 flex-1">
@@ -46,7 +46,7 @@ export function WorkspaceSkeleton() {
         <div className="skeleton-block h-8 w-28 hidden sm:block shrink-0" />
       </div>
 
-      <div className="rounded-xl border border-border bg-surface p-2.5 sm:p-3 space-y-2.5">
+      <div className="pb-3 border-b border-border/80 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="skeleton-block h-4 w-28" />
           <div className="skeleton-block h-8 w-44 max-w-[55%]" />
@@ -67,9 +67,8 @@ export function DailyWorkoutSkeleton() {
   const { t } = useT();
   return (
     <div role="status" aria-busy="true" aria-label={t('Cargando entrenamiento', 'Loading workout')} className="space-y-3">
-      <div className="rounded-xl border border-border bg-surface overflow-hidden">
-        <div className="h-1 w-full bg-surface-secondary" />
-        <div className="px-3.5 py-3 flex items-center justify-between gap-3">
+      <div className="space-y-2.5 pb-1">
+        <div className="flex items-center justify-between gap-3">
           <div className="space-y-1.5 min-w-0 flex-1">
             <div className="skeleton-block h-5 w-44 max-w-[70%]" />
             <div className="skeleton-block h-3 w-52 max-w-[85%]" />
@@ -79,6 +78,7 @@ export function DailyWorkoutSkeleton() {
             <div className="skeleton-block h-8 w-24" />
           </div>
         </div>
+        <div className="h-1 w-full rounded-full bg-surface-secondary" />
       </div>
 
       <SkeletonExerciseShell />
