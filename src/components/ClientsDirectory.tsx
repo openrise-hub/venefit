@@ -1,5 +1,5 @@
-import { useState, useMemo } from 'react';
-import { Users, Plus, Search, Edit3, ChevronRight, X, Weight, Ruler } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { ChevronRight, Edit3, Plus, Search, Users, X } from 'lucide-react';
 import { useT } from '../lib/i18n';
 import type { Client } from '../types';
 
@@ -9,6 +9,93 @@ interface ClientsDirectoryProps {
   onSelectClient: (client: Client) => void;
   onEditClient: (client: Client) => void;
   onOpenNewClient: () => void;
+}
+
+function ClientRosterRow({
+  client,
+  isSelected,
+  onSelect,
+  onEdit
+}: {
+  client: Client;
+  isSelected: boolean;
+  onSelect: () => void;
+  onEdit: () => void;
+}) {
+  const { t } = useT();
+  const weightText = client.current_weight > 0 ? `${client.current_weight} kg` : '--';
+  const heightText = client.height > 0 ? `${client.height} cm` : '--';
+  const goalText = client.goal || t('Sin objetivo registrado', 'No goal set');
+
+  return (
+    <div
+      className={`flex items-stretch transition-colors ${
+        isSelected ? 'bg-emerald-500/[0.06]' : 'bg-surface'
+      }`}
+    >
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-current={isSelected ? 'true' : undefined}
+        aria-label={t(`Abrir rutinas de ${client.name}`, `Open ${client.name} workouts`)}
+        className="group flex-1 min-w-0 min-h-[56px] px-3.5 py-2.5 text-left flex items-center gap-3 hover:bg-surface-secondary/50 transition-colors cursor-pointer"
+      >
+        <div
+          className={`w-9 h-9 rounded-lg font-bold flex items-center justify-center text-sm shrink-0 border ${
+            isSelected
+              ? 'bg-emerald-500 text-slate-950 border-emerald-500'
+              : 'bg-surface-secondary text-foreground border-border'
+          }`}
+        >
+          {client.name.charAt(0).toUpperCase()}
+        </div>
+
+        <div className="min-w-0 flex-1 grid grid-cols-1 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1.4fr)_5.25rem_5.25rem] md:items-center md:gap-4">
+          <div className="min-w-0">
+            <div className="text-sm font-bold text-foreground truncate [overflow-wrap:anywhere]">
+              {client.name}
+            </div>
+            <div className="md:hidden text-xs text-muted truncate [overflow-wrap:anywhere] mt-0.5">
+              {goalText}
+            </div>
+            <div className="md:hidden text-[11px] text-muted tabular-nums mt-0.5">
+              {weightText} · {heightText}
+            </div>
+          </div>
+
+          <div className="hidden md:block min-w-0 text-xs text-muted truncate [overflow-wrap:anywhere]">
+            {goalText}
+          </div>
+
+          <div className="hidden md:block text-xs font-semibold text-foreground tabular-nums text-right">
+            {weightText}
+          </div>
+
+          <div className="hidden md:block text-xs font-semibold text-foreground tabular-nums text-right">
+            {heightText}
+          </div>
+        </div>
+
+        <ChevronRight
+          className="w-4 h-4 text-muted group-hover:text-foreground shrink-0 transition-colors"
+          aria-hidden="true"
+        />
+      </button>
+
+      <div className="shrink-0 flex items-center pr-2.5 sm:pr-3.5 pl-1">
+        <button
+          type="button"
+          onClick={onEdit}
+          aria-label={t(`Editar datos de ${client.name}`, `Edit ${client.name} profile`)}
+          title={t('Editar perfil', 'Edit profile')}
+          className="h-9 px-2.5 rounded-lg border border-border bg-background hover:border-foreground/30 text-xs font-semibold text-muted hover:text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+        >
+          <Edit3 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span className="hidden sm:inline">{t('Editar', 'Edit')}</span>
+        </button>
+      </div>
+    </div>
+  );
 }
 
 export default function ClientsDirectory({
@@ -117,75 +204,35 @@ export default function ClientsDirectory({
       )}
 
       {filteredClients.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-          {filteredClients.map((c) => {
-            const isSelected = c.id === selectedClientId;
-            return (
-              <article
-                key={c.id}
-                className={`rounded-xl border bg-surface flex flex-col justify-between overflow-hidden transition-colors ${
-                  isSelected
-                    ? 'border-emerald-500/60'
-                    : 'border-border hover:border-foreground/25'
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => onSelectClient(c)}
-                  aria-label={t(`Abrir rutinas de ${c.name}`, `Open ${c.name} workouts`)}
-                  className="group w-full text-left p-3.5 min-h-[44px] flex-1 flex flex-col justify-between gap-3 hover:bg-surface-secondary/40 transition-colors cursor-pointer"
-                >
-                  <div className="flex items-start gap-3 w-full">
-                    <div
-                      className={`w-10 h-10 rounded-lg font-bold flex items-center justify-center text-base shrink-0 border ${
-                        isSelected
-                          ? 'bg-emerald-500 text-slate-950 border-emerald-500'
-                          : 'bg-surface-secondary text-foreground border-border'
-                      }`}
-                    >
-                      {c.name.charAt(0).toUpperCase()}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h2 className="text-sm font-bold text-foreground truncate [overflow-wrap:anywhere]">
-                        {c.name}
-                      </h2>
-                      <p className="text-xs text-muted mt-0.5 truncate [overflow-wrap:anywhere]">
-                        {c.goal || t('Sin objetivo registrado', 'No goal set')}
-                      </p>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-muted group-hover:text-foreground shrink-0 mt-1 transition-colors" aria-hidden="true" />
-                  </div>
+        <div className="rounded-xl border border-border bg-surface overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="hidden md:flex items-center border-b border-border bg-surface-secondary/40 text-xs font-semibold text-muted"
+          >
+            <div className="flex-1 min-w-0 px-3.5 py-2 flex items-center gap-3">
+              <span className="w-9 shrink-0" />
+              <div className="flex-1 min-w-0 grid grid-cols-[minmax(0,1.25fr)_minmax(0,1.4fr)_5.25rem_5.25rem] gap-4">
+                <span>{t('Atleta', 'Athlete')}</span>
+                <span>{t('Objetivo', 'Goal')}</span>
+                <span className="text-right">{t('Peso', 'Weight')}</span>
+                <span className="text-right">{t('Altura', 'Height')}</span>
+              </div>
+              <span className="w-4 shrink-0" />
+            </div>
+            <div className="w-[92px] shrink-0 pr-3.5 text-right">{t('Perfil', 'Profile')}</div>
+          </div>
 
-                  <div className="flex items-center gap-3 text-xs text-muted w-full">
-                    <span className="inline-flex items-center gap-1 tabular-nums">
-                      <Weight className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
-                      <strong className="text-foreground font-semibold">
-                        {c.current_weight && c.current_weight > 0 ? `${c.current_weight} kg` : '--'}
-                      </strong>
-                    </span>
-                    <span className="inline-flex items-center gap-1 tabular-nums">
-                      <Ruler className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
-                      <strong className="text-foreground font-semibold">
-                        {c.height && c.height > 0 ? `${c.height} cm` : '--'}
-                      </strong>
-                    </span>
-                  </div>
-                </button>
-
-                <div className="flex items-center justify-end px-3.5 py-2 border-t border-border/70 bg-surface-secondary/20">
-                  <button
-                    type="button"
-                    onClick={() => onEditClient(c)}
-                    aria-label={t(`Editar datos de ${c.name}`, `Edit ${c.name} profile`)}
-                    className="h-8 px-2.5 rounded-lg border border-border bg-background hover:border-foreground/30 text-xs font-semibold text-muted hover:text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                  >
-                    <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{t('Editar perfil', 'Edit profile')}</span>
-                  </button>
-                </div>
-              </article>
-            );
-          })}
+          <div className="divide-y divide-border">
+            {filteredClients.map((client) => (
+              <ClientRosterRow
+                key={client.id}
+                client={client}
+                isSelected={client.id === selectedClientId}
+                onSelect={() => onSelectClient(client)}
+                onEdit={() => onEditClient(client)}
+              />
+            ))}
+          </div>
         </div>
       )}
     </section>
