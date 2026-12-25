@@ -50,7 +50,7 @@ export default function LandingHeader({ visibility, onScrollTop, onLogin, onRegi
         <button
           type="button"
           onClick={onRegister}
-          className="h-10 px-3 sm:px-4 rounded-lg bg-[#10b981] hover:bg-[#34d399] active:scale-[0.98] text-xs sm:text-sm font-extrabold text-[#041510] transition-all cursor-pointer"
+          className="h-10 px-3 sm:px-4 rounded-lg bg-[#10b981] hover:bg-[#34d399] active:scale-[0.98] text-xs sm:text-sm font-extrabold text-[#041510] transition-[background-color,transform] duration-150 cursor-pointer"
         >
           {t('Crear cuenta', 'Sign up')}
         </button>

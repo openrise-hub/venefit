@@ -124,7 +124,7 @@ export default function PlanManagementModal({
                   return (
                     <div
                       key={p.id}
-                      className="border border-border rounded-xl p-3 sm:p-4 bg-surface hover:border-foreground/20 transition-all shadow-2xs space-y-2.5"
+                      className="border border-border rounded-xl p-3 sm:p-4 bg-surface hover:border-foreground/20 transition-colors shadow-2xs space-y-2.5"
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div className="min-w-0">

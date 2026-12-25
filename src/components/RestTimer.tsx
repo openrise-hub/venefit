@@ -143,8 +143,8 @@ export default function RestTimer({ initialSeconds = 90, exerciseLabel, onClose 
     >
       <div className="h-0.5 w-full bg-surface-secondary">
         <div
-          className={`h-full transition-[width] duration-300 ${isFinished ? 'bg-rose-500' : 'bg-emerald-500'}`}
-          style={{ width: `${progressPercent}%` }}
+          className={`h-full w-full origin-left transition-transform duration-200 ease-out ${isFinished ? 'bg-rose-500' : 'bg-emerald-500'}`}
+          style={{ transform: `scaleX(${Math.max(0, Math.min(1, progressPercent / 100))})` }}
         />
       </div>
 

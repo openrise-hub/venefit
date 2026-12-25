@@ -172,7 +172,7 @@ function SetCheckButton({
       aria-label={`${t('Serie', 'Set')} ${setNum} ${statusText}`}
       onClick={onToggle}
       title={isCompleted ? t('Desmarcar serie', 'Uncheck set') : `${t('Completar serie', 'Complete set')}${autoHint}`}
-      className={`inline-flex items-center justify-center h-10 w-10 sm:h-9 sm:w-9 rounded-lg border active:scale-90 transition-all cursor-pointer ${
+      className={`inline-flex items-center justify-center h-10 w-10 sm:h-9 sm:w-9 rounded-lg border transition-colors duration-100 cursor-pointer ${
         isCompleted
           ? 'bg-emerald-500 border-emerald-500 text-slate-950'
           : 'bg-surface-secondary/70 border-border text-foreground/70 hover:border-emerald-500 hover:bg-emerald-500/12 hover:text-emerald-500'
@@ -426,7 +426,7 @@ function ExerciseHeaderActions({
         onClick={() => onStartRestTimer(restSec, displayName)}
         aria-label={t(`Iniciar descanso de ${restSec} segundos`, `Start ${restSec}-second rest timer`)}
         title={`${t('Descanso', 'Rest')}: ${restSec} s`}
-        className="h-8 px-2 rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/18 active:scale-95 text-emerald-500 text-[11px] font-bold flex items-center gap-1 transition-all cursor-pointer tabular-nums"
+        className="h-8 px-2 rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/18 active:scale-95 text-emerald-500 text-[11px] font-bold flex items-center gap-1 transition-[background-color,border-color,transform] duration-150 cursor-pointer tabular-nums"
       >
         <Timer className="w-3.5 h-3.5" aria-hidden="true" />
         <span>{restSec}s</span>

@@ -176,7 +176,10 @@ function SessionSummaryHeader({
   return (
     <section aria-label={t('Resumen de la sesión de hoy', 'Today’s session summary')} className="rounded-xl border border-border bg-surface overflow-hidden">
       <div className="h-1 w-full bg-surface-secondary">
-        <div className="h-full bg-emerald-500 transition-[width] duration-300" style={{ width: `${stats.pct}%` }} />
+        <div
+          className="h-full w-full bg-emerald-500 origin-left transition-transform duration-200 ease-out"
+          style={{ transform: `scaleX(${Math.max(0, Math.min(1, stats.pct / 100))})` }}
+        />
       </div>
 
       <div className="px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
