@@ -20,6 +20,8 @@ import type {
   PhotoAngle,
   ProgressPhoto,
   RoutineExercise,
+  SessionCheckin,
+  SessionCheckinInput,
   SetInputPayload
 } from '../types';
 
@@ -531,4 +533,35 @@ export const combineDayWorkouts = (
       'Workouts combined for this date only'
     ),
     errorToast: pickText('No se pudieron combinar los días', 'Could not combine workouts')
+  });
+
+export const getSessionCheckin = (clientId: string, dateStr: string): Promise<SessionCheckin | null> =>
+  runApiAction({
+    tag: 'getSessionCheckin',
+    preview: () => previewStore.getSessionCheckin(clientId, dateStr),
+    cloud: async () =>
+      (
+        await apiRequest<{ checkin: SessionCheckin | null }>(
+          `/api/clients/${encodeURIComponent(clientId)}/checkins?date=${encodeURIComponent(dateStr)}`
+        )
+      ).checkin,
+    fallback: null
+  });
+
+export const saveSessionCheckin = (
+  clientId: string,
+  input: SessionCheckinInput
+): Promise<SessionCheckin> =>
+  runApiAction({
+    tag: 'saveSessionCheckin',
+    preview: () => previewStore.saveSessionCheckin(clientId, input),
+    cloud: async () =>
+      (
+        await apiRequest<{ checkin: SessionCheckin }>(
+          `/api/clients/${encodeURIComponent(clientId)}/checkins`,
+          { method: 'PUT', body: JSON.stringify(input) }
+        )
+      ).checkin,
+    successToast: pickText('Check-in de sesión guardado', 'Session check-in saved'),
+    errorToast: pickText('No se pudo guardar el check-in', 'Could not save check-in')
   });

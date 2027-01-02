@@ -15,6 +15,8 @@ import type {
   PreviousSetSnapshot,
   ProgressPhoto,
   RoutineExercise,
+  SessionCheckin,
+  SessionCheckinInput,
   SetInputPayload
 } from '../types';
 import { DEMO_STORAGE_KEYS, initDemoStorage, markDemoDirty } from './demoData';
@@ -482,6 +484,30 @@ export const previewStore = {
     writeJson(DEMO_STORAGE_KEYS.SET_RESULTS, allSets.filter((s) => !removedSet.has(s.routine_exercise_id)));
     markDemoDirty();
     return this.getWorkoutForDay(clientId, payload.targetDateStr);
+  },
+
+  getSessionCheckin(clientId: string, dateStr: string): SessionCheckin | null {
+    initDemoStorage(false);
+    return (
+      readJson<SessionCheckin[]>(DEMO_STORAGE_KEYS.CHECKINS, []).find(
+        (c) => c.client_id === clientId && c.date === dateStr
+      ) ?? null
+    );
+  },
+
+  saveSessionCheckin(clientId: string, input: SessionCheckinInput): SessionCheckin {
+    const record: SessionCheckin = {
+      id: `chk_${clientId}_${input.date}`,
+      client_id: clientId,
+      ...input,
+      updated_at: new Date().toISOString()
+    };
+    const filtered = readJson<SessionCheckin[]>(DEMO_STORAGE_KEYS.CHECKINS, []).filter(
+      (c) => !(c.client_id === clientId && c.date === input.date)
+    );
+    writeJson(DEMO_STORAGE_KEYS.CHECKINS, [record, ...filtered]);
+    markDemoDirty();
+    return record;
   }
 };
 

@@ -233,3 +233,24 @@ export interface CombineDaysPayload {
   keepTargetExerciseIds: string[];
   copySourceExerciseIds: string[];
 }
+
+export interface SessionCheckin {
+  id: string;
+  client_id: string;
+  date: string;
+  sleep_score: number | null;
+  energy_score: number | null;
+  soreness_score: number | null;
+  session_rpe: number | null;
+  notes: string;
+  updated_at: string;
+}
+
+export interface SessionCheckinInput {
+  date: string;
+  sleep_score: number | null;
+  energy_score: number | null;
+  soreness_score: number | null;
+  session_rpe: number | null;
+  notes: string;
+}

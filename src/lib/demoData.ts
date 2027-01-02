@@ -6,6 +6,7 @@ import type {
   ExerciseSetResult,
   ProgressPhoto,
   RoutineExercise,
+  SessionCheckin,
   TrainerUser,
   TrainingTechnique,
   WeightUnit
@@ -27,7 +28,8 @@ export const DEMO_STORAGE_KEYS = {
   ROUTINE_EXERCISES: 'venefit_mock_routine_exercises',
   SET_RESULTS: 'venefit_mock_set_results',
   MEASUREMENTS: 'venefit_mock_measurements',
-  PHOTOS: 'venefit_mock_photos'
+  PHOTOS: 'venefit_mock_photos',
+  CHECKINS: 'venefit_mock_checkins'
 } as const;
 
 export type DemoSeedMode = 'populated' | 'empty';
@@ -408,6 +410,19 @@ export function generateDemoSeedData(locale: Locale = getLocale()) {
   const plans = buildDemoPlans(locale, start, end);
   const measurements = buildDemoMeasurements(today, locale);
   const photos: ProgressPhoto[] = [];
+  const checkins: SessionCheckin[] = [
+    {
+      id: 'chk_demo_a_today',
+      client_id: 'client_demo_1',
+      date: formatDateISO(today),
+      sleep_score: 4,
+      energy_score: 4,
+      soreness_score: 2,
+      session_rpe: 8,
+      notes: locale === 'en' ? 'Felt strong on warm-up sets.' : 'Buenas sensaciones desde el calentamiento.',
+      updated_at: daysAgoIso(0)
+    }
+  ];
 
   const routines: DayRoutine[] = [];
   const routineExercises: RoutineExercise[] = [];
@@ -451,7 +466,7 @@ export function generateDemoSeedData(locale: Locale = getLocale()) {
     }
   }
 
-  return { clients, plans, routines, routineExercises, setResults, measurements, photos };
+  return { clients, plans, routines, routineExercises, setResults, measurements, photos, checkins };
 }
 
 export function markDemoDirty(): void {
@@ -479,6 +494,7 @@ export function initDemoStorage(force = false, mode: DemoSeedMode = 'populated')
     writeJson(DEMO_STORAGE_KEYS.SET_RESULTS, data.setResults);
     writeJson(DEMO_STORAGE_KEYS.MEASUREMENTS, []);
     writeJson(DEMO_STORAGE_KEYS.PHOTOS, []);
+    writeJson(DEMO_STORAGE_KEYS.CHECKINS, []);
     writeJson(DEMO_STORAGE_KEYS.SEED_META, { date: todayStr, locale: currentLocale, dirty: true });
     return true;
   }
@@ -493,7 +509,7 @@ export function initDemoStorage(force = false, mode: DemoSeedMode = 'populated')
   writeString(DEMO_STORAGE_KEYS.SEED_MODE, mode);
 
   const data = mode === 'empty'
-    ? { clients: [], plans: [], routines: [], routineExercises: [], setResults: [], measurements: [], photos: [] }
+    ? { clients: [], plans: [], routines: [], routineExercises: [], setResults: [], measurements: [], photos: [], checkins: [] }
     : generateDemoSeedData(currentLocale);
 
   writeJson(DEMO_STORAGE_KEYS.CLIENTS, data.clients);
@@ -503,6 +519,7 @@ export function initDemoStorage(force = false, mode: DemoSeedMode = 'populated')
   writeJson(DEMO_STORAGE_KEYS.SET_RESULTS, data.setResults);
   writeJson(DEMO_STORAGE_KEYS.MEASUREMENTS, data.measurements);
   writeJson(DEMO_STORAGE_KEYS.PHOTOS, data.photos);
+  writeJson(DEMO_STORAGE_KEYS.CHECKINS, data.checkins);
   writeJson(DEMO_STORAGE_KEYS.SEED_META, { date: todayStr, locale: currentLocale, dirty: false });
   return true;
 }

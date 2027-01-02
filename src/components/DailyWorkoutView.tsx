@@ -30,6 +30,7 @@ import ExerciseCard from './ExerciseCard';
 import ExerciseSelectorModal from './ExerciseSelectorModal';
 import { DailyWorkoutSkeleton } from './LoadingSkeletons';
 import RestTimer from './RestTimer';
+import SessionReadinessStrip from './SessionReadinessStrip';
 
 const IMMEDIATE_SET_FIELDS = new Set<SetFieldUpdate['field']>(['completed', 'rir', 'prefill']);
 
@@ -600,6 +601,8 @@ export default function DailyWorkoutView({
         onOpenSelector={() => setIsSelectorOpen(true)}
         onRename={handleRenameRoutine}
       />
+
+      <SessionReadinessStrip clientId={clientId} dateStr={dateStr} />
 
       <div className="space-y-3">
         {viewState.exercises.map((exItem, exIdx) => (

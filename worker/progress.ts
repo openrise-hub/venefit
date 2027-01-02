@@ -284,3 +284,103 @@ export async function deleteClientPhoto(
   }
   return json({ ok: true });
 }
+
+interface SessionCheckinRow {
+  id: string;
+  client_id: string;
+  date: string;
+  sleep_score: number | null;
+  energy_score: number | null;
+  soreness_score: number | null;
+  session_rpe: number | null;
+  notes: string;
+  updated_at: string;
+}
+
+function parseOptionalBoundedInt(raw: unknown, min: number, max: number): number | null {
+  if (raw === null || raw === undefined || raw === '') return null;
+  const num = Number.parseInt(String(raw), 10);
+  if (Number.isNaN(num)) return null;
+  return Math.max(min, Math.min(max, num));
+}
+
+export async function getClientCheckins(
+  db: D1Database,
+  user: AuthUser,
+  url: URL,
+  rawId?: string
+): Promise<Response> {
+  const owned = await requireOwnedId(rawId, 'Cliente no encontrado.', (id) => ownsClient(db, id, user.id));
+  if (!owned.ok) return owned.error;
+
+  const date = str(url.searchParams.get('date'));
+  if (date) {
+    if (!isIsoDate(date)) return json({ message: 'Fecha inválida.' }, 400);
+    const row = await db
+      .prepare('SELECT * FROM session_checkins WHERE client_id = ? AND date = ?')
+      .bind(owned.value, date)
+      .first<SessionCheckinRow>();
+    return json({ checkin: row ?? null });
+  }
+
+  const res = await db
+    .prepare('SELECT * FROM session_checkins WHERE client_id = ? ORDER BY date DESC LIMIT 30')
+    .bind(owned.value)
+    .all<SessionCheckinRow>();
+  return json({ checkins: res.results ?? [] });
+}
+
+export async function upsertClientCheckin(
+  request: Request,
+  db: D1Database,
+  user: AuthUser,
+  rawId?: string
+): Promise<Response> {
+  const owned = await requireOwnedId(rawId, 'Cliente no encontrado.', (id) => ownsClient(db, id, user.id));
+  if (!owned.ok) return owned.error;
+  const parsed = await parseJsonBody(request);
+  if (!parsed.ok) return parsed.error;
+
+  const date = str(parsed.value.date);
+  if (!isIsoDate(date)) return json({ message: 'Fecha inválida.' }, 400);
+
+  const record: SessionCheckinRow = {
+    id: crypto.randomUUID(),
+    client_id: owned.value,
+    date,
+    sleep_score: parseOptionalBoundedInt(parsed.value.sleep_score, 1, 5),
+    energy_score: parseOptionalBoundedInt(parsed.value.energy_score, 1, 5),
+    soreness_score: parseOptionalBoundedInt(parsed.value.soreness_score, 1, 5),
+    session_rpe: parseOptionalBoundedInt(parsed.value.session_rpe, 1, 10),
+    notes: str(parsed.value.notes),
+    updated_at: new Date().toISOString()
+  };
+
+  await db
+    .prepare(
+      `INSERT INTO session_checkins
+       (id, client_id, date, sleep_score, energy_score, soreness_score, session_rpe, notes, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(client_id, date) DO UPDATE SET
+         sleep_score = excluded.sleep_score,
+         energy_score = excluded.energy_score,
+         soreness_score = excluded.soreness_score,
+         session_rpe = excluded.session_rpe,
+         notes = excluded.notes,
+         updated_at = excluded.updated_at`
+    )
+    .bind(
+      record.id,
+      record.client_id,
+      record.date,
+      record.sleep_score,
+      record.energy_score,
+      record.soreness_score,
+      record.session_rpe,
+      record.notes,
+      record.updated_at
+    )
+    .run();
+
+  return json({ checkin: record });
+}
