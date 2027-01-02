@@ -27,6 +27,7 @@ import {
 import type { DayRoutine, DayWorkoutState, Exercise, RoutineExercise, SetFieldUpdate, TitleEditState, WeightUnit } from '../types';
 import CombineDaysModal from './CombineDaysModal';
 import ExerciseCard from './ExerciseCard';
+import ExerciseHistoryModal from './ExerciseHistoryModal';
 import ExerciseSelectorModal from './ExerciseSelectorModal';
 import { DailyWorkoutSkeleton } from './LoadingSkeletons';
 import RestTimer from './RestTimer';
@@ -325,6 +326,7 @@ export default function DailyWorkoutView({
   const [activeTimer, setActiveTimer] = useState<{ seconds: number; label?: string; triggerId: number } | null>(null);
   const [isSelectorOpen, setIsSelectorOpen] = useState(false);
   const [isCombineOpen, setIsCombineOpen] = useState(false);
+  const [historyTarget, setHistoryTarget] = useState<{ id: string; name: string } | null>(null);
   const [startingSession, setStartingSession] = useState(false);
   const [autoRestEnabled, setAutoRestEnabled] = useState(() => readString(AUTO_REST_KEY) === 'true');
 
@@ -622,6 +624,7 @@ export default function DailyWorkoutView({
             onDrop={handleDrop}
             onUpdateTarget={handleUpdateTarget}
             onRemoveExercise={handleRemoveExercise}
+            onOpenHistory={(id, name) => setHistoryTarget({ id, name })}
           />
         ))}
 
@@ -663,6 +666,16 @@ export default function DailyWorkoutView({
           initialSeconds={activeTimer.seconds}
           exerciseLabel={activeTimer.label}
           onClose={() => setActiveTimer(null)}
+        />
+      )}
+
+      {historyTarget && (
+        <ExerciseHistoryModal
+          isOpen
+          onClose={() => setHistoryTarget(null)}
+          clientId={clientId}
+          exerciseId={historyTarget.id}
+          fallbackName={historyTarget.name}
         />
       )}
     </div>

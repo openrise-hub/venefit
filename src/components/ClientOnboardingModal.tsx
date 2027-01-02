@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Button,
   Chip,
@@ -11,11 +11,13 @@ import {
   ModalHeading
 } from '@heroui/react';
 import { ArrowLeft, CheckCircle2, RefreshCw } from 'lucide-react';
+import { computeWeeklyMuscleVolume } from '../../shared/analytics';
 import { createAndReplicatePlan, createClient } from '../lib/api';
 import { getWeekdayLabel, useT, type Locale } from '../lib/i18n';
 import { showToast } from '../lib/toastStore';
 import ExerciseCatalogPicker from './ExerciseCatalogPicker';
 import ModalCloseButton from './ModalCloseButton';
+import MuscleVolumeStrip from './MuscleVolumeStrip';
 import PlanMetadataForm from './plan-builder/PlanMetadataForm';
 import DayTabSelector from './plan-builder/DayTabSelector';
 import DayRoutineEditor from './plan-builder/DayRoutineEditor';
@@ -288,6 +290,17 @@ export default function ClientOnboardingModal({ isOpen, onClose, onClientCreated
   const [stepError, setStepError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
+  const plannedVolume = useMemo(() => {
+    const items = draft.selectedDaysOfWeek.flatMap((dayId) =>
+      (draft.dayRoutinesConfig[dayId]?.exercises ?? []).map((ex) => ({
+        primaryMuscle: ex.primary_muscle,
+        plannedSets: ex.target_sets || 3,
+        completedSets: 0
+      }))
+    );
+    return computeWeeklyMuscleVolume(items);
+  }, [draft.selectedDaysOfWeek, draft.dayRoutinesConfig]);
+
   const setField = (key: keyof OnboardingProfile, value: string) => {
     setProfile((prev) => ({ ...prev, [key]: value }));
     if (key === 'name' && stepError) setStepError(null);
@@ -420,6 +433,7 @@ export default function ClientOnboardingModal({ isOpen, onClose, onClientCreated
                       onDragStart={draft.handleDragStart}
                       onDrop={draft.handleDrop}
                     />
+                    <MuscleVolumeStrip items={plannedVolume} mode="planned" />
                   </div>
                 )}
               </ModalBody>

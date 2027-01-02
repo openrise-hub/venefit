@@ -1,7 +1,14 @@
 import { useMemo, useState } from 'react';
 import { ChevronRight, Edit3, Plus, Search, Users, X } from 'lucide-react';
-import { useT } from '../lib/i18n';
+import { getIntlLocale, useT, type Locale } from '../lib/i18n';
 import type { Client } from '../types';
+
+function formatRosterLastTrained(dateStr: string | null | undefined, locale: Locale): string {
+  if (!dateStr) return '--';
+  const parsed = new Date(`${dateStr}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return dateStr;
+  return parsed.toLocaleDateString(getIntlLocale(locale), { day: 'numeric', month: 'short' });
+}
 
 interface ClientsDirectoryProps {
   clients: Client[];
@@ -22,10 +29,12 @@ function ClientRosterRow({
   onSelect: () => void;
   onEdit: () => void;
 }) {
-  const { t } = useT();
+  const { locale, t } = useT();
   const weightText = client.current_weight > 0 ? `${client.current_weight} kg` : '--';
-  const heightText = client.height > 0 ? `${client.height} cm` : '--';
   const goalText = client.goal || t('Sin objetivo registrado', 'No goal set');
+  const lastTrainedText = formatRosterLastTrained(client.last_trained_date, locale);
+  const adherenceText =
+    typeof client.adherence_30d_pct === 'number' ? `${client.adherence_30d_pct}%` : '--';
 
   return (
     <div
@@ -50,7 +59,7 @@ function ClientRosterRow({
           {client.name.charAt(0).toUpperCase()}
         </div>
 
-        <div className="min-w-0 flex-1 grid grid-cols-1 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1.4fr)_5.25rem_5.25rem] md:items-center md:gap-4">
+        <div className="min-w-0 flex-1 grid grid-cols-1 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_4.75rem_5.5rem_4.5rem] md:items-center md:gap-4">
           <div className="min-w-0">
             <div className="text-sm font-bold text-foreground truncate [overflow-wrap:anywhere]">
               {client.name}
@@ -59,7 +68,7 @@ function ClientRosterRow({
               {goalText}
             </div>
             <div className="md:hidden text-[11px] text-muted tabular-nums mt-0.5">
-              {weightText} · {heightText}
+              {weightText} · {t('Últ.', 'Last')}: {lastTrainedText} · {adherenceText}
             </div>
           </div>
 
@@ -71,8 +80,18 @@ function ClientRosterRow({
             {weightText}
           </div>
 
-          <div className="hidden md:block text-xs font-semibold text-foreground tabular-nums text-right">
-            {heightText}
+          <div className="hidden md:block text-xs font-medium text-muted tabular-nums text-right">
+            {lastTrainedText}
+          </div>
+
+          <div
+            className={`hidden md:block text-xs font-bold tabular-nums text-right ${
+              typeof client.adherence_30d_pct === 'number' && client.adherence_30d_pct >= 75
+                ? 'text-emerald-500'
+                : 'text-foreground'
+            }`}
+          >
+            {adherenceText}
           </div>
         </div>
 
@@ -211,11 +230,12 @@ export default function ClientsDirectory({
           >
             <div className="flex-1 min-w-0 px-3.5 py-2 flex items-center gap-3">
               <span className="w-9 shrink-0" />
-              <div className="flex-1 min-w-0 grid grid-cols-[minmax(0,1.25fr)_minmax(0,1.4fr)_5.25rem_5.25rem] gap-4">
+              <div className="flex-1 min-w-0 grid grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_4.75rem_5.5rem_4.5rem] gap-4">
                 <span>{t('Atleta', 'Athlete')}</span>
                 <span>{t('Objetivo', 'Goal')}</span>
                 <span className="text-right">{t('Peso', 'Weight')}</span>
-                <span className="text-right">{t('Altura', 'Height')}</span>
+                <span className="text-right">{t('Últ. sesión', 'Last trained')}</span>
+                <span className="text-right">{t('30 días', '30d')}</span>
               </div>
               <span className="w-4 shrink-0" />
             </div>
