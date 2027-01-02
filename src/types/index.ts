@@ -8,9 +8,19 @@ import type {
   WeightUnit
 } from '../../shared/domain';
 
+import type {
+  BodyMeasurementRecord,
+  LengthUnit,
+  MeasurementMetricKey,
+  PhotoAngle
+} from '../../shared/progress';
+
 export type {
   EquipmentModality,
+  LengthUnit,
+  MeasurementMetricKey,
   MuscleGroupCategory,
+  PhotoAngle,
   Result,
   SetType,
   TrainingTechnique,
@@ -198,3 +208,20 @@ export type PlanStatus =
   | { kind: 'finished'; label: string; chipClass: string }
   | { kind: 'upcoming'; label: string; chipClass: string }
   | { kind: 'active'; label: string; chipClass: string };
+
+export type BodyMeasurement = BodyMeasurementRecord;
+
+export type BodyMeasurementInput = Omit<BodyMeasurementRecord, 'id' | 'client_id' | 'created'>;
+
+export interface ProgressPhoto {
+  id: string;
+  client_id: string;
+  date: string;
+  angle: PhotoAngle;
+  url: string;
+  content_type: string;
+  notes: string;
+  created: string;
+}
+
+export type WorkspaceSection = 'training' | 'progress';

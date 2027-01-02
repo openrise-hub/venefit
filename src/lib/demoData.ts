@@ -1,8 +1,10 @@
 import type {
+  BodyMeasurement,
   Client,
   ClientPlan,
   DayRoutine,
   ExerciseSetResult,
+  ProgressPhoto,
   RoutineExercise,
   TrainerUser,
   TrainingTechnique,
@@ -23,7 +25,9 @@ export const DEMO_STORAGE_KEYS = {
   PLANS: 'venefit_mock_plans',
   ROUTINES: 'venefit_mock_routines',
   ROUTINE_EXERCISES: 'venefit_mock_routine_exercises',
-  SET_RESULTS: 'venefit_mock_set_results'
+  SET_RESULTS: 'venefit_mock_set_results',
+  MEASUREMENTS: 'venefit_mock_measurements',
+  PHOTOS: 'venefit_mock_photos'
 } as const;
 
 export type DemoSeedMode = 'populated' | 'empty';
@@ -274,6 +278,125 @@ function buildDemoPlans(locale: Locale, start: string, end: string): ClientPlan[
   ];
 }
 
+function buildDemoMeasurements(today: Date, locale: Locale): BodyMeasurement[] {
+  const isEn = locale === 'en';
+  const d42 = offsetDateIso(today, -42);
+  const d21 = offsetDateIso(today, -21);
+  const d0 = formatDateISO(today);
+  return [
+    {
+      id: 'bm_demo_a_3',
+      client_id: 'client_demo_1',
+      date: d0,
+      weight: 78.5,
+      weight_unit: 'kg',
+      body_fat_pct: 13.8,
+      neck: 39.2,
+      shoulders: 123.5,
+      chest: 104.0,
+      waist: 81.5,
+      hips: 97.5,
+      left_arm: 38.2,
+      right_arm: 38.5,
+      left_thigh: 59.0,
+      right_thigh: 59.3,
+      left_calf: 38.0,
+      right_calf: 38.1,
+      length_unit: 'cm',
+      notes: isEn ? 'Morning check-in, fasted.' : 'Medición matutina en ayunas.',
+      created: daysAgoIso(0)
+    },
+    {
+      id: 'bm_demo_a_2',
+      client_id: 'client_demo_1',
+      date: d21,
+      weight: 79.4,
+      weight_unit: 'kg',
+      body_fat_pct: 14.6,
+      neck: 39.0,
+      shoulders: 122.4,
+      chest: 103.0,
+      waist: 83.0,
+      hips: 98.2,
+      left_arm: 37.8,
+      right_arm: 38.0,
+      left_thigh: 58.6,
+      right_thigh: 58.8,
+      left_calf: 37.9,
+      right_calf: 38.0,
+      length_unit: 'cm',
+      notes: isEn ? 'Mid-block check-in.' : 'Control mitad de mesociclo.',
+      created: daysAgoIso(21)
+    },
+    {
+      id: 'bm_demo_a_1',
+      client_id: 'client_demo_1',
+      date: d42,
+      weight: 80.6,
+      weight_unit: 'kg',
+      body_fat_pct: 15.8,
+      neck: 39.0,
+      shoulders: 121.2,
+      chest: 101.8,
+      waist: 85.2,
+      hips: 99.4,
+      left_arm: 37.2,
+      right_arm: 37.5,
+      left_thigh: 58.0,
+      right_thigh: 58.2,
+      left_calf: 37.8,
+      right_calf: 37.9,
+      length_unit: 'cm',
+      notes: isEn ? 'Initial baseline measurements.' : 'Medidas iniciales de referencia.',
+      created: daysAgoIso(42)
+    },
+    {
+      id: 'bm_demo_m_2',
+      client_id: 'client_demo_2',
+      date: d0,
+      weight: 61.2,
+      weight_unit: 'kg',
+      body_fat_pct: 21.4,
+      neck: null,
+      shoulders: 100.5,
+      chest: 89.0,
+      waist: 68.0,
+      hips: 98.5,
+      left_arm: 29.0,
+      right_arm: 29.2,
+      left_thigh: 56.4,
+      right_thigh: 56.6,
+      left_calf: 35.2,
+      right_calf: 35.3,
+      length_unit: 'cm',
+      notes: isEn ? 'Lower-body block progress.' : 'Progreso bloque tren inferior.',
+      created: daysAgoIso(0)
+    },
+    {
+      id: 'bm_demo_m_1',
+      client_id: 'client_demo_2',
+      date: d21,
+      weight: 61.8,
+      weight_unit: 'kg',
+      body_fat_pct: 22.3,
+      neck: null,
+      shoulders: 99.8,
+      chest: 88.5,
+      waist: 69.6,
+      hips: 97.4,
+      left_arm: 28.8,
+      right_arm: 28.9,
+      left_thigh: 55.6,
+      right_thigh: 55.8,
+      left_calf: 35.0,
+      right_calf: 35.1,
+      length_unit: 'cm',
+      notes: isEn ? 'Starting measurements.' : 'Medidas iniciales.',
+      created: daysAgoIso(21)
+    }
+  ];
+}
+
 export function generateDemoSeedData(locale: Locale = getLocale()) {
   const today = new Date();
   const start = offsetDateIso(today, -14);
@@ -283,6 +406,8 @@ export function generateDemoSeedData(locale: Locale = getLocale()) {
 
   const clients = buildDemoClients(locale);
   const plans = buildDemoPlans(locale, start, end);
+  const measurements = buildDemoMeasurements(today, locale);
+  const photos: ProgressPhoto[] = [];
 
   const routines: DayRoutine[] = [];
   const routineExercises: RoutineExercise[] = [];
@@ -326,7 +451,7 @@ export function generateDemoSeedData(locale: Locale = getLocale()) {
     }
   }
 
-  return { clients, plans, routines, routineExercises, setResults };
+  return { clients, plans, routines, routineExercises, setResults, measurements, photos };
 }
 
 export function markDemoDirty(): void {
@@ -352,6 +477,8 @@ export function initDemoStorage(force = false, mode: DemoSeedMode = 'populated')
     writeJson(DEMO_STORAGE_KEYS.ROUTINES, data.routines);
     writeJson(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, data.routineExercises);
     writeJson(DEMO_STORAGE_KEYS.SET_RESULTS, data.setResults);
+    writeJson(DEMO_STORAGE_KEYS.MEASUREMENTS, []);
+    writeJson(DEMO_STORAGE_KEYS.PHOTOS, []);
     writeJson(DEMO_STORAGE_KEYS.SEED_META, { date: todayStr, locale: currentLocale, dirty: true });
     return true;
   }
@@ -366,7 +493,7 @@ export function initDemoStorage(force = false, mode: DemoSeedMode = 'populated')
   writeString(DEMO_STORAGE_KEYS.SEED_MODE, mode);
 
   const data = mode === 'empty'
-    ? { clients: [], plans: [], routines: [], routineExercises: [], setResults: [] }
+    ? { clients: [], plans: [], routines: [], routineExercises: [], setResults: [], measurements: [], photos: [] }
     : generateDemoSeedData(currentLocale);
 
   writeJson(DEMO_STORAGE_KEYS.CLIENTS, data.clients);
@@ -374,6 +501,8 @@ export function initDemoStorage(force = false, mode: DemoSeedMode = 'populated')
   writeJson(DEMO_STORAGE_KEYS.ROUTINES, data.routines);
   writeJson(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, data.routineExercises);
   writeJson(DEMO_STORAGE_KEYS.SET_RESULTS, data.setResults);
+  writeJson(DEMO_STORAGE_KEYS.MEASUREMENTS, data.measurements);
+  writeJson(DEMO_STORAGE_KEYS.PHOTOS, data.photos);
   writeJson(DEMO_STORAGE_KEYS.SEED_META, { date: todayStr, locale: currentLocale, dirty: false });
   return true;
 }

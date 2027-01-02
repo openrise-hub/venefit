@@ -22,6 +22,15 @@ import {
   parseJsonBody
 } from './http';
 import {
+  createClientMeasurement,
+  deleteClientMeasurement,
+  deleteClientPhoto,
+  getClientPhotoBlob,
+  listClientMeasurements,
+  listClientPhotos,
+  uploadClientPhoto
+} from './progress';
+import {
   addRoutineExercise,
   createAdHocRoutine,
   deletePlan,
@@ -37,6 +46,7 @@ import {
 
 export interface WorkerEnv {
   DB: D1Database;
+  PHOTOS?: R2Bucket;
 }
 
 interface UserRow extends AuthUser {
@@ -56,6 +66,7 @@ interface ExerciseRow {
 interface RouteContext {
   request: Request;
   db: D1Database;
+  env: WorkerEnv;
   url: URL;
   params: readonly string[];
 }
@@ -157,6 +168,13 @@ const PROTECTED_ROUTES: readonly RouteDef<AuthedRouteContext>[] = [
   { method: 'DELETE', pattern: /^\/api\/clients\/([^/]+)$/, handle: ({ db, user, params }) => deleteClient(db, user, params[0]) },
   { method: 'GET', pattern: /^\/api\/clients\/([^/]+)\/plans$/, handle: ({ db, user, params }) => listClientPlans(db, user, params[0]) },
   { method: 'GET', pattern: /^\/api\/clients\/([^/]+)\/routines$/, handle: ({ db, user, url, params }) => listClientRoutines(db, user, url, params[0]) },
+  { method: 'GET', pattern: /^\/api\/clients\/([^/]+)\/measurements$/, handle: ({ db, user, params }) => listClientMeasurements(db, user, params[0]) },
+  { method: 'POST', pattern: /^\/api\/clients\/([^/]+)\/measurements$/, handle: ({ request, db, user, params }) => createClientMeasurement(request, db, user, params[0]) },
+  { method: 'DELETE', pattern: /^\/api\/measurements\/([^/]+)$/, handle: ({ db, user, params }) => deleteClientMeasurement(db, user, params[0]) },
+  { method: 'GET', pattern: /^\/api\/clients\/([^/]+)\/photos$/, handle: ({ db, user, params }) => listClientPhotos(db, user, params[0]) },
+  { method: 'POST', pattern: /^\/api\/clients\/([^/]+)\/photos$/, handle: ({ request, db, env, user, params }) => uploadClientPhoto(request, db, env.PHOTOS, user, params[0]) },
+  { method: 'GET', pattern: /^\/api\/clients\/([^/]+)\/photos\/([^/]+)\/blob$/, handle: ({ db, env, user, params }) => getClientPhotoBlob(db, env.PHOTOS, user, params[0], params[1]) },
+  { method: 'DELETE', pattern: /^\/api\/photos\/([^/]+)$/, handle: ({ db, env, user, params }) => deleteClientPhoto(db, env.PHOTOS, user, params[0]) },
   { method: 'POST', pattern: /^\/api\/plans\/replicate$/, handle: ({ request, db, user }) => replicatePlan(request, db, user) },
   { method: 'PATCH', pattern: /^\/api\/plans\/([^/]+)$/, handle: ({ request, db, user, params }) => patchPlan(request, db, user, params[0]) },
   { method: 'DELETE', pattern: /^\/api\/plans\/([^/]+)$/, handle: ({ db, user, params }) => deletePlan(db, user, params[0]) },
@@ -188,7 +206,7 @@ async function handleApi(request: Request, env: WorkerEnv): Promise<Response> {
 
   const publicHit = matchRoute(PUBLIC_ROUTES, method, url.pathname);
   if (publicHit) {
-    return await publicHit.route.handle({ request, db: env.DB, url, params: publicHit.params });
+    return await publicHit.route.handle({ request, db: env.DB, env, url, params: publicHit.params });
   }
 
   const user = await getAuthenticatedUser(request, env.DB);
@@ -196,7 +214,7 @@ async function handleApi(request: Request, env: WorkerEnv): Promise<Response> {
 
   const authedHit = matchRoute(PROTECTED_ROUTES, method, url.pathname);
   if (!authedHit) return json({ message: 'Ruta API no encontrada.' }, 404);
-  return await authedHit.route.handle({ request, db: env.DB, url, params: authedHit.params, user });
+  return await authedHit.route.handle({ request, db: env.DB, env, url, params: authedHit.params, user });
 }
 
 export default {
