@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSWRConfig } from 'swr';
-import { AlertCircle, Plus, RotateCcw, Users } from 'lucide-react';
+import { AlertCircle, Calendar, Plus, RotateCcw, TrendingUp, Users } from 'lucide-react';
 import Header from './components/Header';
 import Navigation from './components/Navigation';
 import DesktopSidebar from './components/DesktopSidebar';
@@ -15,6 +15,7 @@ import ToastContainer from './components/ToastContainer';
 import DemoBanner from './components/DemoBanner';
 import EditClientModal from './components/EditClientModal';
 import { WorkspaceSkeleton } from './components/LoadingSkeletons';
+import ClientProgressWorkspace from './components/progress/ClientProgressWorkspace';
 import { deleteClient, getClientPlans, getClients } from './lib/api';
 import { getAuthSession, restoreCloudSession, subscribeAuthChange, enablePreviewSession } from './lib/auth';
 import { initDemoStorage } from './lib/demoData';
@@ -23,7 +24,7 @@ import { readString, writeString } from './lib/storage';
 import { showToast } from './lib/toastStore';
 import { useWeekRoutinesList } from './lib/useWorkoutData';
 import { formatDateISO, getWeekDates } from './lib/utils';
-import type { AppModal, AuthSession, Client, ClientPlan, ClientsState } from './types';
+import type { AppModal, AuthSession, Client, ClientPlan, ClientsState, WorkspaceSection } from './types';
 
 const PlanBuilderModal = lazy(() => import('./components/PlanBuilderModal'));
 const ClientOnboardingModal = lazy(() => import('./components/ClientOnboardingModal'));
@@ -197,7 +198,9 @@ function WorkoutWorkspace({
   clientPlans,
   selectedDateStr,
   viewMode,
+  workspaceSection,
   weekActiveDates,
+  onSelectSection,
   onSelectDate,
   onToggleViewMode,
   onOpenPlanBuilder,
@@ -210,7 +213,9 @@ function WorkoutWorkspace({
   clientPlans: ClientPlan[];
   selectedDateStr: string;
   viewMode: 'daily' | 'weekly';
+  workspaceSection: WorkspaceSection;
   weekActiveDates: Record<string, boolean>;
+  onSelectSection: (section: WorkspaceSection) => void;
   onSelectDate: (dateStr: string) => void;
   onToggleViewMode: (mode: 'daily' | 'weekly') => void;
   onOpenPlanBuilder: () => void;
@@ -219,6 +224,7 @@ function WorkoutWorkspace({
   onPlansMutated: () => void;
   onRoutineMutated: () => void;
 }) {
+  const { t } = useT();
   return (
     <div>
       <ClientHeader
@@ -229,29 +235,74 @@ function WorkoutWorkspace({
         onUpdateClient={onUpdateClient}
         onPlansChanged={onPlansMutated}
       />
-      <WeekStrip
-        selectedDateStr={selectedDateStr}
-        onSelectDate={onSelectDate}
-        viewMode={viewMode}
-        onToggleViewMode={onToggleViewMode}
-        activeDates={weekActiveDates}
-      />
-      {viewMode === 'daily' ? (
-        <DailyWorkoutView
-          key={`${selectedClient.id}-${selectedDateStr}`}
-          clientId={selectedClient.id}
-          dateStr={selectedDateStr}
-          onOpenPlanBuilder={onOpenPlanBuilder}
-          onRoutineMutated={onRoutineMutated}
-        />
+
+      <div
+        role="tablist"
+        aria-label={t('Sección del atleta', 'Athlete section')}
+        className="flex items-center gap-4 border-b border-border/80 mb-3.5"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={workspaceSection === 'training'}
+          onClick={() => onSelectSection('training')}
+          className={`relative pb-2.5 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+            workspaceSection === 'training' ? 'text-foreground' : 'text-muted hover:text-foreground'
+          }`}
+        >
+          <Calendar className={`w-3.5 h-3.5 ${workspaceSection === 'training' ? 'text-emerald-500' : ''}`} aria-hidden="true" />
+          <span>{t('Entrenamiento', 'Training')}</span>
+          {workspaceSection === 'training' && (
+            <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-emerald-500" aria-hidden="true" />
+          )}
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={workspaceSection === 'progress'}
+          onClick={() => onSelectSection('progress')}
+          className={`relative pb-2.5 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+            workspaceSection === 'progress' ? 'text-foreground' : 'text-muted hover:text-foreground'
+          }`}
+        >
+          <TrendingUp className={`w-3.5 h-3.5 ${workspaceSection === 'progress' ? 'text-emerald-500' : ''}`} aria-hidden="true" />
+          <span>{t('Progreso', 'Progress')}</span>
+          {workspaceSection === 'progress' && (
+            <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-emerald-500" aria-hidden="true" />
+          )}
+        </button>
+      </div>
+
+      {workspaceSection === 'progress' ? (
+        <ClientProgressWorkspace clientId={selectedClient.id} />
       ) : (
-        <WeeklyOverviewView
-          clientId={selectedClient.id}
-          selectedDateStr={selectedDateStr}
-          onSelectDate={onSelectDate}
-          onSwitchToDailyView={() => onToggleViewMode('daily')}
-          onOpenPlanBuilder={onOpenPlanBuilder}
-        />
+        <>
+          <WeekStrip
+            selectedDateStr={selectedDateStr}
+            onSelectDate={onSelectDate}
+            viewMode={viewMode}
+            onToggleViewMode={onToggleViewMode}
+            activeDates={weekActiveDates}
+          />
+          {viewMode === 'daily' ? (
+            <DailyWorkoutView
+              key={`${selectedClient.id}-${selectedDateStr}`}
+              clientId={selectedClient.id}
+              dateStr={selectedDateStr}
+              onOpenPlanBuilder={onOpenPlanBuilder}
+              onRoutineMutated={onRoutineMutated}
+            />
+          ) : (
+            <WeeklyOverviewView
+              clientId={selectedClient.id}
+              selectedDateStr={selectedDateStr}
+              onSelectDate={onSelectDate}
+              onSwitchToDailyView={() => onToggleViewMode('daily')}
+              onOpenPlanBuilder={onOpenPlanBuilder}
+            />
+          )}
+        </>
       )}
     </div>
   );
@@ -269,6 +320,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('workout');
   const [selectedDateStr, setSelectedDateStr] = useState(() => formatDateISO(new Date()));
   const [viewMode, setViewMode] = useState<'daily' | 'weekly'>('daily');
+  const [workspaceSection, setWorkspaceSection] = useState<WorkspaceSection>('training');
   const [clientsState, setClientsState] = useState<ClientsState>({ status: 'loading' });
   const [clientPlans, setClientPlans] = useState<ClientPlan[]>([]);
   const [modal, setModal] = useState<AppModal>({ kind: 'none' });
@@ -458,7 +510,9 @@ export default function App() {
                   clientPlans={clientPlans}
                   selectedDateStr={selectedDateStr}
                   viewMode={viewMode}
+                  workspaceSection={workspaceSection}
                   weekActiveDates={weekActiveDates}
+                  onSelectSection={setWorkspaceSection}
                   onSelectDate={setSelectedDateStr}
                   onToggleViewMode={setViewMode}
                   onOpenPlanBuilder={openPlanBuilder}
