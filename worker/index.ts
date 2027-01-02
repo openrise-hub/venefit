@@ -35,6 +35,12 @@ import {
   upsertClientCheckin
 } from './progress';
 import {
+  createClientShareLink,
+  getClientShareLink,
+  getPublicSharedClient,
+  revokeClientShareLink
+} from './share';
+import {
   createProgramTemplate,
   deleteProgramTemplate,
   getPlanBlueprint,
@@ -142,7 +148,8 @@ const PUBLIC_ROUTES: readonly RouteDef<RouteContext>[] = [
   { method: 'POST', pattern: /^\/api\/auth\/register$/, handle: handleRegister },
   { method: 'POST', pattern: /^\/api\/auth\/login$/, handle: handleLogin },
   { method: 'POST', pattern: /^\/api\/auth\/logout$/, handle: handleLogout },
-  { method: 'GET', pattern: /^\/api\/exercises$/, handle: ({ request, db, url }) => listCatalogExercises(request, db, url) }
+  { method: 'GET', pattern: /^\/api\/exercises$/, handle: ({ request, db, url }) => listCatalogExercises(request, db, url) },
+  { method: 'GET', pattern: /^\/api\/share\/([^/]+)$/, handle: ({ db, params }) => getPublicSharedClient(db, params[0]) }
 ];
 
 const PROTECTED_ROUTES: readonly RouteDef<AuthedRouteContext>[] = [
@@ -166,6 +173,9 @@ const PROTECTED_ROUTES: readonly RouteDef<AuthedRouteContext>[] = [
   { method: 'GET', pattern: /^\/api\/clients\/([^/]+)\/exercises\/([^/]+)\/history$/, handle: ({ db, user, params }) => getClientExerciseHistory(db, user, params[0], params[1]) },
   { method: 'GET', pattern: /^\/api\/clients\/([^/]+)\/prs$/, handle: ({ db, user, params }) => listClientPrs(db, user, params[0]) },
   { method: 'GET', pattern: /^\/api\/clients\/([^/]+)\/adherence$/, handle: ({ db, user, params }) => getClientAdherence(db, user, params[0]) },
+  { method: 'GET', pattern: /^\/api\/clients\/([^/]+)\/share$/, handle: ({ db, user, params }) => getClientShareLink(db, user, params[0]) },
+  { method: 'POST', pattern: /^\/api\/clients\/([^/]+)\/share$/, handle: ({ db, user, params }) => createClientShareLink(db, user, params[0]) },
+  { method: 'DELETE', pattern: /^\/api\/clients\/([^/]+)\/share$/, handle: ({ db, user, params }) => revokeClientShareLink(db, user, params[0]) },
   { method: 'POST', pattern: /^\/api\/plans\/replicate$/, handle: ({ request, db, user }) => replicatePlan(request, db, user) },
   { method: 'GET', pattern: /^\/api\/plans\/([^/]+)\/blueprint$/, handle: ({ db, user, params }) => getPlanBlueprint(db, user, params[0]) },
   { method: 'PATCH', pattern: /^\/api\/plans\/([^/]+)$/, handle: ({ request, db, user, params }) => patchPlan(request, db, user, params[0]) },

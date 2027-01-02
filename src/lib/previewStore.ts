@@ -32,12 +32,14 @@ import type {
   RoutineExercise,
   SessionCheckin,
   SessionCheckinInput,
-  SetInputPayload
+  SetInputPayload,
+  ShareLinkRecord,
+  SharedClientPayload
 } from '../types';
-import { DEMO_STORAGE_KEYS, initDemoStorage, markDemoDirty } from './demoData';
+import { DEMO_STORAGE_KEYS, DEMO_TRAINER, initDemoStorage, markDemoDirty } from './demoData';
 import { DEFAULT_EXERCISES } from './exerciseCatalog';
 import { readJson, writeJson } from './storage';
-import { formatDateISO } from './utils';
+import { formatDateISO, getWeekDates } from './utils';
 
 const EXERCISE_BY_ID = new Map(DEFAULT_EXERCISES.map((e) => [e.id, e]));
 
@@ -762,6 +764,84 @@ export const previewStore = {
     }
 
     return { name: plan.name, selectedDaysOfWeek, dayRoutinesConfig };
+  },
+
+  getShareLink(clientId: string): ShareLinkRecord | null {
+    initDemoStorage(false);
+    const map = readJson<Record<string, ShareLinkRecord>>(DEMO_STORAGE_KEYS.SHARE_LINKS, {});
+    return map[clientId] ?? null;
+  },
+
+  createShareLink(clientId: string): ShareLinkRecord {
+    const map = readJson<Record<string, ShareLinkRecord>>(DEMO_STORAGE_KEYS.SHARE_LINKS, {});
+    const rec: ShareLinkRecord = {
+      token: `preview_${clientId}_${Date.now().toString(36)}`,
+      created: new Date().toISOString()
+    };
+    writeJson(DEMO_STORAGE_KEYS.SHARE_LINKS, { ...map, [clientId]: rec });
+    markDemoDirty();
+    return rec;
+  },
+
+  revokeShareLink(clientId: string): boolean {
+    const map = readJson<Record<string, ShareLinkRecord>>(DEMO_STORAGE_KEYS.SHARE_LINKS, {});
+    const next = { ...map };
+    delete next[clientId];
+    writeJson(DEMO_STORAGE_KEYS.SHARE_LINKS, next);
+    markDemoDirty();
+    return true;
+  },
+
+  getSharedClientData(token: string): SharedClientPayload | null {
+    initDemoStorage(false);
+    const map = readJson<Record<string, ShareLinkRecord>>(DEMO_STORAGE_KEYS.SHARE_LINKS, {});
+    const match = Object.entries(map).find(([, rec]) => rec.token === token);
+    if (!match) return null;
+    const [clientId] = match;
+    const client = this.getClients().find((c) => c.id === clientId);
+    if (!client) return null;
+
+    const todayStr = formatDateISO(new Date());
+    const weekDates = getWeekDates(todayStr).map((d) => d.dateStr);
+    const weekWorkouts = weekDates.map((date) => {
+      const w = this.getWorkoutForDay(clientId, date);
+      if (!w) return { date, routineName: null, muscleGroups: [], exercises: [] };
+      return {
+        date,
+        routineName: w.routine.routine_name,
+        muscleGroups: w.routine.muscle_groups,
+        exercises: w.exercises.map((ex) => ({
+          id: ex.id,
+          exercise_id: ex.exercise_id,
+          name: ex.custom_name || ex.expandedExercise?.name || ex.exercise_id,
+          primary_muscle: ex.expandedExercise?.primary_muscle || '',
+          target_sets: ex.target_sets,
+          target_reps: ex.target_reps,
+          target_rir: ex.target_rir,
+          target_weight: ex.target_weight,
+          weight_unit: ex.weight_unit,
+          completed_sets: Object.values(ex.setResults ?? {}).filter((s) => s.completed).length,
+          video_url: ex.expandedExercise?.video_url
+        }))
+      };
+    });
+
+    const measurements = this.getMeasurements(clientId).slice(0, 2).map((m) => ({ ...m, notes: '' }));
+    const adherence = this.getClientAdherence(clientId);
+
+    return {
+      clientName: client.name,
+      clientGoal: client.goal,
+      trainerName: DEMO_TRAINER.name,
+      weekDates,
+      weekWorkouts,
+      measurements,
+      adherence: {
+        window30d: adherence.window30d,
+        currentWeekStreak: adherence.currentWeekStreak,
+        lastTrainedDate: adherence.lastTrainedDate
+      }
+    };
   }
 };
 
