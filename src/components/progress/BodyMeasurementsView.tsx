@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import useSWR from 'swr';
-import { AlertCircle, Check, Plus, RotateCcw, Ruler, Trash2, X } from 'lucide-react';
+import { AlertCircle, Check, Copy, Plus, RotateCcw, Ruler, Trash2, X } from 'lucide-react';
 import {
   computeMeasurementComparison,
   MEASUREMENT_METRIC_KEYS,
@@ -10,6 +10,8 @@ import {
 } from '../../../shared/progress';
 import { createClientMeasurement, deleteClientMeasurement, getClientMeasurements } from '../../lib/api';
 import { getIntlLocale, useT, type Locale } from '../../lib/i18n';
+import { formatMeasurementsComparisonRecap } from '../../lib/recapFormatter';
+import { showToast } from '../../lib/toastStore';
 import { formatDateISO } from '../../lib/utils';
 import type { BodyMeasurement, LengthUnit, WeightUnit } from '../../types';
 import VenefitSelect, { type VenefitSelectOption } from '../VenefitSelect';
@@ -453,14 +455,18 @@ function MeasurementHistoryList({
 function MeasurementsToolbar({
   displayWeightUnit,
   displayLengthUnit,
+  canCopyRecap,
   onChangeWeightUnit,
   onChangeLengthUnit,
+  onCopyRecap,
   onToggleForm
 }: {
   displayWeightUnit: WeightUnit;
   displayLengthUnit: LengthUnit;
+  canCopyRecap: boolean;
   onChangeWeightUnit: (u: WeightUnit) => void;
   onChangeLengthUnit: (u: LengthUnit) => void;
+  onCopyRecap: () => void;
   onToggleForm: () => void;
 }) {
   const { t } = useT();
@@ -501,14 +507,26 @@ function MeasurementsToolbar({
         </div>
       </div>
 
-      <button
-        type="button"
-        onClick={onToggleForm}
-        className="h-8 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-      >
-        <Plus className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
-        <span>{t('Registrar medidas', 'Log measurements')}</span>
-      </button>
+      <div className="flex items-center gap-1.5">
+        {canCopyRecap && (
+          <button
+            type="button"
+            onClick={onCopyRecap}
+            className="h-8 px-2.5 rounded-lg border border-border bg-surface-secondary hover:border-emerald-500/40 text-foreground/85 hover:text-emerald-500 font-semibold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{t('Copiar', 'Copy')}</span>
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onToggleForm}
+          className="h-8 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+        >
+          <Plus className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
+          <span>{t('Registrar medidas', 'Log measurements')}</span>
+        </button>
+      </div>
     </div>
   );
 }
@@ -696,8 +714,20 @@ export default function BodyMeasurementsView({ clientId }: { clientId: string })
       <MeasurementsToolbar
         displayWeightUnit={displayWeightUnit}
         displayLengthUnit={displayLengthUnit}
+        canCopyRecap={comparisonRows.length > 0}
         onChangeWeightUnit={setDisplayWeightUnit}
         onChangeLengthUnit={setDisplayLengthUnit}
+        onCopyRecap={() => {
+          const text = formatMeasurementsComparisonRecap({
+            beforeDate: beforeRecord?.date ?? null,
+            afterDate: currentRecord?.date ?? null,
+            rows: comparisonRows,
+            locale
+          });
+          void navigator.clipboard.writeText(text).then(() => {
+            showToast(t('Comparación de medidas copiada', 'Measurements summary copied'), 'success');
+          });
+        }}
         onToggleForm={() => setShowForm((prev) => !prev)}
       />
 

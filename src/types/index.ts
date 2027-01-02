@@ -307,3 +307,43 @@ export interface ExercisePrEntry {
   last_date: string;
   prs: ExercisePrHighlights;
 }
+
+export interface ShareLinkRecord {
+  token: string;
+  created: string;
+}
+
+export interface SharedWorkoutExercise {
+  id: string;
+  exercise_id: string;
+  name: string;
+  primary_muscle: string;
+  target_sets: number;
+  target_reps: string;
+  target_rir: number;
+  target_weight: number;
+  weight_unit: WeightUnit;
+  completed_sets: number;
+  video_url?: string;
+}
+
+export interface SharedWorkoutDay {
+  date: string;
+  routineName: string | null;
+  muscleGroups: string[];
+  exercises: SharedWorkoutExercise[];
+}
+
+export interface SharedClientPayload {
+  clientName: string;
+  clientGoal: string;
+  trainerName: string;
+  weekDates: string[];
+  weekWorkouts: SharedWorkoutDay[];
+  measurements: BodyMeasurement[];
+  adherence: {
+    window30d: AdherenceSummary['window30d'];
+    currentWeekStreak: number;
+    lastTrainedDate: string | null;
+  };
+}

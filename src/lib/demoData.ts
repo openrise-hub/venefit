@@ -33,7 +33,8 @@ export const DEMO_STORAGE_KEYS = {
   PHOTOS: 'venefit_mock_photos',
   CHECKINS: 'venefit_mock_checkins',
   CUSTOM_EXERCISES: 'venefit_mock_custom_exercises',
-  TEMPLATES: 'venefit_mock_templates'
+  TEMPLATES: 'venefit_mock_templates',
+  SHARE_LINKS: 'venefit_mock_share_links'
 } as const;
 
 export type DemoSeedMode = 'populated' | 'empty';
@@ -545,6 +546,7 @@ export function initDemoStorage(force = false, mode: DemoSeedMode = 'populated')
     writeJson(DEMO_STORAGE_KEYS.CHECKINS, []);
     writeJson(DEMO_STORAGE_KEYS.CUSTOM_EXERCISES, []);
     writeJson(DEMO_STORAGE_KEYS.TEMPLATES, []);
+    writeJson(DEMO_STORAGE_KEYS.SHARE_LINKS, {});
     writeJson(DEMO_STORAGE_KEYS.SEED_META, { date: todayStr, locale: currentLocale, dirty: true });
     return true;
   }
@@ -572,6 +574,7 @@ export function initDemoStorage(force = false, mode: DemoSeedMode = 'populated')
   writeJson(DEMO_STORAGE_KEYS.CHECKINS, data.checkins);
   writeJson(DEMO_STORAGE_KEYS.CUSTOM_EXERCISES, data.customExercises);
   writeJson(DEMO_STORAGE_KEYS.TEMPLATES, data.templates);
+  writeJson(DEMO_STORAGE_KEYS.SHARE_LINKS, {});
   writeJson(DEMO_STORAGE_KEYS.SEED_META, { date: todayStr, locale: currentLocale, dirty: false });
   return true;
 }

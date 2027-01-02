@@ -28,7 +28,9 @@ import type {
   RoutineExercise,
   SessionCheckin,
   SessionCheckinInput,
-  SetInputPayload
+  SetInputPayload,
+  ShareLinkRecord,
+  SharedClientPayload
 } from '../types';
 
 const PENDING_SYNC_KEY = 'venefit_pending_set_syncs';
@@ -676,3 +678,54 @@ export const getPlanBlueprint = (planId: string): Promise<ProgramBlueprint | nul
     errorToast: pickText('No se pudo leer el mesociclo', 'Could not load program blueprint'),
     fallback: null
   });
+
+export const getClientShareLink = (clientId: string): Promise<ShareLinkRecord | null> =>
+  runApiAction({
+    tag: 'getClientShareLink',
+    preview: () => previewStore.getShareLink(clientId),
+    cloud: async () =>
+      (await apiRequest<{ shareLink: ShareLinkRecord | null }>(`/api/clients/${encodeURIComponent(clientId)}/share`))
+        .shareLink,
+    fallback: null
+  });
+
+export const createClientShareLink = (clientId: string): Promise<ShareLinkRecord> =>
+  runApiAction({
+    tag: 'createClientShareLink',
+    preview: () => previewStore.createShareLink(clientId),
+    cloud: async () =>
+      (
+        await apiRequest<{ shareLink: ShareLinkRecord }>(
+          `/api/clients/${encodeURIComponent(clientId)}/share`,
+          { method: 'POST' }
+        )
+      ).shareLink,
+    successToast: pickText('Enlace de solo lectura generado', 'Read-only share link created'),
+    errorToast: pickText('No se pudo generar el enlace', 'Could not create share link')
+  });
+
+export const revokeClientShareLink = (clientId: string): Promise<boolean> =>
+  runApiAction({
+    tag: 'revokeClientShareLink',
+    preview: () => previewStore.revokeShareLink(clientId),
+    cloud: async () => {
+      await apiRequest(`/api/clients/${encodeURIComponent(clientId)}/share`, { method: 'DELETE' });
+      return true;
+    },
+    successToast: pickText('Enlace revocado', 'Share link revoked'),
+    successType: 'info',
+    errorToast: pickText('No se pudo revocar el enlace', 'Could not revoke link'),
+    fallback: false
+  });
+
+export async function getPublicSharedClient(token: string): Promise<SharedClientPayload | null> {
+  if (token.startsWith('preview_')) {
+    return previewStore.getSharedClientData(token);
+  }
+  const response = await fetch(`/api/share/${encodeURIComponent(token)}`, {
+    headers: { Accept: 'application/json' }
+  });
+  if (!response.ok) return null;
+  const payload = (await response.json()) as { shared?: SharedClientPayload };
+  return payload.shared ?? null;
+}

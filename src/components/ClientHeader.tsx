@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Calendar, Check, ChevronRight, Edit3, Plus, Ruler, Target, Trash2, Weight } from 'lucide-react';
+import { Calendar, Check, ChevronRight, Edit3, Plus, Ruler, Share2, Target, Trash2, Weight } from 'lucide-react';
 import { formatPlural, useT } from '../lib/i18n';
 import type { Client, ClientPlan, ProgramBlueprint } from '../types';
 import EditClientModal from './EditClientModal';
 import PlanManagementModal from './PlanManagementModal';
+import ShareClientModal from './ShareClientModal';
 
 interface ClientHeaderProps {
   client: Client | null;
@@ -14,7 +15,7 @@ interface ClientHeaderProps {
   onPlansChanged?: () => void;
 }
 
-type HeaderOverlay = 'none' | 'confirm_delete' | 'edit_client' | 'plan_manager';
+type HeaderOverlay = 'none' | 'confirm_delete' | 'edit_client' | 'plan_manager' | 'share_client';
 
 const EMPTY_PLANS: ClientPlan[] = [];
 
@@ -123,6 +124,9 @@ function ClientHeaderModals({
       />
     );
   }
+  if (overlay === 'share_client') {
+    return <ShareClientModal isOpen onClose={onClose} client={client} />;
+  }
   return null;
 }
 
@@ -191,6 +195,17 @@ export default function ClientHeader({
             >
               <Plus className="w-3.5 h-3.5 stroke-[2.25]" aria-hidden="true" />
               <span>{t('Nuevo plan', 'New plan')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setOverlay('share_client')}
+              aria-label={t(`Compartir plan con ${client.name}`, `Share plan with ${client.name}`)}
+              title={t('Compartir enlace de solo lectura', 'Share read-only link')}
+              className="h-8 px-2.5 rounded-lg border border-border bg-surface-secondary hover:border-emerald-500/40 text-foreground/85 hover:text-emerald-500 text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+            >
+              <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">{t('Compartir', 'Share')}</span>
             </button>
 
             {onUpdateClient && (
