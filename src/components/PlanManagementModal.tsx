@@ -12,9 +12,9 @@ import {
   Card,
   CardContent
 } from '@heroui/react';
-import { Calendar, Trash2, Plus, Archive, ArchiveRestore, AlertCircle, Check } from 'lucide-react';
-import type { ClientPlan, PlanStatus } from '../types';
-import { deletePlan, toggleArchivePlan } from '../lib/api';
+import { Calendar, Trash2, Plus, Archive, ArchiveRestore, AlertCircle, Check, Copy, BookmarkPlus } from 'lucide-react';
+import type { ClientPlan, PlanStatus, ProgramBlueprint } from '../types';
+import { createProgramTemplate, deletePlan, getPlanBlueprint, toggleArchivePlan } from '../lib/api';
 import { useT } from '../lib/i18n';
 import { formatDateISO } from '../lib/utils';
 import ModalCloseButton from './ModalCloseButton';
@@ -24,7 +24,7 @@ interface PlanManagementModalProps {
   onClose: () => void;
   clientName: string;
   plans: ClientPlan[];
-  onOpenPlanBuilder: () => void;
+  onOpenPlanBuilder: (initialBlueprint?: ProgramBlueprint) => void;
   onPlansChanged: () => void;
 }
 
@@ -73,6 +73,32 @@ export default function PlanManagementModal({
       await deletePlan(planId);
       setConfirmDeleteId(null);
       onPlansChanged();
+    } finally {
+      setBusyPlanId(null);
+    }
+  };
+
+  const handleClonePlan = async (plan: ClientPlan) => {
+    try {
+      setBusyPlanId(plan.id);
+      const bp = await getPlanBlueprint(plan.id);
+      if (!bp) return;
+      onClose();
+      onOpenPlanBuilder({
+        ...bp,
+        name: t(`${plan.name} (Bloque 2)`, `${plan.name} (Block 2)`)
+      });
+    } finally {
+      setBusyPlanId(null);
+    }
+  };
+
+  const handleSaveAsTemplate = async (plan: ClientPlan) => {
+    try {
+      setBusyPlanId(plan.id);
+      const bp = await getPlanBlueprint(plan.id);
+      if (!bp) return;
+      await createProgramTemplate(bp);
     } finally {
       setBusyPlanId(null);
     }
@@ -147,7 +173,31 @@ export default function PlanManagementModal({
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-1.5 self-end sm:self-auto shrink-0">
+                        <div className="flex items-center gap-1 self-end sm:self-auto shrink-0 flex-wrap justify-end">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            isDisabled={isBusy}
+                            onPress={() => void handleClonePlan(p)}
+                            aria-label={t(`Clonar mesociclo ${p.name}`, `Clone program ${p.name}`)}
+                            className="h-8 px-2 text-xs font-semibold text-emerald-500 hover:bg-emerald-500/10 rounded-lg"
+                          >
+                            <Copy className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
+                            <span>{t('Clonar', 'Clone')}</span>
+                          </Button>
+
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            isDisabled={isBusy}
+                            onPress={() => void handleSaveAsTemplate(p)}
+                            aria-label={t(`Guardar ${p.name} como plantilla`, `Save ${p.name} as template`)}
+                            className="h-8 px-2 text-xs font-semibold text-muted hover:text-foreground rounded-lg"
+                          >
+                            <BookmarkPlus className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
+                            <span>{t('Plantilla', 'Template')}</span>
+                          </Button>
+
                           <Button
                             size="sm"
                             variant="ghost"

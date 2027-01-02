@@ -1,4 +1,4 @@
-import { filterExercises, isValidEmail, str } from '../shared/domain';
+import { isValidEmail, str } from '../shared/domain';
 import { getClientAdherence, getClientExerciseHistory, listClientPrs } from './analytics';
 import {
   type AuthUser,
@@ -16,6 +16,7 @@ import {
   listClients,
   patchClient
 } from './clients';
+import { createCustomExercise, deleteCustomExercise, listCatalogExercises } from './exercises';
 import {
   buildSessionCookie,
   clearSessionCookie,
@@ -34,12 +35,17 @@ import {
   upsertClientCheckin
 } from './progress';
 import {
+  createProgramTemplate,
+  deleteProgramTemplate,
+  getPlanBlueprint,
+  listProgramTemplates
+} from './templates';
+import {
   addRoutineExercise,
   combineDayWorkouts,
   createAdHocRoutine,
   deletePlan,
   deleteRoutineExercise,
-  formatExercise,
   patchPlan,
   patchRoutineExercise,
   renameRoutine,
@@ -55,16 +61,6 @@ export interface WorkerEnv {
 
 interface UserRow extends AuthUser {
   password_hash: string;
-}
-
-interface ExerciseRow {
-  id: string;
-  name: string;
-  primary_muscle: string;
-  muscle_groups: string;
-  modality: string;
-  equipment: string;
-  description: string;
 }
 
 interface RouteContext {
@@ -141,27 +137,12 @@ async function handleLogout(ctx: RouteContext): Promise<Response> {
   return json({ ok: true }, 200, { 'Set-Cookie': clearSessionCookie(ctx.url.protocol === 'https:') });
 }
 
-async function handleListExercises(ctx: RouteContext): Promise<Response> {
-  const rows = await ctx.db
-    .prepare('SELECT id, name, primary_muscle, muscle_groups, modality, equipment, description FROM exercises ORDER BY id ASC')
-    .all<ExerciseRow>();
-
-  const muscles = (ctx.url.searchParams.get('muscles') ?? '').split(',').filter(Boolean);
-  const exercises = filterExercises((rows.results ?? []).map(formatExercise), {
-    muscles,
-    modality: str(ctx.url.searchParams.get('modality')),
-    searchQuery: str(ctx.url.searchParams.get('q')),
-    includeSecondary: ctx.url.searchParams.get('includeSecondary') === 'true'
-  });
-  return json({ exercises });
-}
-
 const PUBLIC_ROUTES: readonly RouteDef<RouteContext>[] = [
   { method: 'GET', pattern: /^\/api\/health$/, handle: handleHealth },
   { method: 'POST', pattern: /^\/api\/auth\/register$/, handle: handleRegister },
   { method: 'POST', pattern: /^\/api\/auth\/login$/, handle: handleLogin },
   { method: 'POST', pattern: /^\/api\/auth\/logout$/, handle: handleLogout },
-  { method: 'GET', pattern: /^\/api\/exercises$/, handle: handleListExercises }
+  { method: 'GET', pattern: /^\/api\/exercises$/, handle: ({ request, db, url }) => listCatalogExercises(request, db, url) }
 ];
 
 const PROTECTED_ROUTES: readonly RouteDef<AuthedRouteContext>[] = [
@@ -186,8 +167,14 @@ const PROTECTED_ROUTES: readonly RouteDef<AuthedRouteContext>[] = [
   { method: 'GET', pattern: /^\/api\/clients\/([^/]+)\/prs$/, handle: ({ db, user, params }) => listClientPrs(db, user, params[0]) },
   { method: 'GET', pattern: /^\/api\/clients\/([^/]+)\/adherence$/, handle: ({ db, user, params }) => getClientAdherence(db, user, params[0]) },
   { method: 'POST', pattern: /^\/api\/plans\/replicate$/, handle: ({ request, db, user }) => replicatePlan(request, db, user) },
+  { method: 'GET', pattern: /^\/api\/plans\/([^/]+)\/blueprint$/, handle: ({ db, user, params }) => getPlanBlueprint(db, user, params[0]) },
   { method: 'PATCH', pattern: /^\/api\/plans\/([^/]+)$/, handle: ({ request, db, user, params }) => patchPlan(request, db, user, params[0]) },
   { method: 'DELETE', pattern: /^\/api\/plans\/([^/]+)$/, handle: ({ db, user, params }) => deletePlan(db, user, params[0]) },
+  { method: 'POST', pattern: /^\/api\/exercises$/, handle: ({ request, db, user }) => createCustomExercise(request, db, user) },
+  { method: 'DELETE', pattern: /^\/api\/exercises\/([^/]+)$/, handle: ({ db, user, params }) => deleteCustomExercise(db, user, params[0]) },
+  { method: 'GET', pattern: /^\/api\/templates$/, handle: ({ db, user }) => listProgramTemplates(db, user) },
+  { method: 'POST', pattern: /^\/api\/templates$/, handle: ({ request, db, user }) => createProgramTemplate(request, db, user) },
+  { method: 'DELETE', pattern: /^\/api\/templates\/([^/]+)$/, handle: ({ db, user, params }) => deleteProgramTemplate(db, user, params[0]) },
   { method: 'POST', pattern: /^\/api\/routines\/adhoc$/, handle: ({ request, db, user }) => createAdHocRoutine(request, db, user) },
   { method: 'PATCH', pattern: /^\/api\/routines\/([^/]+)$/, handle: ({ request, db, user, params }) => renameRoutine(request, db, user, params[0]) },
   { method: 'POST', pattern: /^\/api\/routines\/([^/]+)\/exercises$/, handle: ({ request, db, user, params }) => addRoutineExercise(request, db, user, params[0]) },

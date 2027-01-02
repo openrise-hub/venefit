@@ -3,7 +3,9 @@ import type {
   Client,
   ClientPlan,
   DayRoutine,
+  Exercise,
   ExerciseSetResult,
+  ProgramTemplate,
   ProgressPhoto,
   RoutineExercise,
   SessionCheckin,
@@ -29,7 +31,9 @@ export const DEMO_STORAGE_KEYS = {
   SET_RESULTS: 'venefit_mock_set_results',
   MEASUREMENTS: 'venefit_mock_measurements',
   PHOTOS: 'venefit_mock_photos',
-  CHECKINS: 'venefit_mock_checkins'
+  CHECKINS: 'venefit_mock_checkins',
+  CUSTOM_EXERCISES: 'venefit_mock_custom_exercises',
+  TEMPLATES: 'venefit_mock_templates'
 } as const;
 
 export type DemoSeedMode = 'populated' | 'empty';
@@ -399,6 +403,47 @@ function buildDemoMeasurements(today: Date, locale: Locale): BodyMeasurement[] {
   ];
 }
 
+function specToBlueprintExercise(spec: SeedExSpec) {
+  const meta = EXERCISE_BY_ID.get(spec.ex);
+  return {
+    exercise_id: spec.ex,
+    name: meta ? meta.name : spec.ex,
+    primary_muscle: meta ? meta.primary_muscle : undefined,
+    muscle_groups: meta ? meta.muscle_groups : [],
+    modality: meta ? meta.modality : undefined,
+    group_tag: spec.group ?? '',
+    technique: spec.technique ?? 'straight',
+    notes: spec.notes ?? '',
+    target_sets: spec.sets,
+    target_reps: spec.reps,
+    target_rir: spec.rir,
+    target_rest_sec: spec.rest,
+    target_weight: spec.weight,
+    weight_unit: spec.unit ?? 'kg'
+  };
+}
+
+function buildDemoTemplates(locale: Locale, ppl: Record<'push' | 'pull' | 'legs', DayTemplate>): ProgramTemplate[] {
+  const dayConfig = (tpl: DayTemplate) => ({
+    routineName: tpl.name,
+    muscleGroups: tpl.muscles,
+    exercises: tpl.specs.map(specToBlueprintExercise)
+  });
+  return [
+    {
+      id: 'tpl_demo_ppl',
+      name: locale === 'en' ? '3-Day Push / Pull / Legs' : 'Empuje / Tracción / Pierna (3 días)',
+      description:
+        locale === 'en'
+          ? 'Balanced 3-day hypertrophy split ready to customize.'
+          : 'División balanceada de 3 días para hipertrofia lista para adaptar.',
+      selectedDaysOfWeek: [1, 3, 5],
+      dayRoutinesConfig: { 1: dayConfig(ppl.push), 3: dayConfig(ppl.pull), 5: dayConfig(ppl.legs) },
+      created: daysAgoIso(10)
+    }
+  ];
+}
+
 export function generateDemoSeedData(locale: Locale = getLocale()) {
   const today = new Date();
   const start = offsetDateIso(today, -14);
@@ -466,7 +511,10 @@ export function generateDemoSeedData(locale: Locale = getLocale()) {
     }
   }
 
-  return { clients, plans, routines, routineExercises, setResults, measurements, photos, checkins };
+  const customExercises: Exercise[] = [];
+  const templates = buildDemoTemplates(locale, pplTemplates);
+
+  return { clients, plans, routines, routineExercises, setResults, measurements, photos, checkins, customExercises, templates };
 }
 
 export function markDemoDirty(): void {
@@ -495,6 +543,8 @@ export function initDemoStorage(force = false, mode: DemoSeedMode = 'populated')
     writeJson(DEMO_STORAGE_KEYS.MEASUREMENTS, []);
     writeJson(DEMO_STORAGE_KEYS.PHOTOS, []);
     writeJson(DEMO_STORAGE_KEYS.CHECKINS, []);
+    writeJson(DEMO_STORAGE_KEYS.CUSTOM_EXERCISES, []);
+    writeJson(DEMO_STORAGE_KEYS.TEMPLATES, []);
     writeJson(DEMO_STORAGE_KEYS.SEED_META, { date: todayStr, locale: currentLocale, dirty: true });
     return true;
   }
@@ -509,7 +559,7 @@ export function initDemoStorage(force = false, mode: DemoSeedMode = 'populated')
   writeString(DEMO_STORAGE_KEYS.SEED_MODE, mode);
 
   const data = mode === 'empty'
-    ? { clients: [], plans: [], routines: [], routineExercises: [], setResults: [], measurements: [], photos: [], checkins: [] }
+    ? { clients: [], plans: [], routines: [], routineExercises: [], setResults: [], measurements: [], photos: [], checkins: [], customExercises: [], templates: [] }
     : generateDemoSeedData(currentLocale);
 
   writeJson(DEMO_STORAGE_KEYS.CLIENTS, data.clients);
@@ -520,6 +570,8 @@ export function initDemoStorage(force = false, mode: DemoSeedMode = 'populated')
   writeJson(DEMO_STORAGE_KEYS.MEASUREMENTS, data.measurements);
   writeJson(DEMO_STORAGE_KEYS.PHOTOS, data.photos);
   writeJson(DEMO_STORAGE_KEYS.CHECKINS, data.checkins);
+  writeJson(DEMO_STORAGE_KEYS.CUSTOM_EXERCISES, data.customExercises);
+  writeJson(DEMO_STORAGE_KEYS.TEMPLATES, data.templates);
   writeJson(DEMO_STORAGE_KEYS.SEED_META, { date: todayStr, locale: currentLocale, dirty: false });
   return true;
 }

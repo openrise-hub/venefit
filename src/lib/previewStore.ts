@@ -4,24 +4,30 @@ import {
   type AdherenceRoutinePoint,
   type LoggedExerciseSet
 } from '../../shared/analytics';
+import { normalizeVideoUrl } from '../../shared/blueprint';
 import { deriveCombinedMuscleGroups, resolveCombinedTitle, selectExercisesForCombine } from '../../shared/combine';
 import { generatePlanDates } from '../../shared/domain';
 import type {
   AdherenceSummary,
+  BlueprintDayConfig,
   BodyMeasurement,
   BodyMeasurementInput,
   Client,
   ClientInput,
   ClientPlan,
   CombineDaysPayload,
+  CustomExerciseInput,
   DayRoutine,
   DayRoutineConfig,
   DayWorkout,
+  Exercise,
   ExerciseHistoryResponse,
   ExercisePrEntry,
   ExerciseSetResult,
   PhotoAngle,
   PreviousSetSnapshot,
+  ProgramBlueprint,
+  ProgramTemplate,
   ProgressPhoto,
   RoutineExercise,
   SessionCheckin,
@@ -96,6 +102,11 @@ const DEFAULT_ROUTINE_EX_FIELDS = {
   weight_unit: 'kg' as const
 };
 
+function findExerciseMeta(exerciseId: string): Exercise | undefined {
+  const custom = readJson<Exercise[]>(DEMO_STORAGE_KEYS.CUSTOM_EXERCISES, []).find((e) => e.id === exerciseId);
+  return custom ?? EXERCISE_BY_ID.get(exerciseId);
+}
+
 function buildRoutineExercise(
   routineId: string,
   exerciseId: string,
@@ -109,7 +120,7 @@ function buildRoutineExercise(
     routine_id: routineId,
     exercise_id: exerciseId,
     sort_order: sortOrder,
-    expandedExercise: EXERCISE_BY_ID.get(exerciseId),
+    expandedExercise: findExerciseMeta(exerciseId),
     setResults: {}
   };
   if (!item.custom_name) delete item.custom_name;
@@ -291,7 +302,7 @@ export const previewStore = {
       routine,
       exercises: exercises.map((re) => ({
         ...re,
-        expandedExercise: re.expandedExercise ?? EXERCISE_BY_ID.get(re.exercise_id),
+        expandedExercise: re.expandedExercise ?? findExerciseMeta(re.exercise_id),
         setResults: setsByEx.get(re.id) ?? {},
         previousSets: priorByEx.get(re.exercise_id) ?? {}
       }))
@@ -640,6 +651,117 @@ export const previewStore = {
     const exercises = readJson<RoutineExercise[]>(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, []);
     const sets = readJson<ExerciseSetResult[]>(DEMO_STORAGE_KEYS.SET_RESULTS, []);
     return computeAdherenceSummary(buildAdherencePoints(clientId, routines, exercises, sets), formatDateISO(new Date()));
+  },
+
+  getAllExercises(): Exercise[] {
+    initDemoStorage(false);
+    const custom = readJson<Exercise[]>(DEMO_STORAGE_KEYS.CUSTOM_EXERCISES, []);
+    return [...custom, ...DEFAULT_EXERCISES];
+  },
+
+  createCustomExercise(input: CustomExerciseInput): Exercise {
+    initDemoStorage(false);
+    const exercise: Exercise = {
+      id: `ex_custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name: input.name.trim(),
+      primary_muscle: input.primary_muscle,
+      muscle_groups: Array.from(new Set([input.primary_muscle, ...(input.muscle_groups ?? [])])),
+      modality: input.modality,
+      equipment: (input.equipment ?? '').trim(),
+      description: (input.description ?? '').trim(),
+      video_url: normalizeVideoUrl(input.video_url) || undefined,
+      is_custom: true
+    };
+    const existing = readJson<Exercise[]>(DEMO_STORAGE_KEYS.CUSTOM_EXERCISES, []);
+    writeJson(DEMO_STORAGE_KEYS.CUSTOM_EXERCISES, [exercise, ...existing]);
+    markDemoDirty();
+    return exercise;
+  },
+
+  deleteCustomExercise(id: string): boolean {
+    const existing = readJson<Exercise[]>(DEMO_STORAGE_KEYS.CUSTOM_EXERCISES, []);
+    writeJson(DEMO_STORAGE_KEYS.CUSTOM_EXERCISES, existing.filter((e) => e.id !== id));
+    markDemoDirty();
+    return true;
+  },
+
+  getTemplates(): ProgramTemplate[] {
+    initDemoStorage(false);
+    return readJson<ProgramTemplate[]>(DEMO_STORAGE_KEYS.TEMPLATES, []);
+  },
+
+  createTemplate(input: ProgramBlueprint & { description?: string }): ProgramTemplate {
+    const tpl: ProgramTemplate = {
+      id: `tpl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name: input.name.trim(),
+      description: (input.description ?? '').trim(),
+      selectedDaysOfWeek: [...input.selectedDaysOfWeek],
+      dayRoutinesConfig: input.dayRoutinesConfig,
+      created: new Date().toISOString()
+    };
+    const all = readJson<ProgramTemplate[]>(DEMO_STORAGE_KEYS.TEMPLATES, []);
+    writeJson(DEMO_STORAGE_KEYS.TEMPLATES, [tpl, ...all]);
+    markDemoDirty();
+    return tpl;
+  },
+
+  deleteTemplate(id: string): boolean {
+    const all = readJson<ProgramTemplate[]>(DEMO_STORAGE_KEYS.TEMPLATES, []);
+    writeJson(DEMO_STORAGE_KEYS.TEMPLATES, all.filter((tpl) => tpl.id !== id));
+    markDemoDirty();
+    return true;
+  },
+
+  getPlanBlueprint(planId: string): ProgramBlueprint | null {
+    initDemoStorage(false);
+    const plan = readJson<ClientPlan[]>(DEMO_STORAGE_KEYS.PLANS, []).find((p) => p.id === planId);
+    if (!plan) return null;
+
+    const routines = readJson<DayRoutine[]>(DEMO_STORAGE_KEYS.ROUTINES, [])
+      .filter((r) => r.plan_id === planId)
+      .toSorted((a, b) => b.date.localeCompare(a.date));
+
+    const latestByDow = new Map<number, DayRoutine>();
+    for (const r of routines) {
+      if (!latestByDow.has(r.day_of_week)) latestByDow.set(r.day_of_week, r);
+    }
+
+    const allEx = readJson<RoutineExercise[]>(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, []);
+    const selectedDaysOfWeek = Array.from(latestByDow.keys()).toSorted((a, b) => (a === 0 ? 7 : a) - (b === 0 ? 7 : b));
+    const dayRoutinesConfig: Record<number, BlueprintDayConfig> = {};
+
+    for (const dow of selectedDaysOfWeek) {
+      const r = latestByDow.get(dow);
+      if (!r) continue;
+      const exList = allEx
+        .filter((re) => re.routine_id === r.id)
+        .toSorted((a, b) => a.sort_order - b.sort_order);
+      dayRoutinesConfig[dow] = {
+        routineName: r.routine_name,
+        muscleGroups: [...r.muscle_groups],
+        exercises: exList.map((re) => {
+          const meta = re.expandedExercise ?? findExerciseMeta(re.exercise_id);
+          return {
+            exercise_id: re.exercise_id,
+            name: re.custom_name || meta?.name || re.exercise_id,
+            primary_muscle: meta?.primary_muscle,
+            muscle_groups: meta?.muscle_groups ?? [],
+            modality: meta?.modality,
+            group_tag: re.group_tag,
+            technique: re.technique,
+            notes: re.notes,
+            target_sets: re.target_sets,
+            target_reps: re.target_reps,
+            target_rir: re.target_rir,
+            target_rest_sec: re.target_rest_sec,
+            target_weight: re.target_weight,
+            weight_unit: re.weight_unit
+          };
+        })
+      };
+    }
+
+    return { name: plan.name, selectedDaysOfWeek, dayRoutinesConfig };
   }
 };
 

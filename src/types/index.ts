@@ -9,6 +9,11 @@ import type {
 } from '../../shared/domain';
 
 import type {
+  BlueprintDayConfig,
+  BlueprintExercise,
+  ProgramBlueprint
+} from '../../shared/blueprint';
+import type {
   AdherenceSummary,
   ExerciseHistorySummary,
   ExercisePrHighlights,
@@ -23,6 +28,8 @@ import type {
 
 export type {
   AdherenceSummary,
+  BlueprintDayConfig,
+  BlueprintExercise,
   EquipmentModality,
   ExerciseHistorySummary,
   ExercisePrHighlights,
@@ -31,6 +38,7 @@ export type {
   MuscleGroupCategory,
   MuscleVolumeItem,
   PhotoAngle,
+  ProgramBlueprint,
   Result,
   SetType,
   TrainingTechnique,
@@ -79,6 +87,24 @@ export interface Exercise {
   modality: EquipmentModality;
   equipment: string;
   description: string;
+  video_url?: string;
+  is_custom?: boolean;
+}
+
+export interface CustomExerciseInput {
+  name: string;
+  primary_muscle: MuscleGroupCategory;
+  muscle_groups?: string[];
+  modality: EquipmentModality;
+  equipment?: string;
+  description?: string;
+  video_url?: string;
+}
+
+export interface ProgramTemplate extends ProgramBlueprint {
+  id: string;
+  description: string;
+  created: string;
 }
 
 export interface ExerciseSetResult {
@@ -209,7 +235,7 @@ export type AppModal =
   | { kind: 'none' }
   | { kind: 'new_client' }
   | { kind: 'edit_client'; client: Client }
-  | { kind: 'plan_builder' };
+  | { kind: 'plan_builder'; initialBlueprint?: ProgramBlueprint };
 
 export type TitleEditState =
   | { kind: 'idle' }

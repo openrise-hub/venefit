@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { Calendar, Check, ChevronRight, Edit3, Plus, Ruler, Target, Trash2, Weight } from 'lucide-react';
 import { formatPlural, useT } from '../lib/i18n';
-import type { Client, ClientPlan } from '../types';
+import type { Client, ClientPlan, ProgramBlueprint } from '../types';
 import EditClientModal from './EditClientModal';
 import PlanManagementModal from './PlanManagementModal';
 
 interface ClientHeaderProps {
   client: Client | null;
   plans?: ClientPlan[];
-  onOpenPlanBuilder: () => void;
+  onOpenPlanBuilder: (initialBlueprint?: ProgramBlueprint) => void;
   onDeleteClient: (clientId: string) => void;
   onUpdateClient?: (updatedClient: Client) => void;
   onPlansChanged?: () => void;
@@ -105,7 +105,7 @@ function ClientHeaderModals({
   plans: ClientPlan[];
   onClose: () => void;
   onUpdateClient?: (updatedClient: Client) => void;
-  onOpenPlanBuilder: () => void;
+  onOpenPlanBuilder: (initialBlueprint?: ProgramBlueprint) => void;
   onPlansChanged?: () => void;
 }) {
   if (overlay === 'edit_client' && onUpdateClient) {
@@ -185,7 +185,7 @@ export default function ClientHeader({
           <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
-              onClick={onOpenPlanBuilder}
+              onClick={() => onOpenPlanBuilder()}
               aria-label={t('Crear nuevo plan de entrenamiento', 'Create new training plan')}
               className="h-8 px-2.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/18 text-emerald-500 font-semibold text-xs flex items-center gap-1 active:scale-95 transition-[background-color,border-color,color,transform] duration-150 cursor-pointer"
             >

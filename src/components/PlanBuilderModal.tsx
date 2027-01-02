@@ -17,10 +17,12 @@ import MuscleVolumeStrip from './MuscleVolumeStrip';
 import PlanMetadataForm from './plan-builder/PlanMetadataForm';
 import DayTabSelector from './plan-builder/DayTabSelector';
 import DayRoutineEditor from './plan-builder/DayRoutineEditor';
+import TemplateBar from './plan-builder/TemplateBar';
 import { usePlanDraft } from './plan-builder/usePlanDraft';
 import { createAndReplicatePlan } from '../lib/api';
 import { getWeekdayLabel, useT } from '../lib/i18n';
-import type { Client, ClientPlan } from '../types';
+import { showToast } from '../lib/toastStore';
+import type { Client, ClientPlan, ProgramBlueprint } from '../types';
 
 interface PlanBuilderModalProps {
   isOpen: boolean;
@@ -28,6 +30,7 @@ interface PlanBuilderModalProps {
   clientId: string;
   client?: Client | null;
   existingPlans?: ClientPlan[];
+  initialBlueprint?: ProgramBlueprint;
   onPlanCreated: () => void;
 }
 
@@ -53,6 +56,7 @@ export default function PlanBuilderModal({
   clientId,
   client,
   existingPlans = EMPTY_PLANS,
+  initialBlueprint,
   onPlanCreated
 }: PlanBuilderModalProps) {
   const { locale, t } = useT();
@@ -61,7 +65,7 @@ export default function PlanBuilderModal({
     [client, existingPlans, locale]
   );
 
-  const draft = usePlanDraft(defaultPlanName);
+  const draft = usePlanDraft(defaultPlanName, initialBlueprint);
   const [isPickingExercises, setIsPickingExercises] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -76,6 +80,8 @@ export default function PlanBuilderModal({
     );
     return computeWeeklyMuscleVolume(items);
   }, [draft.selectedDaysOfWeek, draft.dayRoutinesConfig]);
+
+  const hasAnyDraftExercise = plannedVolume.length > 0;
 
   const activeDayLabel = getWeekdayLabel(draft.activeDayTab, locale, true) || `${t('Día', 'Day')} ${draft.activeDayTab}`;
 
@@ -170,6 +176,24 @@ export default function PlanBuilderModal({
                     {formError}
                   </p>
                 )}
+
+                <TemplateBar
+                  hasExercises={hasAnyDraftExercise}
+                  onBuildBlueprint={draft.toBlueprint}
+                  onLoadTemplate={(tpl) => {
+                    draft.applyBlueprint(tpl);
+                    showToast(t(`Plantilla "${tpl.name}" cargada`, `Loaded template "${tpl.name}"`), 'info');
+                  }}
+                  onBumpWeight={() => {
+                    draft.bumpDraftProgression({ weightDeltaKg: 2.5 });
+                    showToast(t('+2.5 kg aplicado a ejercicios con peso', '+2.5 kg applied to loaded exercises'), 'info');
+                  }}
+                  onBumpSets={() => {
+                    draft.bumpDraftProgression({ setDelta: 1 });
+                    showToast(t('+1 serie aplicada a todos los ejercicios', '+1 set applied to all exercises'), 'info');
+                  }}
+                />
+
                 <PlanMetadataForm
                   planName={draft.planName}
                   onPlanNameChange={draft.setPlanName}

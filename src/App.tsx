@@ -24,7 +24,7 @@ import { readString, writeString } from './lib/storage';
 import { showToast } from './lib/toastStore';
 import { useWeekRoutinesList } from './lib/useWorkoutData';
 import { formatDateISO, getWeekDates } from './lib/utils';
-import type { AppModal, AuthSession, Client, ClientPlan, ClientsState, WorkspaceSection } from './types';
+import type { AppModal, AuthSession, Client, ClientPlan, ClientsState, ProgramBlueprint, WorkspaceSection } from './types';
 
 const PlanBuilderModal = lazy(() => import('./components/PlanBuilderModal'));
 const ClientOnboardingModal = lazy(() => import('./components/ClientOnboardingModal'));
@@ -178,6 +178,7 @@ function AppModals({
             clientId={selectedClient.id}
             client={selectedClient}
             existingPlans={clientPlans}
+            initialBlueprint={modal.initialBlueprint}
             onPlanCreated={onPlanCreated}
           />
         )}
@@ -218,7 +219,7 @@ function WorkoutWorkspace({
   onSelectSection: (section: WorkspaceSection) => void;
   onSelectDate: (dateStr: string) => void;
   onToggleViewMode: (mode: 'daily' | 'weekly') => void;
-  onOpenPlanBuilder: () => void;
+  onOpenPlanBuilder: (initialBlueprint?: ProgramBlueprint) => void;
   onDeleteClient: (id: string) => void;
   onUpdateClient: (client: Client) => void;
   onPlansMutated: () => void;
@@ -290,7 +291,7 @@ function WorkoutWorkspace({
               key={`${selectedClient.id}-${selectedDateStr}`}
               clientId={selectedClient.id}
               dateStr={selectedDateStr}
-              onOpenPlanBuilder={onOpenPlanBuilder}
+              onOpenPlanBuilder={() => onOpenPlanBuilder()}
               onRoutineMutated={onRoutineMutated}
             />
           ) : (
@@ -299,7 +300,7 @@ function WorkoutWorkspace({
               selectedDateStr={selectedDateStr}
               onSelectDate={onSelectDate}
               onSwitchToDailyView={() => onToggleViewMode('daily')}
-              onOpenPlanBuilder={onOpenPlanBuilder}
+              onOpenPlanBuilder={() => onOpenPlanBuilder()}
             />
           )}
         </>
@@ -442,14 +443,17 @@ export default function App() {
   }, []);
 
   const openNewClient = useCallback(() => setModal({ kind: 'new_client' }), []);
-  const openPlanBuilder = useCallback(() => {
-    if (!selectedClient) {
-      showToast(t('Por favor selecciona o crea un cliente primero', 'Select or create a client first'), 'info');
-      setModal({ kind: 'new_client' });
-      return;
-    }
-    setModal({ kind: 'plan_builder' });
-  }, [selectedClient, t]);
+  const openPlanBuilder = useCallback(
+    (initialBlueprint?: ProgramBlueprint) => {
+      if (!selectedClient) {
+        showToast(t('Por favor selecciona o crea un cliente primero', 'Select or create a client first'), 'info');
+        setModal({ kind: 'new_client' });
+        return;
+      }
+      setModal({ kind: 'plan_builder', initialBlueprint });
+    },
+    [selectedClient, t]
+  );
 
   const handlePlansMutated = useCallback(() => {
     if (selectedClient) void fetchClientPlans(selectedClient.id);
@@ -476,7 +480,7 @@ export default function App() {
           onSelectClient={handleSelectClient}
           onSelectTab={setActiveTab}
           onOpenNewClient={openNewClient}
-          onOpenPlanBuilder={openPlanBuilder}
+          onOpenPlanBuilder={() => openPlanBuilder()}
         />
 
         <div className="flex-1 flex flex-col min-w-0">
@@ -540,7 +544,7 @@ export default function App() {
         </div>
       </div>
 
-      <Navigation activeTab={activeTab} setActiveTab={setActiveTab} onOpenPlanBuilder={openPlanBuilder} />
+      <Navigation activeTab={activeTab} setActiveTab={setActiveTab} onOpenPlanBuilder={() => openPlanBuilder()} />
 
       <AppModals
         modal={modal}
