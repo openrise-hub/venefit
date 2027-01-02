@@ -1,3 +1,4 @@
+import { deriveCombinedMuscleGroups, resolveCombinedTitle, selectExercisesForCombine } from '../../shared/combine';
 import { generatePlanDates } from '../../shared/domain';
 import type {
   BodyMeasurement,
@@ -5,6 +6,7 @@ import type {
   Client,
   ClientInput,
   ClientPlan,
+  CombineDaysPayload,
   DayRoutine,
   DayRoutineConfig,
   DayWorkout,
@@ -100,6 +102,47 @@ function buildRoutineExercise(
   };
   if (!item.custom_name) delete item.custom_name;
   return item;
+}
+
+function cloneExerciseIntoRoutine(
+  targetRoutineId: string,
+  src: RoutineExercise,
+  sortOrder: number
+): RoutineExercise {
+  return buildRoutineExercise(targetRoutineId, src.exercise_id, sortOrder, {
+    custom_name: src.custom_name,
+    group_tag: src.group_tag,
+    technique: src.technique,
+    notes: src.notes,
+    target_sets: src.target_sets,
+    target_reps: src.target_reps,
+    target_rir: src.target_rir,
+    target_rest_sec: src.target_rest_sec,
+    target_weight: src.target_weight,
+    weight_unit: src.weight_unit
+  });
+}
+
+function upsertCombinedRoutineList(
+  routines: readonly DayRoutine[],
+  existingTarget: DayRoutine | null,
+  meta: { id: string; clientId: string; dateStr: string; routineName: string; muscleGroups: string[] }
+): DayRoutine[] {
+  if (existingTarget) {
+    return routines.map((r) =>
+      r.id === existingTarget.id ? { ...r, routine_name: meta.routineName, muscle_groups: meta.muscleGroups } : r
+    );
+  }
+  const created: DayRoutine = {
+    id: meta.id,
+    plan_id: null,
+    client_id: meta.clientId,
+    date: meta.dateStr,
+    day_of_week: new Date(`${meta.dateStr}T00:00:00`).getDay(),
+    routine_name: meta.routineName,
+    muscle_groups: meta.muscleGroups
+  };
+  return [created, ...routines];
 }
 
 export const previewStore = {
@@ -381,6 +424,64 @@ export const previewStore = {
     writeJson(DEMO_STORAGE_KEYS.PHOTOS, all.filter((p) => p.id !== id));
     markDemoDirty();
     return true;
+  },
+
+  combineDayWorkouts(clientId: string, payload: CombineDaysPayload): DayWorkout | null {
+    initDemoStorage(false);
+    const routines = readJson<DayRoutine[]>(DEMO_STORAGE_KEYS.ROUTINES, []);
+    const allExercises = readJson<RoutineExercise[]>(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, []);
+    const allSets = readJson<ExerciseSetResult[]>(DEMO_STORAGE_KEYS.SET_RESULTS, []);
+
+    const sourceRoutine = routines.find((r) => r.client_id === clientId && r.date === payload.sourceDateStr);
+    if (!sourceRoutine) return null;
+    const existingTarget = routines.find((r) => r.client_id === clientId && r.date === payload.targetDateStr) ?? null;
+
+    const targetRows = existingTarget
+      ? allExercises.filter((re) => re.routine_id === existingTarget.id).toSorted((a, b) => a.sort_order - b.sort_order)
+      : [];
+    const sourceRows = allExercises
+      .filter((re) => re.routine_id === sourceRoutine.id)
+      .toSorted((a, b) => a.sort_order - b.sort_order);
+
+    const selection = selectExercisesForCombine(
+      targetRows,
+      sourceRows,
+      payload.keepTargetExerciseIds,
+      payload.copySourceExerciseIds
+    );
+    const combinedList = [...selection.keptTarget, ...selection.copiedSource];
+    if (combinedList.length === 0) return null;
+
+    const targetRoutineId = existingTarget ? existingTarget.id : `routine_combined_${payload.targetDateStr}_${Date.now()}`;
+    const routineName =
+      payload.routineName.trim() || resolveCombinedTitle(existingTarget?.routine_name, sourceRoutine.routine_name);
+    const muscleGroups = deriveCombinedMuscleGroups(
+      combinedList.map((re) => (re.expandedExercise ?? EXERCISE_BY_ID.get(re.exercise_id))?.primary_muscle),
+      [...(existingTarget ? existingTarget.muscle_groups : []), ...sourceRoutine.muscle_groups]
+    );
+
+    const updatedRoutines = upsertCombinedRoutineList(routines, existingTarget, {
+      id: targetRoutineId,
+      clientId,
+      dateStr: payload.targetDateStr,
+      routineName,
+      muscleGroups
+    });
+
+    const removedSet = new Set(selection.removedTargetIds);
+    const keptOrder = new Map(selection.keptTarget.map((re, idx) => [re.id, idx + 1]));
+    const baseExercises = allExercises
+      .filter((re) => !removedSet.has(re.id))
+      .map((re) => ({ ...re, sort_order: keptOrder.get(re.id) ?? re.sort_order }));
+    const clonedSource = selection.copiedSource.map((src, idx) =>
+      cloneExerciseIntoRoutine(targetRoutineId, src, selection.keptTarget.length + idx + 1)
+    );
+
+    writeJson(DEMO_STORAGE_KEYS.ROUTINES, updatedRoutines);
+    writeJson(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, [...baseExercises, ...clonedSource]);
+    writeJson(DEMO_STORAGE_KEYS.SET_RESULTS, allSets.filter((s) => !removedSet.has(s.routine_exercise_id)));
+    markDemoDirty();
+    return this.getWorkoutForDay(clientId, payload.targetDateStr);
   }
 };
 

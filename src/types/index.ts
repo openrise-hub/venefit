@@ -225,3 +225,11 @@ export interface ProgressPhoto {
 }
 
 export type WorkspaceSection = 'training' | 'progress';
+
+export interface CombineDaysPayload {
+  targetDateStr: string;
+  sourceDateStr: string;
+  routineName: string;
+  keepTargetExerciseIds: string[];
+  copySourceExerciseIds: string[];
+}

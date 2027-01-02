@@ -1,4 +1,9 @@
 import {
+  deriveCombinedMuscleGroups,
+  resolveCombinedTitle,
+  selectExercisesForCombine
+} from '../shared/combine';
+import {
   generatePlanDates,
   isIsoDate,
   normalizeSetFields,
@@ -466,4 +471,162 @@ export async function upsertSetResult(request: Request, db: D1Database, user: Au
     .bind(setRecord.id, setRecord.routine_exercise_id, setRecord.date, setRecord.set_number, setRecord.set_type, setRecord.completed_reps, setRecord.weight_used, setRecord.weight_unit, setRecord.actual_rir, JSON.stringify(setRecord.drop_details), setRecord.completed ? 1 : 0, new Date().toISOString())
     .run();
   return json({ set: setRecord });
+}
+
+interface CombineRequestInput {
+  targetDateStr: string;
+  sourceDateStr: string;
+  routineName: string;
+  keepTargetIds: string[];
+  copySourceIds: string[];
+}
+
+function parseCombineRequest(body: Record<string, unknown>): CombineRequestInput | null {
+  const targetDateStr = str(body.targetDateStr);
+  const sourceDateStr = str(body.sourceDateStr);
+  if (!isIsoDate(targetDateStr) || !isIsoDate(sourceDateStr) || targetDateStr === sourceDateStr) return null;
+  const keepTargetIds = Array.isArray(body.keepTargetExerciseIds) ? body.keepTargetExerciseIds.map(String) : [];
+  const copySourceIds = Array.isArray(body.copySourceExerciseIds) ? body.copySourceExerciseIds.map(String) : [];
+  if (keepTargetIds.length + copySourceIds.length === 0) return null;
+  return {
+    targetDateStr,
+    sourceDateStr,
+    routineName: str(body.routineName),
+    keepTargetIds,
+    copySourceIds
+  };
+}
+
+function buildCombineStatements(
+  db: D1Database,
+  opts: {
+    clientId: string;
+    targetDateStr: string;
+    existingTarget: RoutineRow | null;
+    routineName: string;
+    musclesJson: string;
+    keptTarget: readonly RoutineExerciseJoinRow[];
+    removedTargetIds: readonly string[];
+    copiedSource: readonly RoutineExerciseJoinRow[];
+  }
+): { routineId: string; stmts: D1PreparedStatement[] } {
+  const stmts: D1PreparedStatement[] = [];
+  let routineId: string;
+  if (opts.existingTarget) {
+    routineId = opts.existingTarget.id;
+    stmts.push(
+      db
+        .prepare('UPDATE plan_routines SET routine_name = ?, muscle_groups = ? WHERE id = ?')
+        .bind(opts.routineName, opts.musclesJson, routineId)
+    );
+  } else {
+    routineId = crypto.randomUUID();
+    const dow = new Date(`${opts.targetDateStr}T00:00:00Z`).getUTCDay();
+    stmts.push(
+      db
+        .prepare(
+          'INSERT INTO plan_routines (id, plan_id, client_id, date, day_of_week, routine_name, muscle_groups) VALUES (?, NULL, ?, ?, ?, ?, ?)'
+        )
+        .bind(routineId, opts.clientId, opts.targetDateStr, dow, opts.routineName, opts.musclesJson)
+    );
+  }
+
+  for (const dropId of opts.removedTargetIds) {
+    stmts.push(db.prepare('DELETE FROM routine_exercises WHERE id = ? AND routine_id = ?').bind(dropId, routineId));
+  }
+
+  let order = 1;
+  for (const kept of opts.keptTarget) {
+    stmts.push(
+      db.prepare('UPDATE routine_exercises SET sort_order = ? WHERE id = ? AND routine_id = ?').bind(order++, kept.id, routineId)
+    );
+  }
+  for (const src of opts.copiedSource) {
+    const cloned = {
+      id: crypto.randomUUID(),
+      routine_id: routineId,
+      exercise_id: src.exercise_id,
+      custom_name: src.custom_name,
+      sort_order: order++,
+      group_tag: src.group_tag,
+      technique: toTrainingTechnique(src.technique),
+      notes: src.notes,
+      target_sets: src.target_sets,
+      target_reps: src.target_reps,
+      target_rir: src.target_rir,
+      target_rest_sec: src.target_rest_sec,
+      target_weight: src.target_weight,
+      weight_unit: toWeightUnit(src.weight_unit)
+    };
+    stmts.push(bindRoutineExerciseInsert(db, cloned));
+  }
+  return { routineId, stmts };
+}
+
+function resolveCombinedMetadata(
+  inputName: string,
+  targetRoutine: RoutineRow | null,
+  sourceRoutine: RoutineRow,
+  finalRows: readonly RoutineExerciseJoinRow[]
+) {
+  const targetName = targetRoutine ? targetRoutine.routine_name : null;
+  const targetMuscles = targetRoutine ? parseJsonStringList(targetRoutine.muscle_groups) : [];
+  const routineName = inputName || resolveCombinedTitle(targetName, sourceRoutine.routine_name);
+  const combinedMuscles = deriveCombinedMuscleGroups(
+    finalRows.map((r) => r.ex_primary_muscle),
+    [...targetMuscles, ...parseJsonStringList(sourceRoutine.muscle_groups)]
+  );
+  return { routineName, musclesJson: JSON.stringify(combinedMuscles) };
+}
+
+async function executeCombinePlan(
+  db: D1Database,
+  clientId: string,
+  input: CombineRequestInput
+): Promise<Response> {
+  const routinesByDate = await loadRoutineByDate(db, clientId, [input.targetDateStr, input.sourceDateStr]);
+  const targetRoutine = routinesByDate.get(input.targetDateStr) ?? null;
+  const sourceRoutine = routinesByDate.get(input.sourceDateStr) ?? null;
+  if (!sourceRoutine) return json({ message: 'El día de origen no tiene ejercicios programados.' }, 404);
+
+  const routineIds = targetRoutine ? [sourceRoutine.id, targetRoutine.id] : [sourceRoutine.id];
+  const allRows = await loadRoutineExerciseRows(db, routineIds);
+  const targetRows = targetRoutine ? allRows.filter((r) => r.routine_id === targetRoutine.id) : [];
+  const sourceRows = allRows.filter((r) => r.routine_id === sourceRoutine.id);
+
+  const selection = selectExercisesForCombine(targetRows, sourceRows, input.keepTargetIds, input.copySourceIds);
+  const finalRows = [...selection.keptTarget, ...selection.copiedSource];
+  if (finalRows.length === 0) return json({ message: 'Selecciona al menos un ejercicio para la sesión combinada.' }, 400);
+
+  const meta = resolveCombinedMetadata(input.routineName, targetRoutine, sourceRoutine, finalRows);
+  const { stmts } = buildCombineStatements(db, {
+    clientId,
+    targetDateStr: input.targetDateStr,
+    existingTarget: targetRoutine,
+    routineName: meta.routineName,
+    musclesJson: meta.musclesJson,
+    keptTarget: selection.keptTarget,
+    removedTargetIds: selection.removedTargetIds,
+    copiedSource: selection.copiedSource
+  });
+  await db.batch(stmts);
+
+  const updated = await loadWorkoutsForDates(db, clientId, [input.targetDateStr], true);
+  return json({ data: updated[input.targetDateStr] ?? null });
+}
+
+export async function combineDayWorkouts(
+  request: Request,
+  db: D1Database,
+  user: AuthUser,
+  rawClientId?: string
+): Promise<Response> {
+  const owned = await requireOwnedId(rawClientId, 'Cliente no encontrado.', (id) => ownsClient(db, id, user.id));
+  if (!owned.ok) return owned.error;
+  const parsed = await parseJsonBody(request);
+  if (!parsed.ok) return parsed.error;
+
+  const input = parseCombineRequest(parsed.value);
+  if (!input) return json({ message: 'Selecciona dos fechas distintas y al menos un ejercicio.' }, 400);
+  return await executeCombinePlan(db, owned.value, input);
 }

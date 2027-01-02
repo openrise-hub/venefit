@@ -11,6 +11,7 @@ import type {
   Client,
   ClientInput,
   ClientPlan,
+  CombineDaysPayload,
   DayRoutine,
   DayRoutineConfig,
   DayWorkout,
@@ -509,4 +510,25 @@ export const deleteClientPhoto = (photoId: string): Promise<boolean> =>
     successType: 'info',
     errorToast: pickText('No se pudo eliminar la foto', 'Could not delete photo'),
     fallback: false
+  });
+
+export const combineDayWorkouts = (
+  clientId: string,
+  payload: CombineDaysPayload
+): Promise<DayWorkout | null> =>
+  runApiAction({
+    tag: 'combineDayWorkouts',
+    preview: () => previewStore.combineDayWorkouts(clientId, payload),
+    cloud: async () =>
+      (
+        await apiRequest<{ data: DayWorkout | null }>(
+          `/api/clients/${encodeURIComponent(clientId)}/routines/combine`,
+          { method: 'POST', body: JSON.stringify(payload) }
+        )
+      ).data,
+    successToast: pickText(
+      'Sesión combinada solo para esta fecha',
+      'Workouts combined for this date only'
+    ),
+    errorToast: pickText('No se pudieron combinar los días', 'Could not combine workouts')
   });

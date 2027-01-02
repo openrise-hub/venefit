@@ -32,6 +32,7 @@ import {
 } from './progress';
 import {
   addRoutineExercise,
+  combineDayWorkouts,
   createAdHocRoutine,
   deletePlan,
   deleteRoutineExercise,
@@ -168,6 +169,7 @@ const PROTECTED_ROUTES: readonly RouteDef<AuthedRouteContext>[] = [
   { method: 'DELETE', pattern: /^\/api\/clients\/([^/]+)$/, handle: ({ db, user, params }) => deleteClient(db, user, params[0]) },
   { method: 'GET', pattern: /^\/api\/clients\/([^/]+)\/plans$/, handle: ({ db, user, params }) => listClientPlans(db, user, params[0]) },
   { method: 'GET', pattern: /^\/api\/clients\/([^/]+)\/routines$/, handle: ({ db, user, url, params }) => listClientRoutines(db, user, url, params[0]) },
+  { method: 'POST', pattern: /^\/api\/clients\/([^/]+)\/routines\/combine$/, handle: ({ request, db, user, params }) => combineDayWorkouts(request, db, user, params[0]) },
   { method: 'GET', pattern: /^\/api\/clients\/([^/]+)\/measurements$/, handle: ({ db, user, params }) => listClientMeasurements(db, user, params[0]) },
   { method: 'POST', pattern: /^\/api\/clients\/([^/]+)\/measurements$/, handle: ({ request, db, user, params }) => createClientMeasurement(request, db, user, params[0]) },
   { method: 'DELETE', pattern: /^\/api\/measurements\/([^/]+)$/, handle: ({ db, user, params }) => deleteClientMeasurement(db, user, params[0]) },
