@@ -231,3 +231,23 @@
     scroll-behavior: auto !important;
   }
 }
+
+@media print {
+  :root,
+  .dark,
+  [data-theme="dark"] {
+    --background: #ffffff;
+    --surface: #ffffff;
+    --surface-secondary: #f8fafc;
+    --foreground: #09090b;
+    --muted: #3f3f46;
+    --border: #d4d4d8;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #09090b !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

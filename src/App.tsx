@@ -29,6 +29,13 @@ import type { AppModal, AuthSession, Client, ClientPlan, ClientsState, ProgramBl
 const PlanBuilderModal = lazy(() => import('./components/PlanBuilderModal'));
 const ClientOnboardingModal = lazy(() => import('./components/ClientOnboardingModal'));
 const LandingPage = lazy(() => import('./components/landing/LandingPage'));
+const SharedClientView = lazy(() => import('./components/SharedClientView'));
+
+function readPublicShareToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  const match = /^\/share\/([^/]+)\/?$/.exec(window.location.pathname);
+  return match?.[1] ? decodeURIComponent(match[1]) : null;
+}
 
 type AnonymousView = 'landing' | 'login' | 'register';
 
@@ -314,7 +321,7 @@ function extractClientSelection(state: ClientsState): { clients: Client[]; selec
   return { clients: state.clients, selectedClient: state.selected };
 }
 
-export default function App() {
+function CoachWorkspaceApp() {
   const { t } = useT();
   const { mutate: mutateGlobal } = useSWRConfig();
   const [session, setSession] = useState<AuthSession>(() => getAuthSession());
@@ -563,4 +570,16 @@ export default function App() {
       <PwaPrompt />
     </div>
   );
+}
+
+export default function App() {
+  const publicShareToken = readPublicShareToken();
+  if (publicShareToken) {
+    return (
+      <Suspense fallback={<div className="min-h-dvh bg-background" />}>
+        <SharedClientView token={publicShareToken} />
+      </Suspense>
+    );
+  }
+  return <CoachWorkspaceApp />;
 }

@@ -1,6 +1,6 @@
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, CalendarX, Check, CheckCircle2, Edit3, GitMerge, Play, Plus, RotateCcw, Timer, X } from 'lucide-react';
+import { AlertCircle, CalendarX, Check, CheckCircle2, Copy, Edit3, GitMerge, Play, Plus, RotateCcw, Timer, X } from 'lucide-react';
 import {
   addExerciseToRoutine,
   createAdHocDayRoutine,
@@ -12,7 +12,9 @@ import {
 } from '../lib/api';
 import { getIntlLocale, pickText, useT } from '../lib/i18n';
 import { translateExerciseName, translateMuscle } from '../lib/i18nCatalog';
+import { formatDailySessionRecap } from '../lib/recapFormatter';
 import { readString, writeString } from '../lib/storage';
+import { showToast } from '../lib/toastStore';
 import { useRoutineForDay } from '../lib/useWorkoutData';
 import { convertWeight } from '../lib/utils';
 import {
@@ -162,6 +164,7 @@ function SessionSummaryHeader({
   autoRestEnabled,
   onToggleAutoRest,
   onOpenCombine,
+  onCopyRecap,
   onOpenSelector,
   onRename
 }: {
@@ -170,6 +173,7 @@ function SessionSummaryHeader({
   autoRestEnabled: boolean;
   onToggleAutoRest: () => void;
   onOpenCombine: () => void;
+  onCopyRecap: () => void;
   onOpenSelector: () => void;
   onRename: (nextName: string) => Promise<void>;
 }) {
@@ -265,6 +269,16 @@ function SessionSummaryHeader({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+          <button
+            type="button"
+            onClick={onCopyRecap}
+            title={t('Copiar resumen para WhatsApp', 'Copy WhatsApp-ready recap')}
+            aria-label={t('Copiar resumen de sesión', 'Copy session recap')}
+            className="h-8 w-8 rounded-lg border border-border bg-surface-secondary hover:border-emerald-500/40 text-muted hover:text-emerald-500 flex items-center justify-center transition-colors cursor-pointer"
+          >
+            <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+
           <button
             type="button"
             onClick={onOpenCombine}
@@ -600,6 +614,30 @@ export default function DailyWorkoutView({
         autoRestEnabled={autoRestEnabled}
         onToggleAutoRest={toggleAutoRest}
         onOpenCombine={() => setIsCombineOpen(true)}
+        onCopyRecap={() => {
+          const text = formatDailySessionRecap({
+            dateStr,
+            routineName: viewState.routine.routine_name,
+            exercises: viewState.exercises.map((ex) => ({
+              name: resolveRestLabel(ex, locale),
+              targetSets: ex.target_sets,
+              targetReps: ex.target_reps,
+              loggedSets: Object.values(setsState[ex.id] ?? {}).map((s) => ({
+                weight: Number(s.weight) || 0,
+                unit: s.unit,
+                reps: Number(s.reps) || 0,
+                completed: s.completed
+              }))
+            })),
+            completedSets: stats.completedSets,
+            totalSets: stats.totalSets,
+            totalVolumeKg: stats.totalVolumeKg,
+            locale
+          });
+          void navigator.clipboard.writeText(text).then(() => {
+            showToast(t('Resumen copiado para compartir', 'Session recap copied'), 'success');
+          });
+        }}
         onOpenSelector={() => setIsSelectorOpen(true)}
         onRename={handleRenameRoutine}
       />

@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
-import { AlertCircle, Calendar, CheckCircle2, ChevronRight, Coffee, Plus, RotateCcw } from 'lucide-react';
+import { AlertCircle, Calendar, CheckCircle2, ChevronRight, Coffee, Copy, Plus, RotateCcw } from 'lucide-react';
 import { computeWeeklyMuscleVolume } from '../../shared/analytics';
 import { formatPlural, getIntlLocale, useT } from '../lib/i18n';
 import { translateExerciseName, translateMuscle } from '../lib/i18nCatalog';
+import { formatWeeklyPlanRecap } from '../lib/recapFormatter';
+import { showToast } from '../lib/toastStore';
 import { useWeekRoutinesList } from '../lib/useWorkoutData';
 import { formatDateISO, getWeekDates } from '../lib/utils';
 import type { DayWorkout, RoutineExercise } from '../types';
@@ -199,10 +201,12 @@ function resolveWeeklyErrorMessage(isError: unknown, fallback: string): string {
 function WeeklyOverviewHeader({
   totalRoutinesInWeek,
   dateRangeLabel,
+  onCopyWeek,
   onOpenPlanBuilder
 }: {
   totalRoutinesInWeek: number;
   dateRangeLabel: string;
+  onCopyWeek: () => void;
   onOpenPlanBuilder: () => void;
 }) {
   const { locale, t } = useT();
@@ -229,15 +233,29 @@ function WeeklyOverviewHeader({
         </div>
       </div>
 
-      <button
-        type="button"
-        onClick={onOpenPlanBuilder}
-        aria-label={t('Crear o modificar plan de entrenamiento', 'Create or edit training plan')}
-        className="h-8 px-3 rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/18 text-emerald-500 font-semibold text-xs inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
-      >
-        <Plus className="w-3.5 h-3.5 stroke-[2.25]" aria-hidden="true" />
-        <span>{t('Nuevo plan', 'New plan')}</span>
-      </button>
+      <div className="flex items-center gap-1.5 shrink-0">
+        {totalRoutinesInWeek > 0 && (
+          <button
+            type="button"
+            onClick={onCopyWeek}
+            aria-label={t('Copiar resumen semanal para WhatsApp', 'Copy weekly plan recap')}
+            className="h-8 px-2.5 rounded-lg border border-border bg-surface-secondary hover:border-emerald-500/40 text-foreground/85 hover:text-emerald-500 font-semibold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{t('Copiar semana', 'Copy week')}</span>
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={onOpenPlanBuilder}
+          aria-label={t('Crear o modificar plan de entrenamiento', 'Create or edit training plan')}
+          className="h-8 px-3 rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/18 text-emerald-500 font-semibold text-xs inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+        >
+          <Plus className="w-3.5 h-3.5 stroke-[2.25]" aria-hidden="true" />
+          <span>{t('Nuevo plan', 'New plan')}</span>
+        </button>
+      </div>
     </section>
   );
 }
@@ -329,6 +347,31 @@ export default function WeeklyOverviewView({
       <WeeklyOverviewHeader
         totalRoutinesInWeek={totalRoutinesInWeek}
         dateRangeLabel={dateRangeLabel}
+        onCopyWeek={() => {
+          const text = formatWeeklyPlanRecap({
+            days: currentWeekDays.map((day) => {
+              const w = weekData[day.dateStr];
+              return {
+                dateStr: day.dateStr,
+                dayName: day.dayName,
+                routineName: w?.routine.routine_name ?? null,
+                exercises: (w?.exercises ?? []).map((ex) => ({
+                  name: translateExerciseName(
+                    ex.custom_name || ex.expandedExercise?.name || ex.exercise_id,
+                    locale,
+                    ex.exercise_id
+                  ),
+                  targetSets: ex.target_sets,
+                  targetReps: ex.target_reps
+                }))
+              };
+            }),
+            locale
+          });
+          void navigator.clipboard.writeText(text).then(() => {
+            showToast(t('Plan semanal copiado', 'Weekly plan copied'), 'success');
+          });
+        }}
         onOpenPlanBuilder={onOpenPlanBuilder}
       />
 
