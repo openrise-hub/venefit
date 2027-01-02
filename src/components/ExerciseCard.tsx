@@ -1,7 +1,8 @@
 import type React from 'react';
 import { memo, useState } from 'react';
 import { Button, ModalBackdrop, ModalContainer, ModalDialog, ModalHeading } from '@heroui/react';
-import { ArrowDown, ArrowUp, Check, Copy, Edit3, GripVertical, History, Info, Minus, Plus, Timer, Trash2, TrendingUp } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Copy, Edit3, ExternalLink, GripVertical, History, Info, Minus, Plus, Timer, Trash2, TrendingUp } from 'lucide-react';
+import { isSafeVideoUrl } from '../../shared/blueprint';
 import { useT, type Locale } from '../lib/i18n';
 import { translateExerciseName, translateModality, translateMuscle } from '../lib/i18nCatalog';
 import { isProgressionOverPrev, parseFirstRepTarget, type SetRowDraft } from '../lib/workoutSets';
@@ -403,6 +404,7 @@ function ExerciseHeaderTitle({
 function ExerciseHeaderActions({
   restSec,
   displayName,
+  videoUrl,
   exIdx,
   totalExercises,
   onStartRestTimer,
@@ -413,6 +415,7 @@ function ExerciseHeaderActions({
 }: {
   restSec: number;
   displayName: string;
+  videoUrl?: string;
   exIdx: number;
   totalExercises: number;
   onStartRestTimer: ExerciseCardProps['onStartRestTimer'];
@@ -422,6 +425,7 @@ function ExerciseHeaderActions({
   onOpenDelete?: () => void;
 }) {
   const { t } = useT();
+  const safeDemoUrl = videoUrl && isSafeVideoUrl(videoUrl) ? videoUrl : '';
   return (
     <div className="flex items-center gap-1 shrink-0">
       <button
@@ -434,6 +438,19 @@ function ExerciseHeaderActions({
         <Timer className="w-3.5 h-3.5" aria-hidden="true" />
         <span>{restSec}s</span>
       </button>
+
+      {safeDemoUrl && (
+        <a
+          href={safeDemoUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={t(`Ver video demostrativo de ${displayName}`, `Watch demo video for ${displayName}`)}
+          title={t('Ver video demo', 'Watch demo video')}
+          className="h-8 w-8 rounded-lg border border-border bg-surface-secondary hover:border-emerald-500/40 text-muted hover:text-emerald-500 flex items-center justify-center transition-colors"
+        >
+          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+        </a>
+      )}
 
       {onOpenHistory && (
         <button
@@ -666,6 +683,7 @@ function ExerciseCard({
           <ExerciseHeaderActions
             restSec={exItem.target_rest_sec || 90}
             displayName={displayName}
+            videoUrl={exItem.expandedExercise?.video_url}
             exIdx={exIdx}
             totalExercises={totalExercises}
             onStartRestTimer={onStartRestTimer}

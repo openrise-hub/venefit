@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button, ModalBody, ModalFooter } from '@heroui/react';
-import { Check, Search, X } from 'lucide-react';
+import { Check, ExternalLink, Plus, Search, Trash2, X } from 'lucide-react';
+import { isSafeVideoUrl } from '../../shared/blueprint';
 import { EQUIPMENT_MODALITIES, MUSCLE_GROUPS } from '../../shared/domain';
-import { filterExercisesCatalog, getExercises } from '../lib/api';
+import { createCustomExercise, deleteCustomExercise, filterExercisesCatalog, getExercises } from '../lib/api';
 import { DEFAULT_EXERCISES } from '../lib/exerciseCatalog';
 import { formatPlural, useT } from '../lib/i18n';
 import { getExerciseSearchText, translateExercise, translateModality, translateMuscle } from '../lib/i18nCatalog';
-import type { EquipmentModality, Exercise } from '../types';
+import type { EquipmentModality, Exercise, MuscleGroupCategory } from '../types';
+import VenefitSelect from './VenefitSelect';
 
 const MODALITY_OPTIONS = ['Todos', ...EQUIPMENT_MODALITIES] as const;
 
@@ -43,14 +45,186 @@ function FilterChip({
   );
 }
 
+function CustomExerciseForm({
+  onCreated,
+  onCancel
+}: {
+  onCreated: (exercise: Exercise) => void;
+  onCancel: () => void;
+}) {
+  const { locale, t } = useT();
+  const [name, setName] = useState('');
+  const [primaryMuscle, setPrimaryMuscle] = useState<MuscleGroupCategory>('Pectoral');
+  const [modality, setModality] = useState<EquipmentModality>('Peso Libre');
+  const [equipment, setEquipment] = useState('');
+  const [videoUrl, setVideoUrl] = useState('');
+  const [description, setDescription] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const muscleOptions = useMemo(
+    () => MUSCLE_GROUPS.map((m) => ({ value: m, label: translateMuscle(m, locale) })),
+    [locale]
+  );
+  const modalityOptions = useMemo(
+    () => EQUIPMENT_MODALITIES.map((m) => ({ value: m, label: translateModality(m, locale) })),
+    [locale]
+  );
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) {
+      setError(t('Ingresa el nombre del ejercicio.', 'Enter an exercise name.'));
+      return;
+    }
+    if (!isSafeVideoUrl(videoUrl)) {
+      setError(t('El enlace del video debe empezar con https://', 'Demo link must start with https://'));
+      return;
+    }
+    setError(null);
+    try {
+      setSaving(true);
+      const created = await createCustomExercise({
+        name: name.trim(),
+        primary_muscle: primaryMuscle,
+        modality,
+        equipment: equipment.trim(),
+        video_url: videoUrl.trim(),
+        description: description.trim()
+      });
+      onCreated(created);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="rounded-xl border border-emerald-500/35 bg-surface-secondary/35 p-3.5 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-bold text-foreground">
+          {t('Nuevo ejercicio personalizado', 'New custom exercise')}
+        </span>
+        <button type="button" onClick={onCancel} className="text-xs font-semibold text-muted hover:text-foreground cursor-pointer">
+          {t('Cerrar', 'Close')}
+        </button>
+      </div>
+
+      {error && (
+        <p role="alert" className="text-xs font-medium text-rose-500">
+          {error}
+        </p>
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="sm:col-span-2 space-y-1">
+          <label htmlFor="custom-ex-name" className="text-[11px] font-semibold text-muted block">
+            {t('Nombre del ejercicio', 'Exercise name')} *
+          </label>
+          <input
+            id="custom-ex-name"
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={t('Ej. Press unilateral en polea', 'e.g. Single-arm cable press')}
+            className="w-full h-9 px-3 rounded-lg border border-border bg-background text-xs font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
+          />
+        </div>
+
+        <div className="space-y-1">
+          <label htmlFor="custom-ex-muscle" className="text-[11px] font-semibold text-muted block">
+            {t('Grupo muscular', 'Muscle group')}
+          </label>
+          <VenefitSelect
+            id="custom-ex-muscle"
+            aria-label={t('Grupo muscular', 'Muscle group')}
+            value={primaryMuscle}
+            onChange={(v) => setPrimaryMuscle(v as MuscleGroupCategory)}
+            options={muscleOptions}
+          />
+        </div>
+
+        <div className="space-y-1">
+          <label htmlFor="custom-ex-modality" className="text-[11px] font-semibold text-muted block">
+            {t('Modalidad', 'Equipment type')}
+          </label>
+          <VenefitSelect
+            id="custom-ex-modality"
+            aria-label={t('Modalidad', 'Equipment type')}
+            value={modality}
+            onChange={(v) => setModality(v as EquipmentModality)}
+            options={modalityOptions}
+          />
+        </div>
+
+        <div className="space-y-1">
+          <label htmlFor="custom-ex-equip" className="text-[11px] font-semibold text-muted block">
+            {t('Equipo (opcional)', 'Equipment note (optional)')}
+          </label>
+          <input
+            id="custom-ex-equip"
+            type="text"
+            value={equipment}
+            onChange={(e) => setEquipment(e.target.value)}
+            placeholder={t('Ej. Banco 30° y polea', 'e.g. 30-deg bench & cable')}
+            className="w-full h-9 px-3 rounded-lg border border-border bg-background text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
+          />
+        </div>
+
+        <div className="space-y-1">
+          <label htmlFor="custom-ex-video" className="text-[11px] font-semibold text-muted block">
+            {t('Link video demo (https://)', 'Demo video link (https://)')}
+          </label>
+          <input
+            id="custom-ex-video"
+            type="url"
+            value={videoUrl}
+            onChange={(e) => setVideoUrl(e.target.value)}
+            placeholder="https://youtube.com/..."
+            className="w-full h-9 px-3 rounded-lg border border-border bg-background text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
+          />
+        </div>
+
+        <div className="sm:col-span-2 space-y-1">
+          <label htmlFor="custom-ex-desc" className="text-[11px] font-semibold text-muted block">
+            {t('Indicaciones técnicas (opcional)', 'Form cues (optional)')}
+          </label>
+          <input
+            id="custom-ex-desc"
+            type="text"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder={t('Ej. Pausa de 1 s en máximo estiramiento', 'e.g. 1s pause in the stretched position')}
+            className="w-full h-9 px-3 rounded-lg border border-border bg-background text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
+          />
+        </div>
+      </div>
+
+      <div className="flex items-center justify-end gap-2">
+        <button type="button" onClick={onCancel} className="h-8 px-2.5 rounded-lg text-xs font-semibold text-muted hover:text-foreground cursor-pointer">
+          {t('Cancelar', 'Cancel')}
+        </button>
+        <button
+          type="submit"
+          disabled={saving}
+          className="h-8 px-3.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-bold text-xs cursor-pointer"
+        >
+          {saving ? t('Guardando…', 'Saving…') : t('Crear y seleccionar', 'Create & select')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 function ExerciseResultList({
   exercises,
   selectedIds,
-  onToggle
+  onToggle,
+  onDeleteCustom
 }: {
   exercises: readonly Exercise[];
   selectedIds: ReadonlySet<string>;
   onToggle: (ex: Exercise) => void;
+  onDeleteCustom: (id: string) => void;
 }) {
   const { locale, t } = useT();
   if (exercises.length === 0) {
@@ -67,34 +241,59 @@ function ExerciseResultList({
         const tr = translateExercise(exercise, locale);
         const muscleLabel = translateMuscle(exercise.primary_muscle, locale);
         return (
-          <button
+          <div
             key={exercise.id}
-            type="button"
-            role="checkbox"
-            aria-checked={isSelected}
-            aria-label={t(`Seleccionar ejercicio ${tr.name}, ${muscleLabel}`, `Select exercise ${tr.name}, ${muscleLabel}`)}
-            onClick={() => onToggle(exercise)}
-            className={`catalog-row w-full text-left px-3 py-2.5 min-h-[44px] rounded-lg border flex items-center justify-between gap-2.5 transition-colors cursor-pointer ${
+            className={`catalog-row w-full rounded-lg border flex items-center gap-1.5 transition-colors ${
               isSelected ? 'border-emerald-500 bg-emerald-500/10' : 'border-border bg-background hover:border-foreground/30'
             }`}
           >
-            <div className="min-w-0 flex-1">
-              <div className="text-xs sm:text-sm font-semibold text-foreground truncate">{tr.name}</div>
-              <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-muted">
-                <span className="font-medium text-emerald-500">{muscleLabel}</span>
-                {exercise.modality && <span>· {translateModality(exercise.modality, locale)}</span>}
-                {tr.equipment && <span className="truncate">· {tr.equipment}</span>}
-              </div>
-            </div>
-            <span
-              className={`w-6 h-6 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
-                isSelected ? 'bg-emerald-500 border-emerald-500 text-slate-950' : 'border-border bg-surface text-transparent'
-              }`}
-              aria-hidden="true"
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={isSelected}
+              aria-label={t(`Seleccionar ejercicio ${tr.name}, ${muscleLabel}`, `Select exercise ${tr.name}, ${muscleLabel}`)}
+              onClick={() => onToggle(exercise)}
+              className="flex-1 min-w-0 text-left px-3 py-2.5 min-h-[44px] flex items-center justify-between gap-2.5 cursor-pointer"
             >
-              <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-            </span>
-          </button>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-xs sm:text-sm font-semibold text-foreground truncate">{tr.name}</span>
+                  {exercise.is_custom && (
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500 shrink-0">
+                      {t('Propio', 'Custom')}
+                    </span>
+                  )}
+                  {exercise.video_url && (
+                    <ExternalLink className="w-3 h-3 text-muted shrink-0" aria-hidden="true" />
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-muted">
+                  <span className="font-medium text-emerald-500">{muscleLabel}</span>
+                  {exercise.modality && <span>· {translateModality(exercise.modality, locale)}</span>}
+                  {tr.equipment && <span className="truncate">· {tr.equipment}</span>}
+                </div>
+              </div>
+              <span
+                className={`w-6 h-6 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+                  isSelected ? 'bg-emerald-500 border-emerald-500 text-slate-950' : 'border-border bg-surface text-transparent'
+                }`}
+                aria-hidden="true"
+              >
+                <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+              </span>
+            </button>
+
+            {exercise.is_custom && (
+              <button
+                type="button"
+                onClick={() => onDeleteCustom(exercise.id)}
+                aria-label={t(`Eliminar ejercicio personalizado ${tr.name}`, `Delete custom exercise ${tr.name}`)}
+                className="w-8 h-8 mr-1.5 rounded-lg text-muted hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
         );
       })}
     </>
@@ -123,6 +322,8 @@ export default function ExerciseCatalogPicker({
   const [selectedModality, setSelectedModality] = useState<string>('Todos');
   const [includeSecondary, setIncludeSecondary] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [onlyCustom, setOnlyCustom] = useState(false);
+  const [showCustomForm, setShowCustomForm] = useState(false);
   const [catalog, setCatalog] = useState<Exercise[]>(DEFAULT_EXERCISES);
   const [selectedExercises, setSelectedExercises] = useState<Exercise[]>([]);
 
@@ -140,14 +341,24 @@ export default function ExerciseCatalogPicker({
     };
   }, []);
 
+  const customCount = useMemo(() => catalog.filter((e) => e.is_custom).length, [catalog]);
+
   const exercisesList = useMemo(() => {
-    const base = filterExercisesCatalog(catalog, selectedMuscleGroups, selectedModality, '', includeSecondary);
+    const source = onlyCustom ? catalog.filter((e) => e.is_custom) : catalog;
+    const base = filterExercisesCatalog(source, selectedMuscleGroups, selectedModality, '', includeSecondary);
     const q = searchQuery.trim().toLowerCase();
     if (!q) return base;
     return base.filter((ex) => getExerciseSearchText(ex).includes(q));
-  }, [catalog, selectedMuscleGroups, selectedModality, searchQuery, includeSecondary]);
+  }, [catalog, onlyCustom, selectedMuscleGroups, selectedModality, searchQuery, includeSecondary]);
 
   const selectedIds = useMemo(() => new Set(selectedExercises.map((e) => e.id)), [selectedExercises]);
+
+  const handleDeleteCustom = async (id: string) => {
+    const ok = await deleteCustomExercise(id);
+    if (!ok) return;
+    setCatalog((prev) => prev.filter((e) => e.id !== id));
+    setSelectedExercises((prev) => prev.filter((e) => e.id !== id));
+  };
 
   const toggleMuscleGroup = (group: string) => {
     setSelectedMuscleGroups((prev) => (prev.includes(group) ? prev.filter((g) => g !== group) : [...prev, group]));
@@ -181,29 +392,51 @@ export default function ExerciseCatalogPicker({
   return (
     <>
       <ModalBody className="py-4 sm:py-5 space-y-4 max-h-[68vh] overflow-y-auto">
-        <div className="relative w-full">
-          <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-          <input
-            type="text"
-            name="exercise-search"
-            autoComplete="off"
-            placeholder={t('Buscar ejercicio por nombre…', 'Search exercises by name…')}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            aria-label={t('Buscar ejercicio por nombre', 'Search exercise by name')}
-            className="w-full h-10 pl-10 pr-9 rounded-xl border border-border bg-surface text-foreground font-medium text-xs sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 focus:bg-background transition-colors"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              aria-label={t('Limpiar búsqueda', 'Clear search')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-foreground p-1 rounded-lg transition-colors cursor-pointer"
-            >
-              <X className="w-4 h-4" aria-hidden="true" />
-            </button>
-          )}
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+            <input
+              type="text"
+              name="exercise-search"
+              autoComplete="off"
+              placeholder={t('Buscar ejercicio por nombre…', 'Search exercises by name…')}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label={t('Buscar ejercicio por nombre', 'Search exercise by name')}
+              className="w-full h-10 pl-10 pr-9 rounded-xl border border-border bg-surface text-foreground font-medium text-xs sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 focus-visible:border-emerald-500 focus:bg-background transition-colors"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label={t('Limpiar búsqueda', 'Clear search')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-foreground p-1 rounded-lg transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowCustomForm((prev) => !prev)}
+            className="h-10 px-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/18 text-emerald-500 font-bold text-xs inline-flex items-center gap-1 shrink-0 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
+            <span>{t('Nuevo', 'Custom')}</span>
+          </button>
         </div>
+
+        {showCustomForm && (
+          <CustomExerciseForm
+            onCancel={() => setShowCustomForm(false)}
+            onCreated={(created) => {
+              setCatalog((prev) => [created, ...prev]);
+              setSelectedExercises((prev) => [...prev, created]);
+              setShowCustomForm(false);
+            }}
+          />
+        )}
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
@@ -263,12 +496,30 @@ export default function ExerciseCatalogPicker({
           </div>
         </div>
 
-        <div className="flex items-center justify-between text-[11px] text-muted font-medium">
+        <div className="flex items-center justify-between text-[11px] text-muted font-medium gap-2">
           <span className="tabular-nums">{foundLabel}</span>
+          {customCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setOnlyCustom((prev) => !prev)}
+              className={`h-6 px-2 rounded-md border text-[11px] font-semibold cursor-pointer ${
+                onlyCustom
+                  ? 'border-emerald-500 bg-emerald-500/15 text-emerald-500'
+                  : 'border-border bg-surface text-muted hover:text-foreground'
+              }`}
+            >
+              {t(`Mis ejercicios (${customCount})`, `Custom (${customCount})`)}
+            </button>
+          )}
         </div>
 
         <div className="space-y-1.5 max-h-[40vh] overflow-y-auto scroll-contain pr-1">
-          <ExerciseResultList exercises={exercisesList} selectedIds={selectedIds} onToggle={toggleSelectExercise} />
+          <ExerciseResultList
+            exercises={exercisesList}
+            selectedIds={selectedIds}
+            onToggle={toggleSelectExercise}
+            onDeleteCustom={(id) => void handleDeleteCustom(id)}
+          />
         </div>
       </ModalBody>
 
