@@ -13,6 +13,7 @@ import type {
   ClientInput,
   ClientPlan,
   CombineDaysPayload,
+  CustomExerciseInput,
   DayRoutine,
   DayRoutineConfig,
   DayWorkout,
@@ -21,6 +22,8 @@ import type {
   ExercisePrEntry,
   ExerciseSetResult,
   PhotoAngle,
+  ProgramBlueprint,
+  ProgramTemplate,
   ProgressPhoto,
   RoutineExercise,
   SessionCheckin,
@@ -128,7 +131,7 @@ export function getExercises(
   includeSecondary = false
 ): Promise<Exercise[]> {
   const localFiltered = () =>
-    filterExercises(DEFAULT_EXERCISES, { muscles, modality, searchQuery, includeSecondary });
+    filterExercises(previewStore.getAllExercises(), { muscles, modality, searchQuery, includeSecondary });
 
   return runApiAction({
     tag: 'getExercises',
@@ -142,7 +145,7 @@ export function getExercises(
       const qs = params.toString();
       return (await apiRequest<{ exercises: Exercise[] }>(`/api/exercises${qs ? `?${qs}` : ''}`)).exercises;
     },
-    fallback: localFiltered()
+    fallback: filterExercises(DEFAULT_EXERCISES, { muscles, modality, searchQuery, includeSecondary })
   });
 }
 
@@ -596,4 +599,80 @@ export const getClientAdherence = (clientId: string): Promise<AdherenceSummary> 
     cloud: async () =>
       (await apiRequest<{ adherence: AdherenceSummary }>(`/api/clients/${encodeURIComponent(clientId)}/adherence`))
         .adherence
+  });
+
+export const createCustomExercise = (input: CustomExerciseInput): Promise<Exercise> =>
+  runApiAction({
+    tag: 'createCustomExercise',
+    preview: () => previewStore.createCustomExercise(input),
+    cloud: async () =>
+      (await apiRequest<{ exercise: Exercise }>('/api/exercises', { method: 'POST', body: JSON.stringify(input) }))
+        .exercise,
+    successToast: (ex) => pickText(`Ejercicio "${ex.name}" agregado`, `Custom exercise "${ex.name}" added`),
+    errorToast: pickText('No se pudo crear el ejercicio', 'Could not create exercise')
+  });
+
+export const deleteCustomExercise = (exerciseId: string): Promise<boolean> =>
+  runApiAction({
+    tag: 'deleteCustomExercise',
+    preview: () => previewStore.deleteCustomExercise(exerciseId),
+    cloud: async () => {
+      await apiRequest(`/api/exercises/${encodeURIComponent(exerciseId)}`, { method: 'DELETE' });
+      return true;
+    },
+    successToast: pickText('Ejercicio eliminado', 'Custom exercise deleted'),
+    successType: 'info',
+    errorToast: pickText('No se pudo eliminar el ejercicio', 'Could not delete exercise'),
+    fallback: false
+  });
+
+export const getProgramTemplates = (): Promise<ProgramTemplate[]> =>
+  runApiAction({
+    tag: 'getProgramTemplates',
+    preview: () => previewStore.getTemplates(),
+    cloud: async () => (await apiRequest<{ templates: ProgramTemplate[] }>('/api/templates')).templates,
+    fallback: []
+  });
+
+export const createProgramTemplate = (input: ProgramBlueprint & { description?: string }): Promise<ProgramTemplate> =>
+  runApiAction({
+    tag: 'createProgramTemplate',
+    preview: () => previewStore.createTemplate(input),
+    cloud: async () =>
+      (
+        await apiRequest<{ template: ProgramTemplate }>('/api/templates', {
+          method: 'POST',
+          body: JSON.stringify(input)
+        })
+      ).template,
+    successToast: (tpl) => pickText(`Plantilla "${tpl.name}" guardada`, `Template "${tpl.name}" saved`),
+    errorToast: pickText('No se pudo guardar la plantilla', 'Could not save template')
+  });
+
+export const deleteProgramTemplate = (templateId: string): Promise<boolean> =>
+  runApiAction({
+    tag: 'deleteProgramTemplate',
+    preview: () => previewStore.deleteTemplate(templateId),
+    cloud: async () => {
+      await apiRequest(`/api/templates/${encodeURIComponent(templateId)}`, { method: 'DELETE' });
+      return true;
+    },
+    successToast: pickText('Plantilla eliminada', 'Template deleted'),
+    successType: 'info',
+    errorToast: pickText('No se pudo eliminar la plantilla', 'Could not delete template'),
+    fallback: false
+  });
+
+export const getPlanBlueprint = (planId: string): Promise<ProgramBlueprint | null> =>
+  runApiAction({
+    tag: 'getPlanBlueprint',
+    preview: () => previewStore.getPlanBlueprint(planId),
+    cloud: async () =>
+      (
+        await apiRequest<{ blueprint: ProgramBlueprint }>(
+          `/api/plans/${encodeURIComponent(planId)}/blueprint`
+        )
+      ).blueprint,
+    errorToast: pickText('No se pudo leer el mesociclo', 'Could not load program blueprint'),
+    fallback: null
   });

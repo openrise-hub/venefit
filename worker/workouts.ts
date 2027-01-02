@@ -29,6 +29,7 @@ import {
 interface ExerciseRow {
   id: string; name: string; primary_muscle: string; muscle_groups: string;
   modality: string; equipment: string; description: string;
+  video_url?: string; trainer_id?: string | null;
 }
 
 interface RoutineRow {
@@ -46,6 +47,7 @@ interface RoutineExerciseRow {
 interface RoutineExerciseJoinRow extends RoutineExerciseRow {
   ex_name: string | null; ex_primary_muscle: string | null; ex_muscle_groups: string | null;
   ex_modality: string | null; ex_equipment: string | null; ex_description: string | null;
+  ex_video_url?: string | null; ex_trainer_id?: string | null;
 }
 
 interface SetResultRow {
@@ -67,7 +69,17 @@ const INSERT_ROUTINE_EX_SQL =
    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
 const formatRoutine = (r: RoutineRow) => ({ ...r, muscle_groups: parseJsonStringList(r.muscle_groups) });
-export const formatExercise = (e: ExerciseRow) => ({ ...e, muscle_groups: parseJsonStringList(e.muscle_groups) });
+export const formatExercise = (e: ExerciseRow) => ({
+  id: e.id,
+  name: e.name,
+  primary_muscle: e.primary_muscle,
+  muscle_groups: parseJsonStringList(e.muscle_groups),
+  modality: e.modality,
+  equipment: e.equipment,
+  description: e.description,
+  video_url: e.video_url || undefined,
+  is_custom: Boolean(e.trainer_id)
+});
 
 const formatSet = (sr: SetResultRow) => ({
   id: sr.id,
@@ -99,7 +111,8 @@ function formatJoinedExercise(
       ? {
           id: re.exercise_id, name: re.ex_name, primary_muscle: re.ex_primary_muscle ?? '',
           muscle_groups: parseJsonStringList(re.ex_muscle_groups), modality: re.ex_modality ?? '',
-          equipment: re.ex_equipment ?? '', description: re.ex_description ?? ''
+          equipment: re.ex_equipment ?? '', description: re.ex_description ?? '',
+          video_url: re.ex_video_url || undefined, is_custom: Boolean(re.ex_trainer_id)
         }
       : undefined,
     setResults,
@@ -209,7 +222,8 @@ async function loadRoutineExerciseRows(db: D1Database, routineIds: readonly stri
   const res = await db
     .prepare(
       `SELECT re.*, e.name AS ex_name, e.primary_muscle AS ex_primary_muscle, e.muscle_groups AS ex_muscle_groups,
-              e.modality AS ex_modality, e.equipment AS ex_equipment, e.description AS ex_description
+              e.modality AS ex_modality, e.equipment AS ex_equipment, e.description AS ex_description,
+              e.video_url AS ex_video_url, e.trainer_id AS ex_trainer_id
        FROM routine_exercises re LEFT JOIN exercises e ON e.id = re.exercise_id
        WHERE re.routine_id IN (${sqlPlaceholders(routineIds.length)}) ORDER BY re.sort_order ASC`
     )
@@ -392,7 +406,7 @@ export async function addRoutineExercise(request: Request, db: D1Database, user:
   const record = buildRoutineExerciseRecord(owned.value, exerciseId, (maxRow?.max_order ?? 0) + 1, parsed.value);
   await bindRoutineExerciseInsert(db, record).run();
 
-  const exMeta = await db.prepare('SELECT id, name, primary_muscle, muscle_groups, modality, equipment, description FROM exercises WHERE id = ?').bind(exerciseId).first<ExerciseRow>();
+  const exMeta = await db.prepare('SELECT id, name, primary_muscle, muscle_groups, modality, equipment, description, video_url, trainer_id FROM exercises WHERE id = ?').bind(exerciseId).first<ExerciseRow>();
   return json({ exercise: { ...record, custom_name: record.custom_name || undefined, expandedExercise: exMeta ? formatExercise(exMeta) : undefined, setResults: {} } }, 201);
 }
 
