@@ -1,6 +1,6 @@
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, CalendarX, Check, CheckCircle2, Edit3, Play, Plus, RotateCcw, Timer, X } from 'lucide-react';
+import { AlertCircle, CalendarX, Check, CheckCircle2, Edit3, GitMerge, Play, Plus, RotateCcw, Timer, X } from 'lucide-react';
 import {
   addExerciseToRoutine,
   createAdHocDayRoutine,
@@ -25,10 +25,12 @@ import {
   type SetsMap
 } from '../lib/workoutSets';
 import type { DayRoutine, DayWorkoutState, Exercise, RoutineExercise, SetFieldUpdate, TitleEditState, WeightUnit } from '../types';
+import CombineDaysModal from './CombineDaysModal';
 import ExerciseCard from './ExerciseCard';
 import ExerciseSelectorModal from './ExerciseSelectorModal';
 import { DailyWorkoutSkeleton } from './LoadingSkeletons';
 import RestTimer from './RestTimer';
+import SessionReadinessStrip from './SessionReadinessStrip';
 
 const IMMEDIATE_SET_FIELDS = new Set<SetFieldUpdate['field']>(['completed', 'rir', 'prefill']);
 
@@ -89,12 +91,14 @@ function EmptyWorkoutCard({
   startingSession,
   onStartAdHoc,
   onOpenSelector,
+  onOpenCombine,
   onOpenPlanBuilder
 }: {
   hasRoutine: boolean;
   startingSession: boolean;
   onStartAdHoc: () => void;
   onOpenSelector: () => void;
+  onOpenCombine: () => void;
   onOpenPlanBuilder: () => void;
 }) {
   const { t } = useT();
@@ -107,7 +111,7 @@ function EmptyWorkoutCard({
       <p className="text-xs max-w-sm mx-auto mb-5 text-muted leading-relaxed">
         {hasRoutine
           ? t('Agrega ejercicios al instante para registrar esta sesión hoy.', 'Add exercises right away to log today’s session.')
-          : t('Inicia una sesión libre solo para hoy o crea un mesociclo replicado.', 'Start a quick freestyle session for today or build a replicated training block.')}
+          : t('Inicia una sesión libre solo para hoy, recupera un día perdido o crea un mesociclo.', 'Start a freestyle session for today, bring in a missed day, or build a training block.')}
       </p>
       <div className="flex flex-wrap items-center justify-center gap-2">
         {hasRoutine ? (
@@ -132,6 +136,14 @@ function EmptyWorkoutCard({
         )}
         <button
           type="button"
+          onClick={onOpenCombine}
+          className="h-10 px-4 rounded-lg border border-border bg-surface-secondary hover:border-emerald-500/50 text-foreground font-bold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+        >
+          <GitMerge className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
+          <span>{t('Combinar día perdido', 'Combine missed day')}</span>
+        </button>
+        <button
+          type="button"
           onClick={onOpenPlanBuilder}
           className="h-10 px-4 rounded-lg border border-border bg-surface-secondary hover:border-foreground/30 text-foreground font-bold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
         >
@@ -148,6 +160,7 @@ function SessionSummaryHeader({
   stats,
   autoRestEnabled,
   onToggleAutoRest,
+  onOpenCombine,
   onOpenSelector,
   onRename
 }: {
@@ -155,6 +168,7 @@ function SessionSummaryHeader({
   stats: ReturnType<typeof computeSessionStats>;
   autoRestEnabled: boolean;
   onToggleAutoRest: () => void;
+  onOpenCombine: () => void;
   onOpenSelector: () => void;
   onRename: (nextName: string) => Promise<void>;
 }) {
@@ -249,7 +263,17 @@ function SessionSummaryHeader({
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+          <button
+            type="button"
+            onClick={onOpenCombine}
+            title={t('Combinar otro día en esta fecha sin cambiar el mesociclo', 'Merge another day into this date without altering the mesocycle')}
+            className="h-8 px-2.5 rounded-lg border border-border bg-surface-secondary hover:border-emerald-500/40 text-foreground/90 hover:text-emerald-500 text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <GitMerge className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{t('Combinar días', 'Combine days')}</span>
+          </button>
+
           <button
             type="button"
             role="switch"
@@ -300,6 +324,7 @@ export default function DailyWorkoutView({
   const [localOverrides, setLocalOverrides] = useState<SetsMap>({});
   const [activeTimer, setActiveTimer] = useState<{ seconds: number; label?: string; triggerId: number } | null>(null);
   const [isSelectorOpen, setIsSelectorOpen] = useState(false);
+  const [isCombineOpen, setIsCombineOpen] = useState(false);
   const [startingSession, setStartingSession] = useState(false);
   const [autoRestEnabled, setAutoRestEnabled] = useState(() => readString(AUTO_REST_KEY) === 'true');
 
@@ -541,10 +566,25 @@ export default function DailyWorkoutView({
           startingSession={startingSession}
           onStartAdHoc={() => void handleStartAdHoc()}
           onOpenSelector={() => setIsSelectorOpen(true)}
+          onOpenCombine={() => setIsCombineOpen(true)}
           onOpenPlanBuilder={onOpenPlanBuilder}
         />
         {isSelectorOpen && (
           <ExerciseSelectorModal isOpen={isSelectorOpen} onClose={() => setIsSelectorOpen(false)} onAddExercises={handleAddExercises} />
+        )}
+        {isCombineOpen && (
+          <CombineDaysModal
+            isOpen={isCombineOpen}
+            onClose={() => setIsCombineOpen(false)}
+            clientId={clientId}
+            targetDateStr={dateStr}
+            targetRoutine={viewState.routine}
+            targetExercises={[]}
+            onCombined={() => {
+              void mutate();
+              onRoutineMutated?.();
+            }}
+          />
         )}
       </>
     );
@@ -557,9 +597,12 @@ export default function DailyWorkoutView({
         stats={stats}
         autoRestEnabled={autoRestEnabled}
         onToggleAutoRest={toggleAutoRest}
+        onOpenCombine={() => setIsCombineOpen(true)}
         onOpenSelector={() => setIsSelectorOpen(true)}
         onRename={handleRenameRoutine}
       />
+
+      <SessionReadinessStrip clientId={clientId} dateStr={dateStr} />
 
       <div className="space-y-3">
         {viewState.exercises.map((exItem, exIdx) => (
@@ -595,6 +638,23 @@ export default function DailyWorkoutView({
 
       {isSelectorOpen && (
         <ExerciseSelectorModal isOpen={isSelectorOpen} onClose={() => setIsSelectorOpen(false)} onAddExercises={handleAddExercises} />
+      )}
+
+      {isCombineOpen && (
+        <CombineDaysModal
+          isOpen={isCombineOpen}
+          onClose={() => setIsCombineOpen(false)}
+          clientId={clientId}
+          targetDateStr={dateStr}
+          targetRoutine={viewState.routine}
+          targetExercises={viewState.exercises}
+          onCombined={() => {
+            setReorderedIds(null);
+            setLocalOverrides({});
+            void mutate();
+            onRoutineMutated?.();
+          }}
+        />
       )}
 
       {activeTimer && (

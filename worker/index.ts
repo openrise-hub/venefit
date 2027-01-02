@@ -25,13 +25,16 @@ import {
   createClientMeasurement,
   deleteClientMeasurement,
   deleteClientPhoto,
+  getClientCheckins,
   getClientPhotoBlob,
   listClientMeasurements,
   listClientPhotos,
-  uploadClientPhoto
+  uploadClientPhoto,
+  upsertClientCheckin
 } from './progress';
 import {
   addRoutineExercise,
+  combineDayWorkouts,
   createAdHocRoutine,
   deletePlan,
   deleteRoutineExercise,
@@ -168,6 +171,7 @@ const PROTECTED_ROUTES: readonly RouteDef<AuthedRouteContext>[] = [
   { method: 'DELETE', pattern: /^\/api\/clients\/([^/]+)$/, handle: ({ db, user, params }) => deleteClient(db, user, params[0]) },
   { method: 'GET', pattern: /^\/api\/clients\/([^/]+)\/plans$/, handle: ({ db, user, params }) => listClientPlans(db, user, params[0]) },
   { method: 'GET', pattern: /^\/api\/clients\/([^/]+)\/routines$/, handle: ({ db, user, url, params }) => listClientRoutines(db, user, url, params[0]) },
+  { method: 'POST', pattern: /^\/api\/clients\/([^/]+)\/routines\/combine$/, handle: ({ request, db, user, params }) => combineDayWorkouts(request, db, user, params[0]) },
   { method: 'GET', pattern: /^\/api\/clients\/([^/]+)\/measurements$/, handle: ({ db, user, params }) => listClientMeasurements(db, user, params[0]) },
   { method: 'POST', pattern: /^\/api\/clients\/([^/]+)\/measurements$/, handle: ({ request, db, user, params }) => createClientMeasurement(request, db, user, params[0]) },
   { method: 'DELETE', pattern: /^\/api\/measurements\/([^/]+)$/, handle: ({ db, user, params }) => deleteClientMeasurement(db, user, params[0]) },
@@ -175,6 +179,8 @@ const PROTECTED_ROUTES: readonly RouteDef<AuthedRouteContext>[] = [
   { method: 'POST', pattern: /^\/api\/clients\/([^/]+)\/photos$/, handle: ({ request, db, env, user, params }) => uploadClientPhoto(request, db, env.PHOTOS, user, params[0]) },
   { method: 'GET', pattern: /^\/api\/clients\/([^/]+)\/photos\/([^/]+)\/blob$/, handle: ({ db, env, user, params }) => getClientPhotoBlob(db, env.PHOTOS, user, params[0], params[1]) },
   { method: 'DELETE', pattern: /^\/api\/photos\/([^/]+)$/, handle: ({ db, env, user, params }) => deleteClientPhoto(db, env.PHOTOS, user, params[0]) },
+  { method: 'GET', pattern: /^\/api\/clients\/([^/]+)\/checkins$/, handle: ({ db, user, url, params }) => getClientCheckins(db, user, url, params[0]) },
+  { method: 'PUT', pattern: /^\/api\/clients\/([^/]+)\/checkins$/, handle: ({ request, db, user, params }) => upsertClientCheckin(request, db, user, params[0]) },
   { method: 'POST', pattern: /^\/api\/plans\/replicate$/, handle: ({ request, db, user }) => replicatePlan(request, db, user) },
   { method: 'PATCH', pattern: /^\/api\/plans\/([^/]+)$/, handle: ({ request, db, user, params }) => patchPlan(request, db, user, params[0]) },
   { method: 'DELETE', pattern: /^\/api\/plans\/([^/]+)$/, handle: ({ db, user, params }) => deletePlan(db, user, params[0]) },
