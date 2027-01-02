@@ -6,6 +6,7 @@ import { previewStore } from './previewStore';
 import { readJson, writeJson } from './storage';
 import { showToast, type ToastType } from './toastStore';
 import type {
+  AdherenceSummary,
   BodyMeasurement,
   BodyMeasurementInput,
   Client,
@@ -16,6 +17,8 @@ import type {
   DayRoutineConfig,
   DayWorkout,
   Exercise,
+  ExerciseHistoryResponse,
+  ExercisePrEntry,
   ExerciseSetResult,
   PhotoAngle,
   ProgressPhoto,
@@ -564,4 +567,33 @@ export const saveSessionCheckin = (
       ).checkin,
     successToast: pickText('Check-in de sesión guardado', 'Session check-in saved'),
     errorToast: pickText('No se pudo guardar el check-in', 'Could not save check-in')
+  });
+
+export const getExerciseHistory = (clientId: string, exerciseId: string): Promise<ExerciseHistoryResponse> =>
+  runApiAction({
+    tag: 'getExerciseHistory',
+    preview: () => previewStore.getExerciseHistory(clientId, exerciseId),
+    cloud: async () =>
+      (
+        await apiRequest<{ history: ExerciseHistoryResponse }>(
+          `/api/clients/${encodeURIComponent(clientId)}/exercises/${encodeURIComponent(exerciseId)}/history`
+        )
+      ).history
+  });
+
+export const getClientPrs = (clientId: string): Promise<ExercisePrEntry[]> =>
+  runApiAction({
+    tag: 'getClientPrs',
+    preview: () => previewStore.getClientPrs(clientId),
+    cloud: async () =>
+      (await apiRequest<{ prs: ExercisePrEntry[] }>(`/api/clients/${encodeURIComponent(clientId)}/prs`)).prs
+  });
+
+export const getClientAdherence = (clientId: string): Promise<AdherenceSummary> =>
+  runApiAction({
+    tag: 'getClientAdherence',
+    preview: () => previewStore.getClientAdherence(clientId),
+    cloud: async () =>
+      (await apiRequest<{ adherence: AdherenceSummary }>(`/api/clients/${encodeURIComponent(clientId)}/adherence`))
+        .adherence
   });

@@ -32,9 +32,59 @@ export async function ownsClient(db: D1Database, clientId: string, trainerId: st
   return Boolean(await db.prepare('SELECT id FROM clients WHERE id = ? AND trainer_id = ?').bind(clientId, trainerId).first());
 }
 
+interface ClientAttendanceRow {
+  client_id: string;
+  last_trained_date: string | null;
+  scheduled_30d: number | null;
+  completed_30d: number | null;
+}
+
+function isoDateDaysAgo(days: number): string {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() - days);
+  return d.toISOString().slice(0, 10);
+}
+
 export async function listClients(db: D1Database, user: AuthUser): Promise<Response> {
-  const res = await db.prepare(`SELECT ${CLIENT_COLS} FROM clients WHERE trainer_id = ? ORDER BY created_at DESC`).bind(user.id).all<ClientRow>();
-  return json({ clients: res.results ?? [] });
+  const todayStr = isoDateDaysAgo(0);
+  const start30d = isoDateDaysAgo(29);
+  const [clientsRes, statsRes] = await Promise.all([
+    db.prepare(`SELECT ${CLIENT_COLS} FROM clients WHERE trainer_id = ? ORDER BY created_at DESC`).bind(user.id).all<ClientRow>(),
+    db
+      .prepare(
+        `SELECT pr.client_id,
+                MAX(CASE WHEN EXISTS (
+                  SELECT 1 FROM daily_set_results dsr
+                  JOIN routine_exercises re ON re.id = dsr.routine_exercise_id
+                  WHERE re.routine_id = pr.id AND dsr.completed = 1
+                ) THEN pr.date ELSE NULL END) AS last_trained_date,
+                SUM(CASE WHEN pr.date BETWEEN ? AND ? THEN 1 ELSE 0 END) AS scheduled_30d,
+                SUM(CASE WHEN pr.date BETWEEN ? AND ? AND EXISTS (
+                  SELECT 1 FROM daily_set_results dsr
+                  JOIN routine_exercises re ON re.id = dsr.routine_exercise_id
+                  WHERE re.routine_id = pr.id AND dsr.completed = 1
+                ) THEN 1 ELSE 0 END) AS completed_30d
+         FROM plan_routines pr
+         JOIN clients c ON c.id = pr.client_id
+         WHERE c.trainer_id = ? AND pr.date <= ?
+         GROUP BY pr.client_id`
+      )
+      .bind(start30d, todayStr, start30d, todayStr, user.id, todayStr)
+      .all<ClientAttendanceRow>()
+  ]);
+
+  const statsByClient = new Map((statsRes.results ?? []).map((row) => [row.client_id, row]));
+  const clients = (clientsRes.results ?? []).map((client) => {
+    const stat = statsByClient.get(client.id);
+    const scheduled = Number(stat?.scheduled_30d ?? 0);
+    const completed = Number(stat?.completed_30d ?? 0);
+    return {
+      ...client,
+      last_trained_date: stat?.last_trained_date ?? null,
+      adherence_30d_pct: scheduled > 0 ? Math.round((completed / scheduled) * 100) : null
+    };
+  });
+  return json({ clients });
 }
 
 export async function createClient(request: Request, db: D1Database, user: AuthUser): Promise<Response> {

@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { AlertCircle, Calendar, CheckCircle2, ChevronRight, Coffee, Plus, RotateCcw } from 'lucide-react';
+import { computeWeeklyMuscleVolume } from '../../shared/analytics';
 import { formatPlural, getIntlLocale, useT } from '../lib/i18n';
 import { translateExerciseName, translateMuscle } from '../lib/i18nCatalog';
 import { useWeekRoutinesList } from '../lib/useWorkoutData';
 import { formatDateISO, getWeekDates } from '../lib/utils';
 import type { DayWorkout, RoutineExercise } from '../types';
 import { WeeklyOverviewSkeleton } from './LoadingSkeletons';
+import MuscleVolumeStrip from './MuscleVolumeStrip';
 
 interface WeeklyOverviewViewProps {
   clientId: string;
@@ -303,6 +305,16 @@ export default function WeeklyOverviewView({
   const [todayStr] = useState(() => formatDateISO(new Date()));
 
   const totalRoutinesInWeek = Object.values(weekData).filter((d) => Boolean(d?.routine)).length;
+  const weeklyVolume = useMemo(() => {
+    const items = Object.values(weekData).flatMap((day) =>
+      (day?.exercises ?? []).map((ex) => ({
+        primaryMuscle: ex.expandedExercise?.primary_muscle,
+        plannedSets: ex.target_sets || 3,
+        completedSets: Object.values(ex.setResults ?? {}).filter((sr) => sr?.completed).length
+      }))
+    );
+    return computeWeeklyMuscleVolume(items);
+  }, [weekData]);
   const monthName = new Date(`${selectedDateStr}T00:00:00`).toLocaleDateString(getIntlLocale(locale), {
     month: 'long',
     year: 'numeric'
@@ -319,6 +331,8 @@ export default function WeeklyOverviewView({
         dateRangeLabel={dateRangeLabel}
         onOpenPlanBuilder={onOpenPlanBuilder}
       />
+
+      <MuscleVolumeStrip items={weeklyVolume} mode="progress" />
 
       <WeeklyOverviewBody
         isLoading={isLoading}

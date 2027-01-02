@@ -10,8 +10,10 @@ import {
   ModalHeading
 } from '@heroui/react';
 import { ArrowLeft, CheckCircle2, RefreshCw } from 'lucide-react';
+import { computeWeeklyMuscleVolume } from '../../shared/analytics';
 import ExerciseCatalogPicker from './ExerciseCatalogPicker';
 import ModalCloseButton from './ModalCloseButton';
+import MuscleVolumeStrip from './MuscleVolumeStrip';
 import PlanMetadataForm from './plan-builder/PlanMetadataForm';
 import DayTabSelector from './plan-builder/DayTabSelector';
 import DayRoutineEditor from './plan-builder/DayRoutineEditor';
@@ -63,6 +65,17 @@ export default function PlanBuilderModal({
   const [isPickingExercises, setIsPickingExercises] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const plannedVolume = useMemo(() => {
+    const items = draft.selectedDaysOfWeek.flatMap((dayId) =>
+      (draft.dayRoutinesConfig[dayId]?.exercises ?? []).map((ex) => ({
+        primaryMuscle: ex.primary_muscle,
+        plannedSets: ex.target_sets || 3,
+        completedSets: 0
+      }))
+    );
+    return computeWeeklyMuscleVolume(items);
+  }, [draft.selectedDaysOfWeek, draft.dayRoutinesConfig]);
 
   const activeDayLabel = getWeekdayLabel(draft.activeDayTab, locale, true) || `${t('Día', 'Day')} ${draft.activeDayTab}`;
 
@@ -177,17 +190,20 @@ export default function PlanBuilderModal({
                 />
 
                 {draft.selectedDaysOfWeek.length > 0 && (
-                  <DayRoutineEditor
-                    activeDayTab={draft.activeDayTab}
-                    activeConfig={draft.activeConfig}
-                    onRoutineNameChange={draft.setRoutineName}
-                    onOpenExerciseSelector={() => setIsPickingExercises(true)}
-                    onUpdateExerciseParam={draft.updateExerciseParam}
-                    onRemoveExercise={draft.removeExercise}
-                    onMoveExercise={draft.moveExercise}
-                    onDragStart={draft.handleDragStart}
-                    onDrop={draft.handleDrop}
-                  />
+                  <>
+                    <DayRoutineEditor
+                      activeDayTab={draft.activeDayTab}
+                      activeConfig={draft.activeConfig}
+                      onRoutineNameChange={draft.setRoutineName}
+                      onOpenExerciseSelector={() => setIsPickingExercises(true)}
+                      onUpdateExerciseParam={draft.updateExerciseParam}
+                      onRemoveExercise={draft.removeExercise}
+                      onMoveExercise={draft.moveExercise}
+                      onDragStart={draft.handleDragStart}
+                      onDrop={draft.handleDrop}
+                    />
+                    <MuscleVolumeStrip items={plannedVolume} mode="planned" />
+                  </>
                 )}
               </ModalBody>
 

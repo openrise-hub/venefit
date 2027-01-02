@@ -1,7 +1,7 @@
 import type React from 'react';
 import { memo, useState } from 'react';
 import { Button, ModalBackdrop, ModalContainer, ModalDialog, ModalHeading } from '@heroui/react';
-import { ArrowDown, ArrowUp, Check, Copy, Edit3, GripVertical, Info, Minus, Plus, Timer, Trash2, TrendingUp } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Copy, Edit3, GripVertical, History, Info, Minus, Plus, Timer, Trash2, TrendingUp } from 'lucide-react';
 import { useT, type Locale } from '../lib/i18n';
 import { translateExerciseName, translateModality, translateMuscle } from '../lib/i18nCatalog';
 import { isProgressionOverPrev, parseFirstRepTarget, type SetRowDraft } from '../lib/workoutSets';
@@ -65,6 +65,7 @@ interface ExerciseCardProps {
   onDrop: (e: React.DragEvent, toIndex: number) => void;
   onUpdateTarget?: (routineExId: string, updates: Partial<RoutineExercise>, options?: { silent?: boolean }) => Promise<void>;
   onRemoveExercise?: (routineExId: string) => Promise<void> | void;
+  onOpenHistory?: (exerciseId: string, displayName: string) => void;
 }
 
 function focusSetInput(exId: string, field: 'weight' | 'reps', setNum: number): void {
@@ -406,6 +407,7 @@ function ExerciseHeaderActions({
   totalExercises,
   onStartRestTimer,
   onMoveExercise,
+  onOpenHistory,
   onOpenEdit,
   onOpenDelete
 }: {
@@ -415,6 +417,7 @@ function ExerciseHeaderActions({
   totalExercises: number;
   onStartRestTimer: ExerciseCardProps['onStartRestTimer'];
   onMoveExercise: ExerciseCardProps['onMoveExercise'];
+  onOpenHistory?: () => void;
   onOpenEdit?: () => void;
   onOpenDelete?: () => void;
 }) {
@@ -431,6 +434,18 @@ function ExerciseHeaderActions({
         <Timer className="w-3.5 h-3.5" aria-hidden="true" />
         <span>{restSec}s</span>
       </button>
+
+      {onOpenHistory && (
+        <button
+          type="button"
+          onClick={onOpenHistory}
+          aria-label={t(`Ver historial y PRs de ${displayName}`, `View history and PRs for ${displayName}`)}
+          title={t('Historial y PRs', 'History & PRs')}
+          className="h-8 w-8 rounded-lg border border-border bg-surface-secondary hover:border-emerald-500/40 text-muted hover:text-emerald-500 flex items-center justify-center transition-colors cursor-pointer"
+        >
+          <History className="w-3.5 h-3.5" aria-hidden="true" />
+        </button>
+      )}
 
       {onOpenEdit && (
         <button
@@ -624,7 +639,8 @@ function ExerciseCard({
   onDragStart,
   onDrop,
   onUpdateTarget,
-  onRemoveExercise
+  onRemoveExercise,
+  onOpenHistory
 }: ExerciseCardProps) {
   const { locale, t } = useT();
   const [activeDialog, setActiveDialog] = useState<'none' | 'edit' | 'delete'>('none');
@@ -654,6 +670,7 @@ function ExerciseCard({
             totalExercises={totalExercises}
             onStartRestTimer={onStartRestTimer}
             onMoveExercise={onMoveExercise}
+            onOpenHistory={onOpenHistory ? () => onOpenHistory(exItem.exercise_id, displayName) : undefined}
             onOpenEdit={onUpdateTarget ? () => setActiveDialog('edit') : undefined}
             onOpenDelete={onRemoveExercise ? () => setActiveDialog('delete') : undefined}
           />

@@ -1,6 +1,13 @@
+import {
+  computeAdherenceSummary,
+  summarizeExerciseHistory,
+  type AdherenceRoutinePoint,
+  type LoggedExerciseSet
+} from '../../shared/analytics';
 import { deriveCombinedMuscleGroups, resolveCombinedTitle, selectExercisesForCombine } from '../../shared/combine';
 import { generatePlanDates } from '../../shared/domain';
 import type {
+  AdherenceSummary,
   BodyMeasurement,
   BodyMeasurementInput,
   Client,
@@ -10,6 +17,8 @@ import type {
   DayRoutine,
   DayRoutineConfig,
   DayWorkout,
+  ExerciseHistoryResponse,
+  ExercisePrEntry,
   ExerciseSetResult,
   PhotoAngle,
   PreviousSetSnapshot,
@@ -22,6 +31,7 @@ import type {
 import { DEMO_STORAGE_KEYS, initDemoStorage, markDemoDirty } from './demoData';
 import { DEFAULT_EXERCISES } from './exerciseCatalog';
 import { readJson, writeJson } from './storage';
+import { formatDateISO } from './utils';
 
 const EXERCISE_BY_ID = new Map(DEFAULT_EXERCISES.map((e) => [e.id, e]));
 
@@ -147,10 +157,79 @@ function upsertCombinedRoutineList(
   return [created, ...routines];
 }
 
+function buildAdherencePoints(
+  clientId: string,
+  allRoutines: readonly DayRoutine[],
+  allExercises: readonly RoutineExercise[],
+  allSets: readonly ExerciseSetResult[]
+): AdherenceRoutinePoint[] {
+  const clientRoutines = allRoutines.filter((r) => r.client_id === clientId);
+  const completedByRe = new Map<string, number>();
+  for (const s of allSets) {
+    if (!s.completed) continue;
+    completedByRe.set(s.routine_exercise_id, (completedByRe.get(s.routine_exercise_id) ?? 0) + 1);
+  }
+  const exByRoutine = new Map<string, RoutineExercise[]>();
+  for (const re of allExercises) {
+    const bucket = exByRoutine.get(re.routine_id) ?? [];
+    bucket.push(re);
+    exByRoutine.set(re.routine_id, bucket);
+  }
+
+  return clientRoutines.map((r) => {
+    const list = exByRoutine.get(r.id) ?? [];
+    const totalSets = list.reduce((sum, re) => sum + (re.target_sets || 3), 0);
+    const completedSets = list.reduce((sum, re) => sum + (completedByRe.get(re.id) ?? 0), 0);
+    return { date: r.date, routineName: r.routine_name, totalSets, completedSets };
+  });
+}
+
+function collectClientLoggedSets(clientId: string): Array<{ ex: RoutineExercise; set: LoggedExerciseSet }> {
+  const routines = readJson<DayRoutine[]>(DEMO_STORAGE_KEYS.ROUTINES, []);
+  const clientRoutineIds = new Set(routines.filter((r) => r.client_id === clientId).map((r) => r.id));
+  const reById = new Map(
+    readJson<RoutineExercise[]>(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, [])
+      .filter((re) => clientRoutineIds.has(re.routine_id))
+      .map((re) => [re.id, re])
+  );
+
+  const out: Array<{ ex: RoutineExercise; set: LoggedExerciseSet }> = [];
+  for (const s of readJson<ExerciseSetResult[]>(DEMO_STORAGE_KEYS.SET_RESULTS, [])) {
+    if (!s.completed) continue;
+    const ex = reById.get(s.routine_exercise_id);
+    if (!ex) continue;
+    out.push({
+      ex,
+      set: {
+        date: s.date,
+        set_number: s.set_number,
+        completed_reps: s.completed_reps,
+        weight_used: s.weight_used,
+        weight_unit: s.weight_unit,
+        actual_rir: s.actual_rir
+      }
+    });
+  }
+  return out;
+}
+
 export const previewStore = {
   getClients(): Client[] {
     initDemoStorage(false);
-    return readJson<Client[]>(DEMO_STORAGE_KEYS.CLIENTS, []);
+    const clients = readJson<Client[]>(DEMO_STORAGE_KEYS.CLIENTS, []);
+    const routines = readJson<DayRoutine[]>(DEMO_STORAGE_KEYS.ROUTINES, []);
+    const exercises = readJson<RoutineExercise[]>(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, []);
+    const sets = readJson<ExerciseSetResult[]>(DEMO_STORAGE_KEYS.SET_RESULTS, []);
+    const todayStr = formatDateISO(new Date());
+
+    return clients.map((c) => {
+      const adherence = computeAdherenceSummary(buildAdherencePoints(c.id, routines, exercises, sets), todayStr);
+      return {
+        ...c,
+        last_trained_date: adherence.lastTrainedDate,
+        adherence_30d_pct: adherence.window30d.ratePct
+      };
+    });
   },
 
   createClient(input: ClientInput): Client {
@@ -508,6 +587,59 @@ export const previewStore = {
     writeJson(DEMO_STORAGE_KEYS.CHECKINS, [record, ...filtered]);
     markDemoDirty();
     return record;
+  },
+
+  getExerciseHistory(clientId: string, exerciseId: string): ExerciseHistoryResponse {
+    initDemoStorage(false);
+    const rows = collectClientLoggedSets(clientId).filter((r) => r.ex.exercise_id === exerciseId);
+    const meta = EXERCISE_BY_ID.get(exerciseId);
+    const summary = summarizeExerciseHistory(rows.map((r) => r.set));
+    return {
+      exercise_id: exerciseId,
+      exercise_name: meta?.name ?? rows[0]?.ex.custom_name ?? exerciseId,
+      primary_muscle: meta?.primary_muscle ?? '',
+      ...summary
+    };
+  },
+
+  getClientPrs(clientId: string): ExercisePrEntry[] {
+    initDemoStorage(false);
+    const rows = collectClientLoggedSets(clientId);
+    const grouped = new Map<string, { name: string; primaryMuscle: string; sets: LoggedExerciseSet[] }>();
+    for (const { ex, set } of rows) {
+      const existing = grouped.get(ex.exercise_id);
+      if (existing) {
+        existing.sets.push(set);
+      } else {
+        const meta = EXERCISE_BY_ID.get(ex.exercise_id);
+        grouped.set(ex.exercise_id, {
+          name: meta?.name ?? ex.custom_name ?? ex.exercise_id,
+          primaryMuscle: meta?.primary_muscle ?? '',
+          sets: [set]
+        });
+      }
+    }
+    return Array.from(grouped.entries())
+      .map(([exercise_id, entry]) => {
+        const summary = summarizeExerciseHistory(entry.sets);
+        return {
+          exercise_id,
+          exercise_name: entry.name,
+          primary_muscle: entry.primaryMuscle,
+          sessions_count: summary.sessions.length,
+          last_date: summary.sessions[0]?.date ?? '',
+          prs: summary.prs
+        };
+      })
+      .toSorted((a, b) => b.last_date.localeCompare(a.last_date));
+  },
+
+  getClientAdherence(clientId: string): AdherenceSummary {
+    initDemoStorage(false);
+    const routines = readJson<DayRoutine[]>(DEMO_STORAGE_KEYS.ROUTINES, []);
+    const exercises = readJson<RoutineExercise[]>(DEMO_STORAGE_KEYS.ROUTINE_EXERCISES, []);
+    const sets = readJson<ExerciseSetResult[]>(DEMO_STORAGE_KEYS.SET_RESULTS, []);
+    return computeAdherenceSummary(buildAdherencePoints(clientId, routines, exercises, sets), formatDateISO(new Date()));
   }
 };
 

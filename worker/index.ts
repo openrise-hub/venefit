@@ -1,4 +1,5 @@
 import { filterExercises, isValidEmail, str } from '../shared/domain';
+import { getClientAdherence, getClientExerciseHistory, listClientPrs } from './analytics';
 import {
   type AuthUser,
   createSession,
@@ -181,6 +182,9 @@ const PROTECTED_ROUTES: readonly RouteDef<AuthedRouteContext>[] = [
   { method: 'DELETE', pattern: /^\/api\/photos\/([^/]+)$/, handle: ({ db, env, user, params }) => deleteClientPhoto(db, env.PHOTOS, user, params[0]) },
   { method: 'GET', pattern: /^\/api\/clients\/([^/]+)\/checkins$/, handle: ({ db, user, url, params }) => getClientCheckins(db, user, url, params[0]) },
   { method: 'PUT', pattern: /^\/api\/clients\/([^/]+)\/checkins$/, handle: ({ request, db, user, params }) => upsertClientCheckin(request, db, user, params[0]) },
+  { method: 'GET', pattern: /^\/api\/clients\/([^/]+)\/exercises\/([^/]+)\/history$/, handle: ({ db, user, params }) => getClientExerciseHistory(db, user, params[0], params[1]) },
+  { method: 'GET', pattern: /^\/api\/clients\/([^/]+)\/prs$/, handle: ({ db, user, params }) => listClientPrs(db, user, params[0]) },
+  { method: 'GET', pattern: /^\/api\/clients\/([^/]+)\/adherence$/, handle: ({ db, user, params }) => getClientAdherence(db, user, params[0]) },
   { method: 'POST', pattern: /^\/api\/plans\/replicate$/, handle: ({ request, db, user }) => replicatePlan(request, db, user) },
   { method: 'PATCH', pattern: /^\/api\/plans\/([^/]+)$/, handle: ({ request, db, user, params }) => patchPlan(request, db, user, params[0]) },
   { method: 'DELETE', pattern: /^\/api\/plans\/([^/]+)$/, handle: ({ db, user, params }) => deletePlan(db, user, params[0]) },
