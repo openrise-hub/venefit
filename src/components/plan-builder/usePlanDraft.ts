@@ -1,6 +1,7 @@
 import type React from 'react';
 import { useCallback, useState } from 'react';
-import type { DayRoutineConfig, Exercise, PlanExerciseDraft } from '../../types';
+import { applyBlueprintProgression } from '../../../shared/blueprint';
+import type { BlueprintDayConfig, DayRoutineConfig, Exercise, PlanExerciseDraft, ProgramBlueprint } from '../../types';
 import { getLocale, pickText, type Locale } from '../../lib/i18n';
 import { formatDateISO } from '../../lib/utils';
 import { showToast } from '../../lib/toastStore';
@@ -57,14 +58,60 @@ function deriveMuscles(exercises: PlanExerciseDraft[], fallback: string[]): stri
   return unique.length > 0 ? unique : fallback;
 }
 
-export function usePlanDraft(initialName?: string) {
-  const [planName, setPlanName] = useState(() => initialName ?? pickText('Plan de Entrenamiento', 'Training Program'));
+function blueprintToConfigs(bp: ProgramBlueprint): Record<number, DayRoutineConfig> {
+  const out: Record<number, DayRoutineConfig> = {};
+  for (const dayId of bp.selectedDaysOfWeek) {
+    const cfg = bp.dayRoutinesConfig[dayId];
+    if (!cfg) continue;
+    out[dayId] = {
+      routineName: cfg.routineName,
+      muscleGroups: [...cfg.muscleGroups],
+      exercises: cfg.exercises.map((ex) => ({
+        ...ex,
+        draftId: crypto.randomUUID(),
+        muscle_groups: [...ex.muscle_groups]
+      }))
+    };
+  }
+  return out;
+}
+
+function configsToBlueprint(
+  name: string,
+  selectedDaysOfWeek: readonly number[],
+  dayRoutinesConfig: Record<number, DayRoutineConfig>
+): ProgramBlueprint {
+  const dayConfigs: Record<number, BlueprintDayConfig> = {};
+  for (const dayId of selectedDaysOfWeek) {
+    const cfg = dayRoutinesConfig[dayId];
+    if (!cfg) continue;
+    dayConfigs[dayId] = {
+      routineName: cfg.routineName,
+      muscleGroups: [...cfg.muscleGroups],
+      exercises: cfg.exercises.map(({ draftId: _draftId, ...rest }) => ({
+        ...rest,
+        muscle_groups: [...rest.muscle_groups]
+      }))
+    };
+  }
+  return { name, selectedDaysOfWeek: [...selectedDaysOfWeek], dayRoutinesConfig: dayConfigs };
+}
+
+export function usePlanDraft(initialName?: string, initialBlueprint?: ProgramBlueprint) {
+  const initialDays =
+    initialBlueprint && initialBlueprint.selectedDaysOfWeek.length > 0
+      ? [...initialBlueprint.selectedDaysOfWeek]
+      : [1, 3, 5];
+
+  const [planName, setPlanName] = useState(
+    () => initialBlueprint?.name ?? initialName ?? pickText('Plan de Entrenamiento', 'Training Program')
+  );
   const [startDateStr, setStartDateStr] = useState(() => formatDateISO(new Date()));
   const [endDateStr, setEndDateStr] = useState(defaultEndDate);
-  const [selectedDaysOfWeek, setSelectedDaysOfWeek] = useState<number[]>([1, 3, 5]);
-  const [activeDayTab, setActiveDayTab] = useState<number>(1);
+  const [selectedDaysOfWeek, setSelectedDaysOfWeek] = useState<number[]>(initialDays);
+  const [activeDayTab, setActiveDayTab] = useState<number>(initialDays[0] ?? 1);
   const [dayRoutinesConfig, setDayRoutinesConfig] = useState<Record<number, DayRoutineConfig>>(() =>
-    buildInitialConfigs(getLocale())
+    initialBlueprint ? blueprintToConfigs(initialBlueprint) : buildInitialConfigs(getLocale())
   );
 
   const toggleDay = useCallback(
@@ -168,6 +215,35 @@ export function usePlanDraft(initialName?: string) {
     [activeDayTab, moveExercise]
   );
 
+  const applyBlueprint = useCallback(
+    (blueprint: ProgramBlueprint, opts?: { weightDeltaKg?: number; setDelta?: number; nameOverride?: string }) => {
+      const resolved = opts ? applyBlueprintProgression(blueprint, opts) : blueprint;
+      const days =
+        resolved.selectedDaysOfWeek.length > 0
+          ? resolved.selectedDaysOfWeek.toSorted((a, b) => (a === 0 ? 7 : a) - (b === 0 ? 7 : b))
+          : [1, 3, 5];
+      setSelectedDaysOfWeek(days);
+      setActiveDayTab(days[0] ?? 1);
+      setDayRoutinesConfig(blueprintToConfigs(resolved));
+      if (opts?.nameOverride) setPlanName(opts.nameOverride);
+    },
+    []
+  );
+
+  const toBlueprint = useCallback(
+    () => configsToBlueprint(planName, selectedDaysOfWeek, dayRoutinesConfig),
+    [planName, selectedDaysOfWeek, dayRoutinesConfig]
+  );
+
+  const bumpDraftProgression = useCallback(
+    (opts: { weightDeltaKg?: number; setDelta?: number }) => {
+      const current = configsToBlueprint(planName, selectedDaysOfWeek, dayRoutinesConfig);
+      const next = applyBlueprintProgression(current, opts);
+      setDayRoutinesConfig(blueprintToConfigs(next));
+    },
+    [planName, selectedDaysOfWeek, dayRoutinesConfig]
+  );
+
   const activeConfig: DayRoutineConfig = dayRoutinesConfig[activeDayTab] ?? {
     routineName: defaultRoutineName(getLocale()),
     muscleGroups: [],
@@ -193,6 +269,9 @@ export function usePlanDraft(initialName?: string) {
     removeExercise,
     moveExercise,
     handleDragStart,
-    handleDrop
+    handleDrop,
+    applyBlueprint,
+    toBlueprint,
+    bumpDraftProgression
   };
 }
