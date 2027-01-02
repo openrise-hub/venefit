@@ -9,6 +9,12 @@ import type {
 } from '../../shared/domain';
 
 import type {
+  AdherenceSummary,
+  ExerciseHistorySummary,
+  ExercisePrHighlights,
+  MuscleVolumeItem
+} from '../../shared/analytics';
+import type {
   BodyMeasurementRecord,
   LengthUnit,
   MeasurementMetricKey,
@@ -16,10 +22,14 @@ import type {
 } from '../../shared/progress';
 
 export type {
+  AdherenceSummary,
   EquipmentModality,
+  ExerciseHistorySummary,
+  ExercisePrHighlights,
   LengthUnit,
   MeasurementMetricKey,
   MuscleGroupCategory,
+  MuscleVolumeItem,
   PhotoAngle,
   Result,
   SetType,
@@ -55,6 +65,8 @@ export interface Client {
   notes: string;
   created: string;
   updated?: string;
+  last_trained_date?: string | null;
+  adherence_30d_pct?: number | null;
 }
 
 export type ClientInput = Partial<Omit<Client, 'id' | 'created' | 'updated'>> & { name: string };
@@ -253,4 +265,19 @@ export interface SessionCheckinInput {
   soreness_score: number | null;
   session_rpe: number | null;
   notes: string;
+}
+
+export interface ExerciseHistoryResponse extends ExerciseHistorySummary {
+  exercise_id: string;
+  exercise_name: string;
+  primary_muscle: string;
+}
+
+export interface ExercisePrEntry {
+  exercise_id: string;
+  exercise_name: string;
+  primary_muscle: string;
+  sessions_count: number;
+  last_date: string;
+  prs: ExercisePrHighlights;
 }
