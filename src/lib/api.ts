@@ -6,6 +6,8 @@ import { previewStore } from './previewStore';
 import { readJson, writeJson } from './storage';
 import { showToast, type ToastType } from './toastStore';
 import type {
+  BodyMeasurement,
+  BodyMeasurementInput,
   Client,
   ClientInput,
   ClientPlan,
@@ -14,6 +16,8 @@ import type {
   DayWorkout,
   Exercise,
   ExerciseSetResult,
+  PhotoAngle,
+  ProgressPhoto,
   RoutineExercise,
   SetInputPayload
 } from '../types';
@@ -417,5 +421,92 @@ export const toggleArchivePlan = (planId: string, shouldArchive: boolean): Promi
       ? pickText('Plan archivado', 'Plan archived')
       : pickText('Plan reactivado', 'Plan restored'),
     errorToast: pickText('Error al actualizar estado del plan', 'Error updating plan status'),
+    fallback: false
+  });
+
+export const getClientMeasurements = (clientId: string): Promise<BodyMeasurement[]> =>
+  runApiAction({
+    tag: 'getClientMeasurements',
+    preview: () => previewStore.getMeasurements(clientId),
+    cloud: async () =>
+      (await apiRequest<{ measurements: BodyMeasurement[] }>(`/api/clients/${encodeURIComponent(clientId)}/measurements`))
+        .measurements
+  });
+
+export const createClientMeasurement = (
+  clientId: string,
+  input: BodyMeasurementInput
+): Promise<BodyMeasurement> =>
+  runApiAction({
+    tag: 'createClientMeasurement',
+    preview: () => previewStore.createMeasurement(clientId, input),
+    cloud: async () =>
+      (
+        await apiRequest<{ measurement: BodyMeasurement }>(
+          `/api/clients/${encodeURIComponent(clientId)}/measurements`,
+          { method: 'POST', body: JSON.stringify(input) }
+        )
+      ).measurement,
+    successToast: pickText('Medidas guardadas', 'Measurements saved'),
+    errorToast: pickText('No se pudieron guardar las medidas', 'Could not save measurements')
+  });
+
+export const deleteClientMeasurement = (measurementId: string): Promise<boolean> =>
+  runApiAction({
+    tag: 'deleteClientMeasurement',
+    preview: () => previewStore.deleteMeasurement(measurementId),
+    cloud: async () => {
+      await apiRequest(`/api/measurements/${encodeURIComponent(measurementId)}`, { method: 'DELETE' });
+      return true;
+    },
+    successToast: pickText('Registro eliminado', 'Measurement deleted'),
+    successType: 'info',
+    errorToast: pickText('No se pudo eliminar el registro', 'Could not delete measurement'),
+    fallback: false
+  });
+
+export const getClientPhotos = (clientId: string): Promise<ProgressPhoto[]> =>
+  runApiAction({
+    tag: 'getClientPhotos',
+    preview: () => previewStore.getPhotos(clientId),
+    cloud: async () =>
+      (await apiRequest<{ photos: ProgressPhoto[] }>(`/api/clients/${encodeURIComponent(clientId)}/photos`)).photos
+  });
+
+export const uploadClientPhoto = (
+  clientId: string,
+  payload: { date: string; angle: PhotoAngle; notes: string; imageBase64: string; dataUrl: string; contentType: string }
+): Promise<ProgressPhoto> =>
+  runApiAction({
+    tag: 'uploadClientPhoto',
+    preview: () => previewStore.uploadPhoto(clientId, payload),
+    cloud: async () =>
+      (
+        await apiRequest<{ photo: ProgressPhoto }>(`/api/clients/${encodeURIComponent(clientId)}/photos`, {
+          method: 'POST',
+          body: JSON.stringify({
+            date: payload.date,
+            angle: payload.angle,
+            notes: payload.notes,
+            imageBase64: payload.imageBase64,
+            contentType: payload.contentType
+          })
+        })
+      ).photo,
+    successToast: pickText('Foto guardada', 'Photo saved'),
+    errorToast: pickText('No se pudo subir la foto', 'Could not upload photo')
+  });
+
+export const deleteClientPhoto = (photoId: string): Promise<boolean> =>
+  runApiAction({
+    tag: 'deleteClientPhoto',
+    preview: () => previewStore.deletePhoto(photoId),
+    cloud: async () => {
+      await apiRequest(`/api/photos/${encodeURIComponent(photoId)}`, { method: 'DELETE' });
+      return true;
+    },
+    successToast: pickText('Foto eliminada', 'Photo deleted'),
+    successType: 'info',
+    errorToast: pickText('No se pudo eliminar la foto', 'Could not delete photo'),
     fallback: false
   });

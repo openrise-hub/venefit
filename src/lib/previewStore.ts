@@ -1,5 +1,7 @@
 import { generatePlanDates } from '../../shared/domain';
 import type {
+  BodyMeasurement,
+  BodyMeasurementInput,
   Client,
   ClientInput,
   ClientPlan,
@@ -7,7 +9,9 @@ import type {
   DayRoutineConfig,
   DayWorkout,
   ExerciseSetResult,
+  PhotoAngle,
   PreviousSetSnapshot,
+  ProgressPhoto,
   RoutineExercise,
   SetInputPayload
 } from '../types';
@@ -314,6 +318,67 @@ export const previewStore = {
       return { ...p, notes: shouldArchive ? `[ARCHIVADO] ${base}`.trim() : base };
     });
     writeJson(DEMO_STORAGE_KEYS.PLANS, next);
+    markDemoDirty();
+    return true;
+  },
+
+  getMeasurements(clientId: string): BodyMeasurement[] {
+    initDemoStorage(false);
+    return readJson<BodyMeasurement[]>(DEMO_STORAGE_KEYS.MEASUREMENTS, [])
+      .filter((m) => m.client_id === clientId)
+      .toSorted((a, b) => b.date.localeCompare(a.date) || b.created.localeCompare(a.created));
+  },
+
+  createMeasurement(clientId: string, input: BodyMeasurementInput): BodyMeasurement {
+    const rec: BodyMeasurement = {
+      ...input,
+      id: `bm_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      client_id: clientId,
+      created: new Date().toISOString()
+    };
+    const all = readJson<BodyMeasurement[]>(DEMO_STORAGE_KEYS.MEASUREMENTS, []);
+    writeJson(DEMO_STORAGE_KEYS.MEASUREMENTS, [rec, ...all]);
+    markDemoDirty();
+    return rec;
+  },
+
+  deleteMeasurement(id: string): boolean {
+    const all = readJson<BodyMeasurement[]>(DEMO_STORAGE_KEYS.MEASUREMENTS, []);
+    writeJson(DEMO_STORAGE_KEYS.MEASUREMENTS, all.filter((m) => m.id !== id));
+    markDemoDirty();
+    return true;
+  },
+
+  getPhotos(clientId: string): ProgressPhoto[] {
+    initDemoStorage(false);
+    return readJson<ProgressPhoto[]>(DEMO_STORAGE_KEYS.PHOTOS, [])
+      .filter((p) => p.client_id === clientId)
+      .toSorted((a, b) => b.date.localeCompare(a.date) || b.created.localeCompare(a.created));
+  },
+
+  uploadPhoto(
+    clientId: string,
+    payload: { date: string; angle: PhotoAngle; notes: string; dataUrl: string; contentType: string }
+  ): ProgressPhoto {
+    const photo: ProgressPhoto = {
+      id: `photo_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      client_id: clientId,
+      date: payload.date,
+      angle: payload.angle,
+      url: payload.dataUrl,
+      content_type: payload.contentType,
+      notes: payload.notes,
+      created: new Date().toISOString()
+    };
+    const all = readJson<ProgressPhoto[]>(DEMO_STORAGE_KEYS.PHOTOS, []);
+    writeJson(DEMO_STORAGE_KEYS.PHOTOS, [photo, ...all]);
+    markDemoDirty();
+    return photo;
+  },
+
+  deletePhoto(id: string): boolean {
+    const all = readJson<ProgressPhoto[]>(DEMO_STORAGE_KEYS.PHOTOS, []);
+    writeJson(DEMO_STORAGE_KEYS.PHOTOS, all.filter((p) => p.id !== id));
     markDemoDirty();
     return true;
   }
